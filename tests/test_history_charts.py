@@ -127,26 +127,125 @@ class TestHistoryCharts(HistoryBrowserCase):
             })();
         """ % HELPERS)
 
-    def test_only_the_last_filter_counts(self):
-        """The answer to an earlier filter may arrive last"""
+    def _check_model(self, code):
+        """Run code with a HaHistoryModel whose calls are answered by hand"""
         self._browser_js('UTC', """
             (async () => {
                 const { HaHistoryModel } = odoo.loader.modules.get("@odoo_ha_addon/views/hahistory/hahistory_model");
                 const calls = [];
                 const orm = { call: (model, method, [domain]) => new Promise((resolve, reject) => calls.push({ domain, resolve, reject })) };
                 const model = new HaHistoryModel(orm, "ha.entity.history", { domains: ["switch"] }, {});
-                const loads = [model.loadHistory(["first"]), model.loadHistory(["broken"]), model.loadHistory(["last"]), model.loadHistory()];
-                calls[3].resolve(["last"]);
+                const flush = () => new Promise((resolve) => setTimeout(resolve));
+                const check = (what, actual, expected) => {
+                    if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+                        throw new Error(`${what}: ${JSON.stringify(actual)} instead of ${JSON.stringify(expected)}`);
+                    }
+                };
+                const failed = (load) => load.then(() => false, () => true);
+                %s
+                console.log("test successful");
+            })();
+        """ % code)
+
+    def test_only_the_last_filter_counts(self):
+        """The answer to an earlier filter may arrive last"""
+        self._check_model("""
+                const loads = [model.loadHistory(["first"]), model.loadHistory(["broken"]), model.loadHistory(["last"])];
                 calls[1].reject(new Error("outdated"));
+                calls[2].resolve(["last"]);
+                await flush();
                 calls[0].resolve(["first"]);
-                calls[2].resolve(["older"]);
                 await Promise.all(loads);
-                if (String(model.records) !== "last" || String(calls[3].domain) !== "last") {
-                    throw new Error(`${model.records} / ${calls[3].domain}`);
+                check("records", model.records, ["last"]);
+
+                // Reloads: an older answer does not replace a newer one, and a failure keeps what was loaded
+                loads.push(model.loadHistory(), model.loadHistory(), failed(model.loadHistory()));
+                check("domains", calls.slice(3).map((call) => call.domain), [["last"], ["last"], ["last"]]);
+                calls[4].resolve(["newer"]);
+                await flush();
+                check("records before the last answer", model.records, ["newer"]);
+                calls[3].resolve(["older"]);
+                calls[5].reject(new Error("broken"));
+                check("failed", await loads[5], true);
+                await Promise.all(loads);
+                check("records after a failure", model.records, ["newer"]);
+        """)
+
+    def test_a_failed_filter_can_be_applied_again(self):
+        """After a failure the model is back at the filter of the records it shows"""
+        self._check_model("""
+                const first = model.loadHistory(["first"]);
+                calls[0].resolve(["first"]);
+                await first;
+
+                const broken = failed(model.loadHistory(["second"]));
+                calls[1].reject(new Error("no network"));
+                check("failed", await broken, true);
+                check("filter after the failure", [model.searchDomain, model.records], [["first"], ["first"]]);
+
+                // The data changed: reload the filter that is shown
+                const reload = model.loadHistory();
+                check("reloaded filter", calls[2].domain, ["first"]);
+                calls[2].resolve(["first again"]);
+                await reload;
+                check("reloaded records", model.records, ["first again"]);
+
+                // The data changes while a filter loads: a failure of that reload does not lose the filter
+                const second = model.loadHistory(["second"]);
+                const late = failed(model.loadHistory());
+                calls[3].resolve(["second"]);
+                await second;
+                await flush();
+                check("reload after the filter", calls[4].domain, ["second"]);
+                calls[4].reject(new Error("no network"));
+                check("late failed", await late, true);
+                check("filter after the reload", [model.searchDomain, model.records], [["second"], ["second"]]);
+        """)
+
+    def test_the_view_reloads_a_failed_filter(self):
+        """The same with the search bar: remove a filter while the network is down, then remove it again"""
+        self._create_states({'switch.today': [('on', 0)], 'switch.old': [('on', 3 * 24 * 60)]})
+        self.env.ref('odoo_ha_addon.entity_history_action').context = {
+            'search_default_available': 1, 'search_default_filter_today': 1,
+        }
+        self._browser_js('UTC', """
+            (async () => {
+                %s
+                const titles = () => cards().map((card) => card.querySelector("h5").textContent.split("(")[0]).sort().join();
+                const facets = () => [...document.querySelectorAll(".o_searchview_facet")];
+                const removeToday = () => facets().find((facet) => facet.textContent.includes("Today"))
+                    .querySelector(".o_facet_remove").click();
+                await waitFor("today", () => titles() === "switch.today" && allDrawn());
+
+                // The web client logs the lost connection; every other error fails the test
+                const { send } = XMLHttpRequest.prototype;
+                const { error } = console;
+                console.error = (...args) => String(args).includes("ConnectionLostError") || error(...args);
+                let aborted = 0;
+                XMLHttpRequest.prototype.send = function (body) {
+                    if (String(body).includes("get_downsampled_history")) {
+                        aborted++;
+                        return setTimeout(() => this.dispatchEvent(new Event("error")));
+                    }
+                    return send.apply(this, arguments);
+                };
+                removeToday();
+                await waitFor("lost request", () => aborted);
+                await wait(300);
+                XMLHttpRequest.prototype.send = send;
+                console.error = error;
+                if (aborted !== 1 || titles() !== "switch.today" || facets().length !== 2) {
+                    throw new Error(`After the failure: ${aborted} / ${titles()} / ${facets().length} filters`);
+                }
+
+                removeToday();
+                await waitFor("all days", () => titles() === "switch.old,switch.today" && allDrawn());
+                if (facets().length !== 1) {
+                    throw new Error(`${facets().length} filters`);
                 }
                 console.log("test successful");
             })();
-        """)
+        """ % HELPERS)
 
     def test_charts_follow_the_states(self):
         """The type of chart, the names in the bars, the durations and the message without data"""

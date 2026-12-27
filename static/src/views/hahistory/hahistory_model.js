@@ -13,40 +13,66 @@ export class HaHistoryModel {
     this.limit = limit;
     this.maxPointsPerEntity = maxPointsPerEntity || 500;
 
-    this.searchDomain = [];
-    this.lastRequest = null;
+    this.searchDomain = []; // 目前（或載入中）的篩選
+    this.loadedDomain = []; // this.records 所屬的篩選
+    this.filterRequest = null; // 載入中的篩選變更
+    this.lastRequestId = 0;
+    this.loadedRequestId = 0;
 
     this.records = [];
   }
 
   /**
-   * 載入歷史記錄；較早送出的請求可能較晚回來，只採用最後一次的結果
+   * 載入歷史記錄。較早送出的請求可能較晚回來：不採用舊篩選的結果，也不以舊結果覆蓋新結果
+   *
+   * 載入失敗時回到上一次成功載入的篩選，畫面上的資料才與篩選一致，再套用同一個篩選時也會重新載入
    *
    * @param {array} [domain] 這裡的 domain 是指 search domain，https://learnopenerp.blogspot.com/2021/08/list-of-search-domain-operators-odoo.html
-   *   省略時沿用上一次的 domain（資料更新時重新載入）
+   *   省略時沿用目前的 domain（資料更新時重新載入）；若篩選變更還在載入，等它有結果後再載入
    */
-  async loadHistory(domain = this.searchDomain) {
-    this.searchDomain = domain;
+  async loadHistory(domain) {
+    if (domain) {
+      this.searchDomain = [...domain];
+    } else {
+      while (this.filterRequest) {
+        try {
+          await this.filterRequest;
+        } catch {
+          // 由變更篩選的呼叫者處理
+        }
+      }
+    }
+    const searchDomain = this.searchDomain;
     debug("get_downsampled_history HaHistory", {
-      domain: domain,
+      domain: searchDomain,
       supported_domains: this.domains,
       max_points: this.maxPointsPerEntity,
     });
 
+    const requestId = ++this.lastRequestId;
     const request = this.orm.call(
       this.resModel,
       "get_downsampled_history",
-      [domain, this.domains, this.maxPointsPerEntity]
+      [searchDomain, this.domains, this.maxPointsPerEntity]
     );
-    this.lastRequest = request;
+    if (domain) {
+      this.filterRequest = request;
+    }
     try {
       const records = await request;
-      if (request === this.lastRequest) {
+      if (searchDomain === this.searchDomain && requestId > this.loadedRequestId) {
         this.records = records;
+        this.loadedDomain = searchDomain;
+        this.loadedRequestId = requestId;
       }
     } catch (error) {
-      if (request === this.lastRequest) {
+      if (requestId === this.lastRequestId) {
+        this.searchDomain = this.loadedDomain;
         throw error;
+      }
+    } finally {
+      if (request === this.filterRequest) {
+        this.filterRequest = null;
       }
     }
   }

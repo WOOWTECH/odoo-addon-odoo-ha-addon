@@ -90,7 +90,7 @@ export class HaHistoryController extends Component {
     });
 
     onWillUpdateProps(async (nextProps) => {
-      // 若 search domain 的過濾條件有變化（與最後一次載入的比較，載入中又改回來時才會重新載入）
+      // 若 search domain 的過濾條件有變化（與載入中或已載入的比較，載入中又改回來或載入失敗後才會重新載入）
       if (
         JSON.stringify(nextProps.domain) !== JSON.stringify(this.model.searchDomain)
       ) {
