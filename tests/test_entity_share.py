@@ -984,8 +984,8 @@ class TestEntityShareCronJobs(TransactionCase):
             'notification_sent': False,
         })
 
-        # Run the cron job
-        self.env['ha.entity.share']._cron_check_expiring_shares()
+        # Run the cron job in English: the summary asserted below is translated
+        self.env['ha.entity.share'].with_context(lang='en_US')._cron_check_expiring_shares()
 
         # Verify a mail.activity was created for the share creator
         activity = self.env['mail.activity'].search([

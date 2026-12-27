@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [18.0.7.5] - 2026-12-27
+
+### Fixed
+
+- Traditional Chinese: `i18n/odoo_ha_addon.pot` was out of date, so Odoo dropped most of `i18n/zh_TW.po` and zh_TW users saw English. The template is now a full Odoo export, existing Chinese is unchanged, the missing entries are translated, and the module name and summary are translated too
+
 ## [18.0.7.4] - 2026-11-24
 
 ### Fixed

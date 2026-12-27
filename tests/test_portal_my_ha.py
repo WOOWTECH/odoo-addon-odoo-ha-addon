@@ -46,10 +46,13 @@ class TestPortalMyHaRoutes(HttpCase):
             'groups_id': [(6, 0, [cls.env.ref('base.group_portal').id])],
         })
 
+        # The texts asserted below are translated: read the pages in English
+        cls.env['res.lang']._activate_lang('en_US')
         # Create another portal user with no shares
         cls.portal_user_no_shares = cls.env['res.users'].create({
             'name': 'Portal No Shares User',
             'login': 'portal_no_shares_user',
+            'lang': 'en_US',
             'password': 'portal_no_shares_password',
             'groups_id': [(6, 0, [cls.env.ref('base.group_portal').id])],
         })
@@ -359,9 +362,12 @@ class TestPortalMyHaExpiredShares(HttpCase):
             'active': True,
         })
 
+        # The texts asserted below are translated: read the pages in English
+        cls.env['res.lang']._activate_lang('en_US')
         cls.portal_user = cls.env['res.users'].create({
             'name': 'Expired Share Test User',
             'login': 'expired_share_user',
+            'lang': 'en_US',
             'password': 'expired_share_password',
             'groups_id': [(6, 0, [cls.env.ref('base.group_portal').id])],
         })

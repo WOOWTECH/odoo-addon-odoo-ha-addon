@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-05-30 00:00+0000\n"
-"PO-Revision-Date: 2026-05-30 00:00+0000\n"
+"POT-Creation-Date: 2026-12-27 00:00+0000\n"
+"PO-Revision-Date: 2026-12-27 00:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: Chinese (Traditional) <>\n"
 "Language: zh_TW\n"
@@ -61,12 +61,6 @@ msgid "%d portal"
 msgstr "%d 個入口網站用戶"
 
 #. module: odoo_ha_addon
-#. odoo-python
-#: code:addons/odoo_ha_addon/models/ha_entity.py:0
-msgid "%d scene(s) synced successfully."
-msgstr "%d 個場景同步成功。"
-
-#. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid ") 暫不支援控制功能"
@@ -83,27 +77,9 @@ msgid "10"
 msgstr "10"
 
 #. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_blueprint_wizard_form_select
-msgid ""
-"<i class=\"fa fa-check-circle me-2\"/>\n"
-"                            <strong>Blueprint:</strong>"
-msgstr ""
-"<i class=\"fa fa-check-circle me-2\"/>\n"
-"                            <strong>藍圖：</strong>"
-
-#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_entity_detail
 msgid "<i class=\"fa fa-cogs me-1\"/>Raw Attributes"
 msgstr "<i class=\"fa fa-cogs me-1\"/>原始屬性"
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_scene_view_form
-msgid ""
-"<i class=\"fa fa-exclamation-triangle me-2\"/>\n"
-"                                <strong>請先選擇 Home Assistant 實例</strong>才能新增場景實體。"
-msgstr ""
-"<i class=\"fa fa-exclamation-triangle me-2\"/>\n"
-"                                <strong>請先選擇 Home Assistant 實例</strong>才能新增場景實體。"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_view_form
@@ -156,46 +132,6 @@ msgstr ""
 "                    <strong>已共享給：</strong>"
 
 #. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_automation_view_form
-msgid ""
-"<i class=\"fa fa-info-circle me-2\"/>\n"
-"                                <strong>Blueprint Inputs</strong> - Edit the parameters below and save to update the automation in Home Assistant."
-msgstr ""
-"<i class=\"fa fa-info-circle me-2\"/>\n"
-"                                <strong>藍圖輸入</strong> - 編輯以下參數並儲存以更新 Home Assistant 中的自動化。"
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_script_view_form
-msgid ""
-"<i class=\"fa fa-info-circle me-2\"/>\n"
-"                                <strong>Blueprint Inputs</strong> - Edit the parameters below and save to update the script in Home Assistant."
-msgstr ""
-"<i class=\"fa fa-info-circle me-2\"/>\n"
-"                                <strong>藍圖輸入</strong> - 編輯以下參數並儲存以更新 Home Assistant 中的腳本。"
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_scene_view_form
-msgid ""
-"<i class=\"fa fa-info-circle me-2\"/>\n"
-"                                <strong>Tip:</strong> Click \"Add a line\" to search and select entities.\n"
-"                                When you save this scene, it will capture the current state of all selected entities."
-msgstr ""
-"<i class=\"fa fa-info-circle me-2\"/>\n"
-"                                <strong>提示：</strong> 點擊「新增一行」來搜尋並選擇實體。\n"
-"                                當您儲存此場景時，將擷取所有已選實體的目前狀態。"
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_automation_view_form
-msgid ""
-"<i class=\"fa fa-info-circle me-2\"/>\n"
-"                                This automation is <strong>not based on a Blueprint</strong>.\n"
-"                                It was created directly in Home Assistant with custom triggers, conditions, and actions."
-msgstr ""
-"<i class=\"fa fa-info-circle me-2\"/>\n"
-"                                此自動化<strong>不基於藍圖</strong>。\n"
-"                                它直接在 Home Assistant 中以自訂觸發器、條件和操作建立。"
-
-#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_view_form
 msgid ""
 "<i class=\"fa fa-info-circle me-2\"/>\n"
@@ -205,17 +141,6 @@ msgstr ""
 "<i class=\"fa fa-info-circle me-2\"/>\n"
 "                                此裝置尚未與任何使用者共享。\n"
 "                                點擊「與使用者共享」以共享此裝置。"
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_script_view_form
-msgid ""
-"<i class=\"fa fa-info-circle me-2\"/>\n"
-"                                This script is <strong>not based on a Blueprint</strong>.\n"
-"                                It was created directly in Home Assistant with custom sequences and actions."
-msgstr ""
-"<i class=\"fa fa-info-circle me-2\"/>\n"
-"                                此腳本<strong>不基於藍圖</strong>。\n"
-"                                它直接在 Home Assistant 中以自訂序列和操作建立。"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.odoo_ha_addon_settings_view
@@ -258,15 +183,6 @@ msgstr ""
 "                    <strong>權限等級：</strong>"
 
 #. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_blueprint_wizard_form_select
-msgid ""
-"<i class=\"fa fa-magic me-2\" title=\"Blueprint\"/>\n"
-"                        <strong>Step 1:</strong> Select a Blueprint template from Home Assistant"
-msgstr ""
-"<i class=\"fa fa-magic me-2\" title=\"Blueprint\"/>\n"
-"                        <strong>步驟 1：</strong> 從 Home Assistant 選擇藍圖範本"
-
-#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_entity_share_wizard_form
 msgid ""
 "<i class=\"fa fa-sign-in me-2\" title=\"Access\"/>\n"
@@ -283,12 +199,6 @@ msgid ""
 msgstr ""
 "<i class=\"fa fa-users me-1\"/>\n"
 "                            已選擇："
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_automation_view_form
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_script_view_form
-msgid "<span class=\"o_stat_text\">Blueprint</span>"
-msgstr "<span class=\"o_stat_text\">藍圖</span>"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.odoo_ha_addon_settings_view
@@ -317,6 +227,11 @@ msgstr "<span class=\"text-muted small\">區域</span>"
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_group_detail
 msgid "<span class=\"text-muted small\">Description</span>"
 msgstr "<span class=\"text-muted small\">說明</span>"
+
+#. module: odoo_ha_addon
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_entity_detail
+msgid "<span class=\"text-muted small\">Device</span>"
+msgstr "<span class=\"text-muted small\">裝置</span>"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_entity_detail
@@ -478,30 +393,14 @@ msgstr "操作視窗檢視"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/scene_controller.xml:0
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_scene_view_form
 msgid "Activate"
 msgstr "啟動"
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_scene_view_form
-msgid "Activate this scene"
-msgstr "啟動此場景"
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_scene_view_form
-msgid "Activated At"
-msgstr "啟用時間"
 
 #. module: odoo_ha_addon
 #. odoo-python
 #: code:addons/odoo_ha_addon/models/ha_entity.py:0
 msgid "Activation Failed"
 msgstr "啟用失敗"
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_scene_view_form
-msgid "Activation History"
-msgstr "啟動歷史"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device_tag__active
@@ -647,15 +546,9 @@ msgstr "確定要撤銷此分享嗎？"
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__area_id
 #: model:ir.ui.menu,name:odoo_ha_addon.model_area_menu
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_area_view_form
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_automation_view_list
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_automation_view_search
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_view_search
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_view_list
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_view_search
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_scene_view_list
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_scene_view_search
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_script_view_list
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_script_view_search
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_device_detail
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_my_ha_instance
 msgid "Area"
@@ -726,6 +619,24 @@ msgid "Areas with this label"
 msgstr "擁有此標籤的區域"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/alarm_control_panel_controller.xml:0
+msgid "Arm Away"
+msgstr "外出佈防"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/alarm_control_panel_controller.xml:0
+msgid "Arm Home"
+msgstr "居家佈防"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/alarm_control_panel_controller.xml:0
+msgid "Arm Night"
+msgstr "夜間佈防"
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device__message_attachment_count
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__message_attachment_count
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group__message_attachment_count
@@ -740,10 +651,7 @@ msgstr "屬性"
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__attributes
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_history__attributes
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_automation_view_form
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_view_form
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_scene_view_form
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_script_view_form
 msgid "Attributes"
 msgstr "屬性"
 
@@ -787,13 +695,6 @@ msgid "Auto-updates every 5 seconds"
 msgstr "每 5 秒自動更新"
 
 #. module: odoo_ha_addon
-#: model:ir.model.fields.selection,name:odoo_ha_addon.selection__ha_blueprint_wizard__domain__automation
-#: model:ir.ui.menu,name:odoo_ha_addon.config_automation_menu
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_automation_view_form
-msgid "Automation"
-msgstr "自動化"
-
-#. module: odoo_ha_addon
 #. odoo-python
 #: code:addons/odoo_ha_addon/models/ha_entity.py:0
 msgid "Automation \"%s\" has been toggled."
@@ -804,22 +705,6 @@ msgstr "自動化 \"%s\" 已切換。"
 #: code:addons/odoo_ha_addon/models/ha_entity.py:0
 msgid "Automation \"%s\" has been triggered."
 msgstr "自動化 \"%s\" 已觸發。"
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_automation_view_form
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_automation_view_list
-msgid "Automation ID"
-msgstr "自動化 ID"
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_automation_view_form
-msgid "Automation Name"
-msgstr "自動化名稱"
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_automation_view_search
-msgid "Automation Search"
-msgstr "搜尋自動化"
 
 #. module: odoo_ha_addon
 #. odoo-python
@@ -834,9 +719,8 @@ msgid "Automation Triggered"
 msgstr "自動化已觸發"
 
 #. module: odoo_ha_addon
-#: model:ir.actions.act_window,name:odoo_ha_addon.ha_automation_action
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_automation_view_list
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_view_form
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_view_search
 msgid "Automations"
 msgstr "自動化"
 
@@ -847,25 +731,22 @@ msgid "Automations ("
 msgstr "自動化（"
 
 #. module: odoo_ha_addon
-#: model:ir.model.fields,help:odoo_ha_addon.field_ha_device__related_automation_ids
-msgid "Automations that reference this device's entities"
-msgstr "參照此裝置實體的自動化"
-
-#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_history_view_search
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_view_search
 msgid "Available"
 msgstr "可用"
 
 #. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_blueprint_wizard_form_select
-msgid "Available Blueprints"
-msgstr "可用藍圖"
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/update_controller.xml:0
+msgid "Available:"
+msgstr "可用："
 
 #. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_blueprint_wizard_form_select
-msgid "Back"
-msgstr "上一步"
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/tracker_controller.xml:0
+msgid "Away"
+msgstr "離開"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_error_403
@@ -896,76 +777,10 @@ msgid "Binary Sensor"
 msgstr "二元感測器"
 
 #. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_automation_view_form
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_automation_view_list
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_automation_view_search
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_script_view_form
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_script_view_list
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_script_view_search
-msgid "Blueprint"
-msgstr "藍圖"
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_automation_view_search
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_script_view_search
-msgid "Blueprint Based"
-msgstr "基於藍圖"
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_automation_view_form
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_script_view_form
-msgid "Blueprint Information"
-msgstr "藍圖資訊"
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_automation_view_form
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_blueprint_wizard_form_select
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_script_view_form
-msgid "Blueprint Inputs"
-msgstr "藍圖輸入"
-
-#. module: odoo_ha_addon
-#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_blueprint_wizard__blueprint_list_json
-msgid "Blueprint List (JSON)"
-msgstr "藍圖清單 (JSON)"
-
-#. module: odoo_ha_addon
-#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_blueprint_wizard__blueprint_name
-msgid "Blueprint Name"
-msgstr "藍圖名稱"
-
-#. module: odoo_ha_addon
-#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_blueprint_wizard__blueprint_schema_json
-msgid "Blueprint Schema (JSON)"
-msgstr "藍圖結構 (JSON)"
-
-#. module: odoo_ha_addon
-#. odoo-python
-#: code:addons/odoo_ha_addon/models/ha_entity.py:0
-msgid "Blueprint configuration for \"%s\" has been refreshed from Home Assistant."
-msgstr "藍圖 \"%s\" 的設定已從 Home Assistant 重新整理。"
-
-#. module: odoo_ha_addon
-#: model:ir.model.fields,help:odoo_ha_addon.field_ha_blueprint_wizard__blueprint_schema_json
-msgid "Blueprint input schema for dynamic form rendering"
-msgstr "用於動態表單渲染的藍圖輸入結構"
-
-#. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/glances_device_dashboard/glances_device_dashboard.js:0
 msgid "CPU"
 msgstr "CPU"
-
-#. module: odoo_ha_addon
-#: model:ir.model.fields,help:odoo_ha_addon.field_ha_blueprint_wizard__blueprint_list_json
-msgid "Cached blueprint list from HA"
-msgstr "從 HA 快取的藍圖清單"
-
-#. module: odoo_ha_addon
-#: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity__blueprint_metadata
-msgid ""
-"Cached blueprint schema including inputs definition, name, and description."
-msgstr "快取的藍圖結構，包含輸入定義、名稱和說明。"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields.selection,name:odoo_ha_addon.selection__ha_entity_share__permission__control
@@ -974,7 +789,6 @@ msgid "Can Control"
 msgstr "可控制"
 
 #. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_blueprint_wizard_form_select
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_entity_share_wizard_form
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_instance_clear_wizard_form
 msgid "Cancel"
@@ -1012,9 +826,22 @@ msgid "Check Expiring Entity Shares"
 msgstr "檢查即將到期的實體共享"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/light_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "Choose light color"
+msgstr "選擇燈光顏色"
+
+#. module: odoo_ha_addon
 #: model:ir.actions.server,name:odoo_ha_addon.cron_cleanup_expired_shares_ir_actions_server
 msgid "Cleanup Expired Entity Shares"
 msgstr "清理已過期的實體共享"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/binary_sensor_controller.xml:0
+msgid "Clear"
+msgstr "清除"
 
 #. module: odoo_ha_addon
 #: model:ir.model,name:odoo_ha_addon.model_ha_instance_clear_wizard
@@ -1044,10 +871,17 @@ msgstr "空調"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/cover_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/valve_controller.xml:0
 #: code:addons/odoo_ha_addon/static/src/components/related_entity_dialog/related_entity_dialog.xml:0
 #: code:addons/odoo_ha_addon/static/src/services/ha_data_service.js:0
 msgid "Close"
 msgstr "關閉"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/cover_controller.xml:0
+msgid "Close Tilt"
+msgstr "關閉傾斜"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -1061,6 +895,9 @@ msgid "Collecting"
 msgstr "收集中"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/light_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device_tag__color
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group__color
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group_tag__color
@@ -1085,6 +922,12 @@ msgid "Color name from HA (e.g., red, blue, green)"
 msgstr "HA 的顏色名稱（例如 red、blue、green）"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/remote_controller.xml:0
+msgid "Command..."
+msgstr "指令..."
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device__config_entries
 msgid "Config Entries"
 msgstr "設定項目"
@@ -1096,7 +939,6 @@ msgstr "組態設定"
 
 #. module: odoo_ha_addon
 #: model:ir.ui.menu,name:odoo_ha_addon.configuration_top_menu
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_blueprint_wizard_form_select
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_view_form
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_label_view_form
 msgid "Configuration"
@@ -1106,11 +948,6 @@ msgstr "設定"
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device__configuration_url
 msgid "Configuration URL"
 msgstr "設定網址"
-
-#. module: odoo_ha_addon
-#: model:ir.model.fields.selection,name:odoo_ha_addon.selection__ha_blueprint_wizard__state__configure
-msgid "Configure Inputs"
-msgstr "設定輸入"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.actions.act_window,help:odoo_ha_addon.action_ha_instance
@@ -1218,42 +1055,9 @@ msgid "Cool"
 msgstr "製冷"
 
 #. module: odoo_ha_addon
-#. odoo-python
-#: code:addons/odoo_ha_addon/models/ha_entity.py:0
-msgid "Could not fetch current configuration from Home Assistant."
-msgstr "無法從 Home Assistant 取得目前設定。"
-
-#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_history_view_search
 msgid "Cover"
 msgstr "窗簾"
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_blueprint_wizard_form_select
-msgid "Create"
-msgstr "建立"
-
-#. module: odoo_ha_addon
-#: model:ir.actions.act_window,name:odoo_ha_addon.ha_blueprint_wizard_automation_action
-msgid "Create Automation from Blueprint"
-msgstr "從藍圖建立自動化"
-
-#. module: odoo_ha_addon
-#: model:ir.model,name:odoo_ha_addon.model_ha_blueprint_wizard
-msgid "Create Automation/Script from Blueprint"
-msgstr "從藍圖建立自動化/腳本"
-
-#. module: odoo_ha_addon
-#: model:ir.actions.act_window,name:odoo_ha_addon.ha_blueprint_wizard_script_action
-msgid "Create Script from Blueprint"
-msgstr "從藍圖建立腳本"
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_automation_view_list
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_blueprint_wizard_form_select
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_script_view_list
-msgid "Create from Blueprint"
-msgstr "從藍圖建立"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.actions.act_window,help:odoo_ha_addon.ha_device_tag_action
@@ -1289,7 +1093,6 @@ msgstr "建立時間"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_area__create_uid
-#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_blueprint_wizard__create_uid
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device__create_uid
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device_tag__create_uid
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__create_uid
@@ -1309,7 +1112,6 @@ msgstr "建立者"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_area__create_date
-#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_blueprint_wizard__create_date
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device__create_date
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device_tag__create_date
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__create_date
@@ -1340,17 +1142,6 @@ msgstr "目前 HA 實例"
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_view_search
 msgid "Current Instance"
 msgstr "目前連線"
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_scene_view_form
-msgid "Current State"
-msgstr "目前狀態"
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_automation_view_search
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_script_view_search
-msgid "Custom (No Blueprint)"
-msgstr "自訂 (無藍圖)"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device__name_by_user
@@ -1390,21 +1181,6 @@ msgstr "此群組的自訂屬性（在實例層級定義）"
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity_group__access_url
 msgid "Customer Portal URL"
 msgstr "客戶入口網址"
-
-#. module: odoo_ha_addon
-#: model:ir.model.fields,help:odoo_ha_addon.field_ha_device__automation_ids
-msgid "DEPRECATED: Use related_automation_ids instead"
-msgstr "已棄用：請改用 related_automation_ids"
-
-#. module: odoo_ha_addon
-#: model:ir.model.fields,help:odoo_ha_addon.field_ha_device__scene_ids
-msgid "DEPRECATED: Use related_scene_ids instead"
-msgstr "已棄用：請改用 related_scene_ids"
-
-#. module: odoo_ha_addon
-#: model:ir.model.fields,help:odoo_ha_addon.field_ha_device__script_ids
-msgid "DEPRECATED: Use related_script_ids instead"
-msgstr "已棄用：請改用 related_script_ids"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -1456,7 +1232,6 @@ msgid "Delete"
 msgstr "刪除"
 
 #. module: odoo_ha_addon
-#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_blueprint_wizard__description
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device_tag__description
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group__description
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group_tag__description
@@ -1476,6 +1251,12 @@ msgstr "說明"
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_group_detail
 msgid "Details"
 msgstr "詳情"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/binary_sensor_controller.xml:0
+msgid "Detected"
+msgstr "偵測到"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -1618,8 +1399,6 @@ msgid "Devices with this tag"
 msgstr "擁有此標籤的裝置"
 
 #. module: odoo_ha_addon
-#. odoo-javascript
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_automation_view_search
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_view_search
 msgid "Disabled"
 msgstr "已停用"
@@ -1628,6 +1407,12 @@ msgstr "已停用"
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device__disabled_by
 msgid "Disabled By"
 msgstr "停用者"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/alarm_control_panel_controller.xml:0
+msgid "Disarm"
+msgstr "解除"
 
 #. module: odoo_ha_addon
 #. odoo-python
@@ -1656,7 +1441,6 @@ msgstr "顯示分區"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_area__display_name
-#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_blueprint_wizard__display_name
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device__display_name
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device_tag__display_name
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__display_name
@@ -1680,9 +1464,11 @@ msgid "Display Order"
 msgstr "顯示順序"
 
 #. module: odoo_ha_addon
-#: model:ir.model.fields,help:odoo_ha_addon.field_ha_blueprint_wizard__blueprint_name
-msgid "Display name of selected blueprint"
-msgstr "所選藍圖的顯示名稱"
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/lawn_mower_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/vacuum_controller.xml:0
+msgid "Dock"
+msgstr "返回基座"
 
 #. module: odoo_ha_addon
 #. odoo-python
@@ -1696,6 +1482,12 @@ msgstr "所選藍圖的顯示名稱"
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_my_ha_instance
 msgid "Domain"
 msgstr "網域"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/controllers/controllers.py:0
+msgid "Domain %s does not match the entity domain"
+msgstr "類型 %s 與實體的類型不符"
 
 #. module: odoo_ha_addon
 #. odoo-python
@@ -1714,6 +1506,13 @@ msgid "Editable Fields"
 msgstr "可編輯欄位"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/light_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "Effect"
+msgstr "效果"
+
+#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_view_form
 msgid "Effective Area"
 msgstr "實際分區"
@@ -1722,24 +1521,6 @@ msgstr "實際分區"
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__enable_record
 msgid "Enable Record"
 msgstr "啟用紀錄"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_automation_view_search
-msgid "Enabled"
-msgstr "已啟用"
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_blueprint_wizard_form_select
-msgid "Enter a name for the automation/script..."
-msgstr "輸入自動化/腳本的名稱..."
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_scene_view_form
-msgid ""
-"Enter scene name (e.g., my_scene). System auto-adds 'scene.' prefix. Chinese"
-" is converted to pinyin."
-msgstr "輸入場景名稱（例如 my_scene）。系統自動加上 'scene.' 前綴。中文會轉換為拼音。"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.odoo_ha_addon_settings_view
@@ -1759,8 +1540,6 @@ msgstr "輸入您的存取令牌"
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_tag_view_form
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_tag_view_kanban
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_label_view_form
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_scene_view_form
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_scene_view_list
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_device_detail
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_group_detail
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_my_ha_instance
@@ -1772,11 +1551,6 @@ msgstr "實體"
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_device__entity_ids
 msgid "Entities belonging to this device"
 msgstr "屬於此裝置的實體"
-
-#. module: odoo_ha_addon
-#: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity__scene_entity_ids
-msgid "Entities included in this scene (only for domain=scene)"
-msgstr "此場景包含的實體（僅適用於 domain=scene）"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_label__entity_ids
@@ -1976,6 +1750,12 @@ msgid "Entity not found"
 msgstr "查無實體"
 
 #. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/controllers/controllers.py:0
+msgid "Entity not found or access denied"
+msgstr "查無實體或存取被拒"
+
+#. module: odoo_ha_addon
 #: model:ir.model,name:odoo_ha_addon.model_ha_entity_share
 msgid "Entity/Group Share Record"
 msgstr "實體/群組共享紀錄"
@@ -1988,12 +1768,16 @@ msgstr "項目類型"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #. odoo-python
-#: code:addons/odoo_ha_addon/models/ha_entity.py:0
 #: code:addons/odoo_ha_addon/static/src/components/ha_instance_systray/ha_instance_systray.xml:0
 #: code:addons/odoo_ha_addon/wizard/ha_instance_clear_wizard.py:0
 #: model:ir.model.fields.selection,name:odoo_ha_addon.selection__ha_instance__websocket_status__error
 msgid "Error"
 msgstr "錯誤"
+
+#. module: odoo_ha_addon
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_ws_request_queue__error_code
+msgid "Error Code"
+msgstr "錯誤代碼"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_ws_request_queue__error
@@ -2174,12 +1958,6 @@ msgstr "載入相關資訊失敗："
 #. module: odoo_ha_addon
 #. odoo-python
 #: code:addons/odoo_ha_addon/models/ha_entity.py:0
-msgid "Failed to refresh blueprint: %s"
-msgstr "重新整理藍圖失敗：%s"
-
-#. module: odoo_ha_addon
-#. odoo-python
-#: code:addons/odoo_ha_addon/models/ha_entity.py:0
 msgid "Failed to run script: %s"
 msgstr "執行腳本失敗：%s"
 
@@ -2198,12 +1976,6 @@ msgstr "同步註冊表失敗：%s"
 #. module: odoo_ha_addon
 #. odoo-python
 #: code:addons/odoo_ha_addon/models/ha_entity.py:0
-msgid "Failed to sync scene: %s"
-msgstr "同步場景失敗：%s"
-
-#. module: odoo_ha_addon
-#. odoo-python
-#: code:addons/odoo_ha_addon/models/ha_entity.py:0
 msgid "Failed to toggle automation: %s"
 msgstr "切換自動化失敗：%s"
 
@@ -2218,12 +1990,6 @@ msgstr "切換腳本失敗：%s"
 #: code:addons/odoo_ha_addon/models/ha_entity.py:0
 msgid "Failed to trigger automation: %s"
 msgstr "觸發自動化失敗：%s"
-
-#. module: odoo_ha_addon
-#. odoo-python
-#: code:addons/odoo_ha_addon/models/ha_entity.py:0
-msgid "Failed: %s"
-msgstr "失敗：%s"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -2333,7 +2099,6 @@ msgstr ""
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_area_view_search
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_automation_view_search
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_tag_view_search
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_view_search
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_group_tag_view_search
@@ -2342,8 +2107,6 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_tag_view_search
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_view_search
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_label_view_search
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_scene_view_search
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_script_view_search
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_instance_search
 msgid "Group By"
 msgstr "分組依據"
@@ -2458,7 +2221,6 @@ msgstr "HA 資訊"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_area__ha_instance_id
-#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_blueprint_wizard__ha_instance_id
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device__ha_instance_id
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device_tag__ha_instance_id
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__ha_instance_id
@@ -2470,7 +2232,6 @@ msgstr "HA 資訊"
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_label__ha_instance_id
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_ws_request_queue__ha_instance_id
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_area_view_search
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_automation_view_search
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_tag_view_search
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_view_search
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_group_tag_view_search
@@ -2479,8 +2240,6 @@ msgstr "HA 資訊"
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_tag_view_search
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_view_search
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_label_view_search
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_scene_view_search
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_script_view_search
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_my_ha
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_instance_form
 msgid "HA Instance"
@@ -2537,10 +2296,7 @@ msgstr "歷史"
 
 #. module: odoo_ha_addon
 #: model:ir.ui.menu,name:odoo_ha_addon.model_entity_history_menu
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_automation_view_form
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_view_form
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_scene_view_form
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_script_view_form
 msgid "History"
 msgstr "歷史"
 
@@ -2559,6 +2315,12 @@ msgstr "歷史同步設定"
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_res_config_settings__ha_history_sync_max_workers
 msgid "History Sync Max Workers"
 msgstr "歷史同步最大工作數"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/tracker_controller.xml:0
+msgid "Home"
+msgstr "主頁"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_breadcrumbs_ha
@@ -2653,6 +2415,12 @@ msgid "Home Assistant Manager"
 msgstr "Home Assistant 管理員"
 
 #. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/controllers/controllers.py:0
+msgid "Home Assistant Manager permission required"
+msgstr "需要 Home Assistant 管理員權限"
+
+#. module: odoo_ha_addon
 #: model:ir.model,name:odoo_ha_addon.model_ha_realtime_update
 msgid "Home Assistant Realtime Update Handler"
 msgstr "Home Assistant 即時更新處理器"
@@ -2700,6 +2468,11 @@ msgid "Home Assistant 共享網址"
 msgstr "Home Assistant 共享網址"
 
 #. module: odoo_ha_addon
+#: model:ir.model.fields,help:odoo_ha_addon.field_ha_ws_request_queue__error_code
+msgid "Home Assistant 回的錯誤代碼（例如 unknown_command）"
+msgstr "Home Assistant 回的錯誤代碼（例如 unknown_command）"
+
+#. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
 msgid "Home Assistant 實例"
@@ -2728,8 +2501,13 @@ msgid "Home Assistant 返回的訂閱 ID"
 msgstr "Home Assistant 返回的訂閱 ID"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/weather_controller.xml:0
+msgid "Humidity:"
+msgstr "濕度："
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_area__id
-#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_blueprint_wizard__id
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device__id
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device_tag__id
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__id
@@ -2782,11 +2560,6 @@ msgid "Identifiers"
 msgstr "識別碼"
 
 #. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_script_view_search
-msgid "Idle"
-msgstr "閒置"
-
-#. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity__follows_device_area
 msgid "If checked, entity area follows its device area (synced from HA)"
 msgstr "若勾選，實體分區將跟隨其裝置分區（從 HA 同步）"
@@ -2828,11 +2601,16 @@ msgid "Inactive instances are hidden from users"
 msgstr "未啟用的連線對使用者隱藏"
 
 #. module: odoo_ha_addon
-#: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity__scene_source
-msgid ""
-"Indicates where the scene was created. Device scenes (e.g., Hue Bridge) have"
-" limited sync capabilities."
-msgstr ""
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/update_controller.xml:0
+msgid "Install Update"
+msgstr "安裝更新"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/update_controller.xml:0
+msgid "Installed:"
+msgstr "已安裝："
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_instance_clear_wizard__instance_id
@@ -2926,15 +2704,21 @@ msgstr ""
 
 #. module: odoo_ha_addon
 #. odoo-python
-#: code:addons/odoo_ha_addon/models/ha_entity.py:0
-msgid "Invalid blueprint inputs JSON format."
-msgstr "無效的藍圖輸入 JSON 格式。"
+#: code:addons/odoo_ha_addon/controllers/controllers.py:0
+msgid "Invalid ha_instance_id: must be a positive integer"
+msgstr "無效的 ha_instance_id：必須是正整數"
 
 #. module: odoo_ha_addon
 #. odoo-python
 #: code:addons/odoo_ha_addon/wizard/ha_instance_clear_wizard.py:0
 msgid "Invalid instance ID"
 msgstr "無效的實例 ID"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/controllers/portal.py:0
+msgid "Invalid service parameters"
+msgstr "無效的服務參數"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_current_instance_filter_mixin__is_current_user_instance
@@ -3020,10 +2804,7 @@ msgstr "標籤名稱..."
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device__label_ids
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__label_ids
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_instance_clear_wizard__label_count
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_automation_view_form
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_label_view_list
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_scene_view_form
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_script_view_form
 msgid "Labels"
 msgstr "標籤"
 
@@ -3044,22 +2825,10 @@ msgid "Last 7 Days"
 msgstr "最近 7 天"
 
 #. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_scene_view_form
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_scene_view_list
-msgid "Last Activated"
-msgstr "最後啟動"
-
-#. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__last_changed
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_history__last_changed
 msgid "Last Changed"
 msgstr "上次更新"
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_script_view_form
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_script_view_list
-msgid "Last Run"
-msgstr "最後執行"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_instance__last_sync_date
@@ -3068,20 +2837,12 @@ msgid "Last Sync"
 msgstr "最後同步"
 
 #. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_automation_view_form
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_automation_view_list
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_view_form
-msgid "Last Triggered"
-msgstr "最後觸發"
-
-#. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_history__last_updated
 msgid "Last Updated"
 msgstr "最後更新"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_area__write_uid
-#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_blueprint_wizard__write_uid
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device__write_uid
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device_tag__write_uid
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__write_uid
@@ -3101,7 +2862,6 @@ msgstr "最後更新者"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_area__write_date
-#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_blueprint_wizard__write_date
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device__write_date
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device_tag__write_date
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__write_date
@@ -3168,6 +2928,7 @@ msgstr "載入中..."
 
 #. module: odoo_ha_addon
 #. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/lock_controller.xml:0
 #: code:addons/odoo_ha_addon/static/src/services/ha_data_service.js:0
 msgid "Lock"
 msgstr "鎖定"
@@ -3264,6 +3025,7 @@ msgstr "缺少必要參數（domain、service、service_data）"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/climate_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/humidifier_controller.xml:0
 msgid "Mode"
 msgstr "模式"
 
@@ -3312,7 +3074,6 @@ msgstr "我的活動截止日"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_area__name
-#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_blueprint_wizard__name
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device__name
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__name
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_label__name
@@ -3334,11 +3095,6 @@ msgstr "名稱 (A-Z)"
 #: code:addons/odoo_ha_addon/controllers/portal.py:0
 msgid "Name (Z-A)"
 msgstr "名稱 (Z-A)"
-
-#. module: odoo_ha_addon
-#: model:ir.model.fields,help:odoo_ha_addon.field_ha_blueprint_wizard__name
-msgid "Name for the new Automation/Script"
-msgstr "新自動化/腳本的名稱"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity_share_wizard__target_name
@@ -3363,7 +3119,14 @@ msgid "New Home Assistant Instance"
 msgstr "新增 Home Assistant 連線"
 
 #. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_blueprint_wizard_form_select
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/todo_controller.xml:0
+msgid "New item..."
+msgstr "新增項目..."
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/media_player_controller.xml:0
 msgid "Next"
 msgstr "下一步"
 
@@ -3400,12 +3163,6 @@ msgstr "下一個活動類型"
 #: code:addons/odoo_ha_addon/controllers/controllers.py:0
 msgid "No Area"
 msgstr "無區域"
-
-#. module: odoo_ha_addon
-#. odoo-python
-#: code:addons/odoo_ha_addon/models/ha_entity.py:0
-msgid "No Entities"
-msgstr "沒有實體"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -3549,11 +3306,6 @@ msgid "Number of devices with this label"
 msgstr "擁有此標籤的裝置數量"
 
 #. module: odoo_ha_addon
-#: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity__scene_entity_count
-msgid "Number of entities in this scene"
-msgstr "此場景中的實體數量"
-
-#. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_label__entity_count
 msgid "Number of entities with this label"
 msgstr "擁有此標籤的實體數量"
@@ -3595,28 +3347,42 @@ msgid "Number of tags assigned to this device"
 msgstr "分配給此裝置的標籤數量"
 
 #. module: odoo_ha_addon
-#: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity__ha_scene_id
-msgid ""
-"Numeric ID used by Home Assistant for scene config (timestamp format). "
-"Required for scenes to be editable in HA GUI."
-msgstr "Home Assistant 用於場景設定的數字 ID（時間戳格式）。場景在 HA GUI 中可編輯所需。"
-
-#. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_history__num_state
 msgid "Numeric State"
 msgstr "數值狀態"
 
 #. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/common/utils.py:0
+msgid "Only Home Assistant Managers can perform this operation."
+msgstr "只有 Home Assistant 管理員可以執行此操作。"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/common/utils.py:0
+msgid "Only Home Assistant Users can control entities."
+msgstr "只有 Home Assistant 使用者可以控制實體。"
+
+#. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/cover_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/lock_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/valve_controller.xml:0
 #: code:addons/odoo_ha_addon/static/src/services/ha_data_service.js:0
 msgid "Open"
 msgstr "開啟"
 
 #. module: odoo_ha_addon
-#: model:ir.model.fields,help:odoo_ha_addon.field_ha_blueprint_wizard__description
-msgid "Optional description"
-msgstr "選填說明"
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/cover_controller.xml:0
+msgid "Open Tilt"
+msgstr "開啟傾斜"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/water_heater_controller.xml:0
+msgid "Operation Mode"
+msgstr "運作模式"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_group_view_form
@@ -3629,11 +3395,6 @@ msgstr "此群組的選填說明"
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_tag_view_form
 msgid "Optional description for this tag"
 msgstr "此標籤的選填說明"
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_blueprint_wizard_form_select
-msgid "Optional description..."
-msgstr "可選說明..."
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity_share__expiry_date
@@ -3665,16 +3426,12 @@ msgid "Other"
 msgstr "其他"
 
 #. module: odoo_ha_addon
-#: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity__blueprint_path
-msgid ""
-"Path to the blueprint (e.g., homeassistant/motion_light.yaml). Only "
-"applicable for automation/script entities based on blueprints."
-msgstr ""
-
-#. module: odoo_ha_addon
-#: model:ir.model.fields,help:odoo_ha_addon.field_ha_blueprint_wizard__blueprint_path
-msgid "Path to the selected blueprint template"
-msgstr "所選藍圖範本的路徑"
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/lawn_mower_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/media_player_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/vacuum_controller.xml:0
+msgid "Pause"
+msgstr "暫停"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_ws_request_queue__payload
@@ -3699,6 +3456,9 @@ msgid ""
 "- View Only: Users can only view the entity/group state\n"
 "- Can Control: Users can control the entity/group"
 msgstr ""
+"共享對象的權限等級：\n"
+"- 唯讀：使用者只能檢視實體／群組的狀態\n"
+"- 可控制：使用者可以控制實體／群組"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity_share__permission
@@ -3707,6 +3467,9 @@ msgid ""
 "- View Only: User can only view the entity/group state\n"
 "- Can Control: User can control the entity/group (turn on/off, etc.)"
 msgstr ""
+"共享對象的權限等級：\n"
+"- 唯讀：使用者只能檢視實體／群組的狀態\n"
+"- 可控制：使用者可以控制實體／群組（開／關等）"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_area__picture
@@ -3714,10 +3477,10 @@ msgid "Picture"
 msgstr "圖片"
 
 #. module: odoo_ha_addon
-#. odoo-python
-#: code:addons/odoo_ha_addon/models/ha_entity.py:0
-msgid "Please add entities to the scene before syncing."
-msgstr "請在同步前將實體加入場景。"
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/media_player_controller.xml:0
+msgid "Play"
+msgstr "播放"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.odoo_ha_addon_settings_view
@@ -3740,12 +3503,6 @@ msgstr "請至少選擇一位要共享的使用者。"
 
 #. module: odoo_ha_addon
 #. odoo-python
-#: code:addons/odoo_ha_addon/models/ha_entity.py:0
-msgid "Please select scene entities to sync."
-msgstr "請選擇要同步的場景實體。"
-
-#. module: odoo_ha_addon
-#. odoo-python
 #: code:addons/odoo_ha_addon/wizard/ha_entity_share_wizard.py:0
 msgid "Please specify an entity, entity group, or device to share."
 msgstr "請指定要共享的實體、實體群組或裝置。"
@@ -3756,6 +3513,30 @@ msgstr "請指定要共享的實體、實體群組或裝置。"
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group__access_url
 msgid "Portal Access URL"
 msgstr "入口網址"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/climate_controller.xml:0
+msgid "Preset"
+msgstr "預設模式"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/button_controller.xml:0
+msgid "Press"
+msgstr "按"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/weather_controller.xml:0
+msgid "Pressure:"
+msgstr "氣壓："
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/media_player_controller.xml:0
+msgid "Previous"
+msgstr "上一頁"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_instance__last_api_url
@@ -3791,6 +3572,13 @@ msgid "Properties"
 msgstr "屬性"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/light_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "RGB("
+msgstr "RGB("
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device__rating_ids
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__rating_ids
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group__rating_ids
@@ -3809,23 +3597,6 @@ msgid "Recording Enabled"
 msgstr "啟用紀錄"
 
 #. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_blueprint_wizard_form_select
-msgid "Refresh"
-msgstr "重新整理"
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_automation_view_form
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_script_view_form
-msgid "Refresh Blueprint"
-msgstr "重新整理藍圖"
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_automation_view_form
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_script_view_form
-msgid "Refresh blueprint configuration from Home Assistant"
-msgstr "從 Home Assistant 重新整理藍圖設定"
-
-#. module: odoo_ha_addon
 #. odoo-python
 #: code:addons/odoo_ha_addon/models/ha_instance.py:0
 msgid "Registry Sync Failed"
@@ -3836,6 +3607,11 @@ msgstr "註冊表同步失敗"
 #: code:addons/odoo_ha_addon/models/ha_instance.py:0
 msgid "Registry Synced"
 msgstr "註冊表已同步"
+
+#. module: odoo_ha_addon
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_view_form
+msgid "Related Entities"
+msgstr "相關實體"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -3903,6 +3679,18 @@ msgstr "重試"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/vacuum_controller.xml:0
+msgid "Return to Base"
+msgstr "返回基座"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/lawn_mower_controller.xml:0
+msgid "Return to Dock"
+msgstr "返回基座"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/fan_controller.xml:0
 msgid "Reverse"
 msgstr "反轉"
@@ -3917,29 +3705,8 @@ msgstr "撤銷"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/script_controller.xml:0
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_script_view_form
 msgid "Run"
 msgstr "執行"
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_script_view_form
-msgid "Run At"
-msgstr "執行時間"
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_script_view_form
-msgid "Run History"
-msgstr "執行歷史"
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_script_view_form
-msgid "Run this script"
-msgstr "執行此腳本"
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_script_view_search
-msgid "Running"
-msgstr "執行中"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device__message_has_sms_error
@@ -3947,12 +3714,6 @@ msgstr "執行中"
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group__message_has_sms_error
 msgid "SMS Delivery error"
 msgstr "簡訊傳遞錯誤"
-
-#. module: odoo_ha_addon
-#: model:ir.ui.menu,name:odoo_ha_addon.config_scene_menu
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_scene_view_form
-msgid "Scene"
-msgstr "場景"
 
 #. module: odoo_ha_addon
 #. odoo-python
@@ -3963,35 +3724,12 @@ msgstr "場景 \"%s\" 已啟用。"
 #. module: odoo_ha_addon
 #. odoo-python
 #: code:addons/odoo_ha_addon/models/ha_entity.py:0
-msgid "Scene \"%s\" has been synced to Home Assistant."
-msgstr "場景 \"%s\" 已同步至 Home Assistant。"
-
-#. module: odoo_ha_addon
-#. odoo-python
-#: code:addons/odoo_ha_addon/models/ha_entity.py:0
 msgid "Scene Activated"
 msgstr "場景已啟用"
 
 #. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_scene_view_form
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_scene_view_list
-msgid "Scene ID"
-msgstr "場景 ID"
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_scene_view_form
-msgid "Scene Name"
-msgstr "場景名稱"
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_scene_view_search
-msgid "Scene Search"
-msgstr "搜尋場景"
-
-#. module: odoo_ha_addon
-#: model:ir.actions.act_window,name:odoo_ha_addon.ha_scene_action
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_view_form
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_scene_view_list
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_view_search
 msgid "Scenes"
 msgstr "場景"
 
@@ -4000,18 +3738,6 @@ msgstr "場景"
 #: code:addons/odoo_ha_addon/static/src/components/related_entity_dialog/related_entity_dialog.xml:0
 msgid "Scenes ("
 msgstr "場景（"
-
-#. module: odoo_ha_addon
-#: model:ir.model.fields,help:odoo_ha_addon.field_ha_device__related_scene_ids
-msgid "Scenes that include this device's entities"
-msgstr "包含此裝置實體的場景"
-
-#. module: odoo_ha_addon
-#: model:ir.model.fields.selection,name:odoo_ha_addon.selection__ha_blueprint_wizard__domain__script
-#: model:ir.ui.menu,name:odoo_ha_addon.config_script_menu
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_script_view_form
-msgid "Script"
-msgstr "腳本"
 
 #. module: odoo_ha_addon
 #. odoo-python
@@ -4032,22 +3758,6 @@ msgid "Script Failed"
 msgstr "腳本失敗"
 
 #. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_script_view_form
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_script_view_list
-msgid "Script ID"
-msgstr "腳本 ID"
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_script_view_form
-msgid "Script Name"
-msgstr "腳本名稱"
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_script_view_search
-msgid "Script Search"
-msgstr "搜尋腳本"
-
-#. module: odoo_ha_addon
 #. odoo-python
 #: code:addons/odoo_ha_addon/models/ha_entity.py:0
 msgid "Script Started"
@@ -4060,9 +3770,8 @@ msgid "Script Toggled"
 msgstr "腳本已切換"
 
 #. module: odoo_ha_addon
-#: model:ir.actions.act_window,name:odoo_ha_addon.ha_script_action
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_view_form
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_script_view_list
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_view_search
 msgid "Scripts"
 msgstr "腳本"
 
@@ -4071,11 +3780,6 @@ msgstr "腳本"
 #: code:addons/odoo_ha_addon/static/src/components/related_entity_dialog/related_entity_dialog.xml:0
 msgid "Scripts ("
 msgstr "腳本（"
-
-#. module: odoo_ha_addon
-#: model:ir.model.fields,help:odoo_ha_addon.field_ha_device__related_script_ids
-msgid "Scripts that reference this device's entities"
-msgstr "參考此裝置實體的腳本"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_instance_search
@@ -4090,17 +3794,6 @@ msgid "Security Token"
 msgstr "安全令牌"
 
 #. module: odoo_ha_addon
-#: model:ir.model.fields.selection,name:odoo_ha_addon.selection__ha_blueprint_wizard__state__select
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_blueprint_wizard_form_select
-msgid "Select Blueprint"
-msgstr "選擇藍圖"
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_scene_selector_list
-msgid "Select Entities"
-msgstr "選擇實體"
-
-#. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/instance_selector/instance_selector.xml:0
 msgid "Select HA Instance"
@@ -4113,9 +3806,23 @@ msgid "Select Mode"
 msgstr "選擇模式"
 
 #. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_blueprint_wizard_form_select
-msgid "Select a blueprint..."
-msgstr "選擇藍圖..."
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/media_player_controller.xml:0
+msgid "Select Sound Mode"
+msgstr "選擇音效模式"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/media_player_controller.xml:0
+msgid "Select Source"
+msgstr "選擇來源"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/light_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "Select effect"
+msgstr "選擇效果"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity_share_wizard__user_ids
@@ -4193,7 +3900,6 @@ msgid "Settings on this page will apply to this HA instance."
 msgstr "此頁面的設定將套用於此 HA 連線。"
 
 #. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_scene_view_form
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_entity_share_wizard_form
 msgid "Share"
 msgstr "共享"
@@ -4281,11 +3987,6 @@ msgid "Share this group with specific users"
 msgstr "將此群組與特定使用者共享"
 
 #. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_scene_view_form
-msgid "Share this scene with users"
-msgstr "與使用者共享此場景"
-
-#. module: odoo_ha_addon
 #. odoo-python
 #: code:addons/odoo_ha_addon/models/ha_entity_share.py:0
 msgid "Share with %(user)s"
@@ -4337,10 +4038,16 @@ msgid "Shows how many internal and portal users are selected"
 msgstr "顯示已選擇的內部用戶和入口網站用戶數量"
 
 #. module: odoo_ha_addon
-#. odoo-python
-#: code:addons/odoo_ha_addon/models/ha_entity.py:0
-msgid "Skipped (no entities): %s"
-msgstr "已跳過（無實體）：%s"
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/media_player_controller.xml:0
+msgid "Shuffle"
+msgstr "隨機播放"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/update_controller.xml:0
+msgid "Skip"
+msgstr "跳過"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device__sw_version
@@ -4355,9 +4062,28 @@ msgstr "部分實體已移至其他區域"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/tts_controller.xml:0
+msgid "Speak"
+msgstr "朗讀"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/area_dashboard/area_dashboard.xml:0
 msgid "Standalone Entities"
 msgstr "獨立實體"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/lawn_mower_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/vacuum_controller.xml:0
+msgid "Start"
+msgstr "開始"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/lawn_mower_controller.xml:0
+msgid "Start Mowing"
+msgstr "開始割草"
 
 #. module: odoo_ha_addon
 #. odoo-python
@@ -4366,22 +4092,13 @@ msgid "Start failed: %s"
 msgstr "啟動失敗：%s"
 
 #. module: odoo_ha_addon
-#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_blueprint_wizard__state
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_ws_request_queue__state
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_automation_view_form
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_automation_view_list
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_automation_view_search
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_view_form
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_group_view_form
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_history_view_list
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_history_view_search
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_view_form
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_view_list
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_scene_view_form
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_scene_view_list
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_script_view_form
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_script_view_list
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_script_view_search
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_device_detail
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_group_detail
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_my_ha_instance
@@ -4409,13 +4126,26 @@ msgid ""
 "Today: Activity date is today\n"
 "Planned: Future activities."
 msgstr ""
+"依活動顯示的狀態\n"
+"逾期：已超過截止日期\n"
+"今天：活動日期為今天\n"
+"已規劃：未來的活動。"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/cover_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/media_player_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/vacuum_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/valve_controller.xml:0
 #: code:addons/odoo_ha_addon/static/src/services/ha_data_service.js:0
 msgid "Stop"
 msgstr "停止"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/cover_controller.xml:0
+msgid "Stop Tilt"
+msgstr "停止傾斜"
 
 #. module: odoo_ha_addon
 #. odoo-python
@@ -4451,6 +4181,19 @@ msgid ""
 "• Queue: %d\n"
 "Total: %d records"
 msgstr ""
+"已成功清除實例「%s」的所有資料\n"
+"\n"
+"刪除統計：\n"
+"• 實體：%d\n"
+"• 歷史記錄：%d\n"
+"• 區域：%d\n"
+"• 裝置：%d\n"
+"• HA 標籤：%d\n"
+"• 群組：%d\n"
+"• 群組標籤：%d\n"
+"• 實體標籤：%d\n"
+"• 佇列：%d\n"
+"總計：%d 筆記錄"
 
 #. module: odoo_ha_addon
 #. odoo-python
@@ -4473,10 +4216,10 @@ msgstr ""
 "• 裝置：%d"
 
 #. module: odoo_ha_addon
-#. odoo-python
-#: code:addons/odoo_ha_addon/controllers/controllers.py:0
-msgid "Successfully synced related items for %s devices"
-msgstr "已成功同步 %s 個裝置的相關項目"
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/climate_controller.xml:0
+msgid "Swing"
+msgstr "擺動模式"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_history_view_search
@@ -4500,12 +4243,6 @@ msgstr "已切換到實例："
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_instance_form
 msgid "Sync Entities"
 msgstr "同步實體"
-
-#. module: odoo_ha_addon
-#. odoo-python
-#: code:addons/odoo_ha_addon/models/ha_entity.py:0
-msgid "Sync Failed"
-msgstr "同步失敗"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_instance_form
@@ -4538,16 +4275,6 @@ msgid "Sync history data for enabled entities"
 msgstr "同步已啟用實體的歷史資料"
 
 #. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_scene_view_form
-msgid "Sync scene to Home Assistant (captures current entity states)"
-msgstr "同步場景至 Home Assistant（擷取目前實體狀態）"
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_scene_view_form
-msgid "Sync to HA"
-msgstr "同步至 HA"
-
-#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.odoo_ha_addon_settings_view
 msgid "Synchronization"
 msgstr "同步"
@@ -4565,6 +4292,9 @@ msgid ""
 "but the following devices belong to different instances: %s\n"
 "A tag can only be associated with devices from the same instance."
 msgstr ""
+"標籤「%s」屬於實例「%s」，\n"
+"但以下裝置屬於不同的實例：%s\n"
+"一個標籤只能與同一個實例的裝置關聯。"
 
 #. module: odoo_ha_addon
 #. odoo-python
@@ -4683,6 +4413,18 @@ msgid "Target"
 msgstr "目標"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/humidifier_controller.xml:0
+msgid "Target Humidity"
+msgstr "目標濕度"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/water_heater_controller.xml:0
+msgid "Target Temperature"
+msgstr "目標溫度"
+
+#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_view_form
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_label_view_form
 msgid "Technical"
@@ -4699,6 +4441,12 @@ msgstr "溫度"
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_instance_form
 msgid "Test Connection"
 msgstr "測試連線"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/tts_controller.xml:0
+msgid "Text to speak..."
+msgstr "輸入朗讀文字..."
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity_history__ha_instance_id
@@ -4750,13 +4498,6 @@ msgstr "此共享所屬的 Home Assistant 實例（從實體/群組衍生）。"
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity_tag__ha_instance_id
 msgid "The Home Assistant instance this tag belongs to"
 msgstr "此標籤所屬的 Home Assistant 實例"
-
-#. module: odoo_ha_addon
-#: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity__ha_automation_id
-msgid ""
-"The ID used by Home Assistant for automation/script config. Usually matches "
-"the entity_id without domain prefix."
-msgstr "Home Assistant 用於自動化/腳本設定的 ID。通常與不含類型前綴的 entity_id 相符。"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_device__area_id
@@ -4835,8 +4576,11 @@ msgstr "此實體/群組共享的使用者。"
 #. module: odoo_ha_addon
 #. odoo-python
 #: code:addons/odoo_ha_addon/controllers/controllers.py:0
-msgid "This Home Assistant has no Supervisor (for example a Docker or Kubernetes installation), so it does not provide this information."
-msgstr "這台 Home Assistant 沒有 Supervisor（例如以 Docker 或 Kubernetes 安裝），所以不提供這項資訊。"
+msgid ""
+"This Home Assistant has no Supervisor (for example a Docker or Kubernetes "
+"installation), so it does not provide this information."
+msgstr ""
+"這台 Home Assistant 沒有 Supervisor（例如以 Docker 或 Kubernetes 安裝），所以不提供這項資訊。"
 
 #. module: odoo_ha_addon
 #. odoo-python
@@ -4847,20 +4591,8 @@ msgstr "此操作僅適用於自動化實體。"
 #. module: odoo_ha_addon
 #. odoo-python
 #: code:addons/odoo_ha_addon/models/ha_entity.py:0
-msgid "This action is only available for automation/script entities."
-msgstr "此操作僅適用於自動化/腳本實體。"
-
-#. module: odoo_ha_addon
-#. odoo-python
-#: code:addons/odoo_ha_addon/models/ha_entity.py:0
 msgid "This action is only available for scene entities."
 msgstr "此操作僅適用於場景實體。"
-
-#. module: odoo_ha_addon
-#. odoo-python
-#: code:addons/odoo_ha_addon/models/ha_entity.py:0
-msgid "This action is only available for scenes."
-msgstr "此操作僅適用於場景。"
 
 #. module: odoo_ha_addon
 #. odoo-python
@@ -4872,6 +4604,12 @@ msgstr "此操作僅適用於腳本實體。"
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_instance_clear_wizard_form
 msgid "This operation cannot be undone"
 msgstr "此操作無法復原"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/cover_controller.xml:0
+msgid "Tilt"
+msgstr "傾斜"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields.selection,name:odoo_ha_addon.selection__ha_ws_request_queue__state__timeout
@@ -4892,8 +4630,6 @@ msgstr "今天"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/services/ha_data_service.js:0
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_automation_view_form
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_script_view_form
 msgid "Toggle"
 msgstr "切換"
 
@@ -4904,19 +4640,8 @@ msgid "Toggle Failed"
 msgstr "切換失敗"
 
 #. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_automation_view_form
-msgid "Toggle automation on/off"
-msgstr "切換自動化開/關"
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_script_view_form
-msgid "Toggle script on/off"
-msgstr "切換腳本開/關"
-
-#. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/automation_controller.xml:0
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_automation_view_form
 msgid "Trigger"
 msgstr "觸發"
 
@@ -4925,21 +4650,6 @@ msgstr "觸發"
 #: code:addons/odoo_ha_addon/models/ha_entity.py:0
 msgid "Trigger Failed"
 msgstr "觸發失敗"
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_automation_view_form
-msgid "Trigger History"
-msgstr "觸發歷史"
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_automation_view_form
-msgid "Trigger this automation manually"
-msgstr "手動觸發此自動化"
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_automation_view_form
-msgid "Triggered At"
-msgstr "觸發時間"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -4952,11 +4662,6 @@ msgstr "關閉"
 #: code:addons/odoo_ha_addon/static/src/services/ha_data_service.js:0
 msgid "Turn on"
 msgstr "開啟"
-
-#. module: odoo_ha_addon
-#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_blueprint_wizard__domain
-msgid "Type"
-msgstr "類型"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_device__activity_exception_decoration
@@ -5029,16 +4734,23 @@ msgid "Unknown User"
 msgstr "未知使用者"
 
 #. module: odoo_ha_addon
-#. odoo-python
-#: code:addons/odoo_ha_addon/controllers/controllers.py:0
-msgid "Unknown error during sync"
-msgstr "同步過程中發生未知錯誤"
-
-#. module: odoo_ha_addon
 #. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/lock_controller.xml:0
 #: code:addons/odoo_ha_addon/static/src/services/ha_data_service.js:0
 msgid "Unlock"
 msgstr "解鎖"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/update_controller.xml:0
+msgid "Up to Date"
+msgstr "已是最新版本"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/update_controller.xml:0
+msgid "Update Available"
+msgstr "有可用更新"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_ws_request_queue__write_date
@@ -5051,19 +4763,9 @@ msgid "User"
 msgstr "使用者"
 
 #. module: odoo_ha_addon
-#: model:ir.model.fields,help:odoo_ha_addon.field_ha_blueprint_wizard__blueprint_inputs_json
-msgid "User-configured input values"
-msgstr "使用者設定的輸入值"
-
-#. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_device__name_by_user
 msgid "User-defined device name (can be updated)"
 msgstr "使用者定義的裝置名稱（可更新）"
-
-#. module: odoo_ha_addon
-#: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity__blueprint_inputs
-msgid "User-provided input values for the blueprint in JSON format."
-msgstr "使用者提供的藍圖輸入值（JSON 格式）。"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_device__share_ids
@@ -5080,7 +4782,7 @@ msgstr "已有此實體/群組存取權限的使用者"
 msgid ""
 "Users who can access this entity group and its entities. Leave empty to make"
 " this group public (accessible by all users with instance access)."
-msgstr ""
+msgstr "可以存取此實體群組及其實體的使用者。留空表示公開此群組（所有可存取此實例的使用者都能存取）。"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_entity_detail
@@ -5150,6 +4852,7 @@ msgstr "查看相關項目"
 
 #. module: odoo_ha_addon
 #: model:ir.ui.menu,name:odoo_ha_addon.menu_root
+#: model:ir.module.module,shortdesc:base.module_odoo_ha_addon
 msgid "WOOW Dashboard"
 msgstr "WOOW 儀表板"
 
@@ -5273,11 +4976,6 @@ msgid "Whether an expiry notification has been sent to the user."
 msgstr "是否已向使用者發送到期通知。"
 
 #. module: odoo_ha_addon
-#: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity__is_blueprint_based
-msgid "Whether this automation/script is based on a blueprint"
-msgstr "此自動化/腳本是否基於藍圖"
-
-#. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_current_instance_filter_mixin__is_current_user_instance
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_device_tag__is_current_user_instance
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity__is_current_user_instance
@@ -5299,11 +4997,25 @@ msgid ""
 "Who/what disabled this device (e.g., \"user\", \"integration\"). Managed by "
 "Home Assistant; use HA UI to disable/enable devices."
 msgstr ""
+"停用此裝置的人員或來源（例如 \"user\"、\"integration\"）。由 Home Assistant 管理；請使用 HA "
+"介面停用／啟用裝置。"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/weather_controller.xml:0
+msgid "Wind:"
+msgstr "風速："
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_history_view_search
 msgid "Yesterday"
 msgstr "昨天"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "You are not allowed to list another user's HA instances."
+msgstr "您無權列出其他使用者的 HA 實例。"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_error_403
@@ -5366,11 +5078,6 @@ msgid "e.g., Living Room Sensors"
 msgstr "例如：客廳感測器"
 
 #. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_scene_view_form
-msgid "e.g., my_scene or 夜間模式"
-msgstr "e.g., my_scene or 夜間模式"
-
-#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_label_view_form
 msgid "e.g., red, blue, green"
 msgstr "例如：red、blue、green"
@@ -5393,6 +5100,7 @@ msgstr "entity_id 為必填"
 
 #. module: odoo_ha_addon
 #. odoo-python
+#: code:addons/odoo_ha_addon/controllers/controllers.py:0
 #: code:addons/odoo_ha_addon/controllers/portal.py:0
 msgid "entity_id is required in service_data"
 msgstr "service_data 中的 entity_id 為必填"
@@ -5415,6 +5123,13 @@ msgid "groups,"
 msgstr "個群組，"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/weather_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "hPa"
+msgstr "hPa"
+
+#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.odoo_ha_addon_settings_view
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_instance_form
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_instance_form_modal
@@ -5428,9 +5143,22 @@ msgid "instance_id is required"
 msgstr "instance_id 為必填"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/weather_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "km/h"
+msgstr "km/h"
+
+#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_label_view_form
 msgid "mdi:tag"
 msgstr "mdi:tag"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/controllers/controllers.py:0
+msgid "service_data must be an object"
+msgstr "service_data 必須是物件"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -5442,12 +5170,6 @@ msgstr "成功"
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_entity_share_wizard_form
 msgid "users)"
 msgstr "位使用者）"
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_automation_view_form
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_script_view_form
-msgid "{\"input_name\": \"value\"}"
-msgstr "{\"input_name\": \"value\"}"
 
 #. module: odoo_ha_addon
 #. odoo-python
@@ -5528,9 +5250,27 @@ msgstr "停止"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "停止傾斜"
+msgstr "停止傾斜"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
 msgid "停用"
 msgstr "停用"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "偵測到"
+msgstr "偵測到"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "傾斜"
+msgstr "傾斜"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -5594,6 +5334,12 @@ msgstr "可用"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "可用版本:"
+msgstr "可用版本:"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "啟動"
 msgstr "啟動"
 
@@ -5612,14 +5358,44 @@ msgstr "啟用中"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "在家"
+msgstr "在家"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "執行"
 msgstr "執行"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "外出"
+msgstr "外出"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "外出佈防"
+msgstr "外出佈防"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
 msgid "外部網址"
 msgstr "外部網址"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "夜間佈防"
+msgstr "夜間佈防"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "安裝更新"
+msgstr "安裝更新"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -5666,6 +5442,12 @@ msgstr "尚未設定任何 Home Assistant 實例"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "居家佈防"
+msgstr "居家佈防"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/portal/portal_entity_info.xml:0
 msgid "屬性"
 msgstr "屬性"
@@ -5678,6 +5460,18 @@ msgstr "已停用"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "已安裝:"
+msgstr "已安裝:"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "已是最新版本"
+msgstr "已是最新版本"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
 msgid "已連線"
 msgstr "已連線"
@@ -5687,6 +5481,18 @@ msgstr "已連線"
 #: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "手動觸發"
 msgstr "手動觸發"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "指令..."
+msgstr "指令..."
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "按下"
+msgstr "按下"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_instance__sequence
@@ -5707,6 +5513,12 @@ msgid "擺動"
 msgstr "擺動"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "擺動模式"
+msgstr "擺動模式"
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_ws_request_queue__events
 msgid "收集的事件（JSON 陣列）"
 msgstr "收集的事件（JSON 陣列）"
@@ -5716,6 +5528,12 @@ msgstr "收集的事件（JSON 陣列）"
 #: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
 msgid "新增實例"
 msgstr "新增實例"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "新增項目..."
+msgstr "新增項目..."
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_instance__name
@@ -5728,6 +5546,12 @@ msgstr "易於識別的實例名稱，例如：Home HA, Office HA"
 #: model:ir.model.fields,help:odoo_ha_addon.field_res_config_settings__ha_active
 msgid "是否啟用此實例"
 msgstr "是否啟用此實例"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "暫停"
+msgstr "暫停"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_instance__last_sync_date
@@ -5746,6 +5570,18 @@ msgstr "最後同步:"
 #: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
 msgid "最後更新:"
 msgstr "最後更新:"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "有可用更新"
+msgstr "有可用更新"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "朗讀"
+msgstr "朗讀"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -5770,6 +5606,12 @@ msgstr "未連線"
 #: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "模式"
 msgstr "模式"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "正常"
+msgstr "正常"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -5799,6 +5641,18 @@ msgstr "此群組中沒有實體"
 #: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "此裝置類型 ("
 msgstr "此裝置類型 ("
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "氣壓:"
+msgstr "氣壓:"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "濕度:"
+msgstr "濕度:"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -5886,15 +5740,39 @@ msgstr "總計)"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_info.xml:0
+msgid "裝置"
+msgstr "裝置"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
 msgid "裝置總數:"
 msgstr "裝置總數:"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "解鎖"
+msgstr "解鎖"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "解除"
+msgstr "解除"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
 msgid "請聯繫管理員設定 Home Assistant 實例"
 msgstr "請聯繫管理員設定 Home Assistant 實例"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "跳過"
+msgstr "跳過"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -5910,6 +5788,18 @@ msgstr "載入實例列表中..."
 
 #. module: odoo_ha_addon
 #. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "輸入朗讀文字..."
+msgstr "輸入朗讀文字..."
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "返回基座"
+msgstr "返回基座"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
 msgid "連線網址"
 msgstr "連線網址"
@@ -5922,6 +5812,12 @@ msgstr "進階設定"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "運作模式"
+msgstr "運作模式"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
 msgid "選擇一個實例查看詳細資訊"
 msgstr "選擇一個實例查看詳細資訊"
@@ -5929,8 +5825,20 @@ msgstr "選擇一個實例查看詳細資訊"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "選擇來源"
+msgstr "選擇來源"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "選擇模式"
 msgstr "選擇模式"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "選擇音效模式"
+msgstr "選擇音效模式"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -5965,8 +5873,26 @@ msgstr "錯誤："
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "鎖定"
+msgstr "鎖定"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "開啟"
 msgstr "開啟"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "開啟傾斜"
+msgstr "開啟傾斜"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "開始"
+msgstr "開始"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -5982,9 +5908,27 @@ msgstr "關閉"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "關閉傾斜"
+msgstr "關閉傾斜"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "隨機播放"
+msgstr "隨機播放"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
 msgid "雲端網址"
 msgstr "雲端網址"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "預設模式"
+msgstr "預設模式"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -5997,3 +5941,380 @@ msgstr "類型:"
 #: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "風扇模式"
 msgstr "風扇模式"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "風速:"
+msgstr "風速:"
+
+#. module: odoo_ha_addon
+#: model:ir.module.module,summary:base.module_odoo_ha_addon
+msgid "Dashboard with Home Assistant integration"
+msgstr "整合 Home Assistant 的儀表板"
+
+#~ msgid "%d scene(s) synced successfully."
+#~ msgstr "%d 個場景同步成功。"
+
+#~ msgid ""
+#~ "<i class=\"fa fa-check-circle me-2\"/>\n"
+#~ "                            <strong>Blueprint:</strong>"
+#~ msgstr ""
+#~ "<i class=\"fa fa-check-circle me-2\"/>\n"
+#~ "                            <strong>藍圖：</strong>"
+
+#~ msgid ""
+#~ "<i class=\"fa fa-exclamation-triangle me-2\"/>\n"
+#~ "                                <strong>請先選擇 Home Assistant 實例</strong>才能新增場景實體。"
+#~ msgstr ""
+#~ "<i class=\"fa fa-exclamation-triangle me-2\"/>\n"
+#~ "                                <strong>請先選擇 Home Assistant 實例</strong>才能新增場景實體。"
+
+#~ msgid ""
+#~ "<i class=\"fa fa-info-circle me-2\"/>\n"
+#~ "                                <strong>Blueprint Inputs</strong> - Edit the parameters below and save to update the automation in Home Assistant."
+#~ msgstr ""
+#~ "<i class=\"fa fa-info-circle me-2\"/>\n"
+#~ "                                <strong>藍圖輸入</strong> - 編輯以下參數並儲存以更新 Home Assistant 中的自動化。"
+
+#~ msgid ""
+#~ "<i class=\"fa fa-info-circle me-2\"/>\n"
+#~ "                                <strong>Blueprint Inputs</strong> - Edit the parameters below and save to update the script in Home Assistant."
+#~ msgstr ""
+#~ "<i class=\"fa fa-info-circle me-2\"/>\n"
+#~ "                                <strong>藍圖輸入</strong> - 編輯以下參數並儲存以更新 Home Assistant 中的腳本。"
+
+#~ msgid ""
+#~ "<i class=\"fa fa-info-circle me-2\"/>\n"
+#~ "                                <strong>Tip:</strong> Click \"Add a line\" to search and select entities.\n"
+#~ "                                When you save this scene, it will capture the current state of all selected entities."
+#~ msgstr ""
+#~ "<i class=\"fa fa-info-circle me-2\"/>\n"
+#~ "                                <strong>提示：</strong> 點擊「新增一行」來搜尋並選擇實體。\n"
+#~ "                                當您儲存此場景時，將擷取所有已選實體的目前狀態。"
+
+#~ msgid ""
+#~ "<i class=\"fa fa-info-circle me-2\"/>\n"
+#~ "                                This automation is <strong>not based on a Blueprint</strong>.\n"
+#~ "                                It was created directly in Home Assistant with custom triggers, conditions, and actions."
+#~ msgstr ""
+#~ "<i class=\"fa fa-info-circle me-2\"/>\n"
+#~ "                                此自動化<strong>不基於藍圖</strong>。\n"
+#~ "                                它直接在 Home Assistant 中以自訂觸發器、條件和操作建立。"
+
+#~ msgid ""
+#~ "<i class=\"fa fa-info-circle me-2\"/>\n"
+#~ "                                This script is <strong>not based on a Blueprint</strong>.\n"
+#~ "                                It was created directly in Home Assistant with custom sequences and actions."
+#~ msgstr ""
+#~ "<i class=\"fa fa-info-circle me-2\"/>\n"
+#~ "                                此腳本<strong>不基於藍圖</strong>。\n"
+#~ "                                它直接在 Home Assistant 中以自訂序列和操作建立。"
+
+#~ msgid ""
+#~ "<i class=\"fa fa-magic me-2\" title=\"Blueprint\"/>\n"
+#~ "                        <strong>Step 1:</strong> Select a Blueprint template from Home Assistant"
+#~ msgstr ""
+#~ "<i class=\"fa fa-magic me-2\" title=\"Blueprint\"/>\n"
+#~ "                        <strong>步驟 1：</strong> 從 Home Assistant 選擇藍圖範本"
+
+#~ msgid "<span class=\"o_stat_text\">Blueprint</span>"
+#~ msgstr "<span class=\"o_stat_text\">藍圖</span>"
+
+#~ msgid "Activate this scene"
+#~ msgstr "啟動此場景"
+
+#~ msgid "Activated At"
+#~ msgstr "啟用時間"
+
+#~ msgid "Activation History"
+#~ msgstr "啟動歷史"
+
+#~ msgid "Automation"
+#~ msgstr "自動化"
+
+#~ msgid "Automation ID"
+#~ msgstr "自動化 ID"
+
+#~ msgid "Automation Name"
+#~ msgstr "自動化名稱"
+
+#~ msgid "Automation Search"
+#~ msgstr "搜尋自動化"
+
+#~ msgid "Automations that reference this device's entities"
+#~ msgstr "參照此裝置實體的自動化"
+
+#~ msgid "Available Blueprints"
+#~ msgstr "可用藍圖"
+
+#~ msgid "Back"
+#~ msgstr "上一步"
+
+#~ msgid "Blueprint"
+#~ msgstr "藍圖"
+
+#~ msgid "Blueprint Based"
+#~ msgstr "基於藍圖"
+
+#~ msgid "Blueprint Information"
+#~ msgstr "藍圖資訊"
+
+#~ msgid "Blueprint Inputs"
+#~ msgstr "藍圖輸入"
+
+#~ msgid "Blueprint List (JSON)"
+#~ msgstr "藍圖清單 (JSON)"
+
+#~ msgid "Blueprint Name"
+#~ msgstr "藍圖名稱"
+
+#~ msgid "Blueprint Schema (JSON)"
+#~ msgstr "藍圖結構 (JSON)"
+
+#~ msgid "Blueprint configuration for \"%s\" has been refreshed from Home Assistant."
+#~ msgstr "藍圖 \"%s\" 的設定已從 Home Assistant 重新整理。"
+
+#~ msgid "Blueprint input schema for dynamic form rendering"
+#~ msgstr "用於動態表單渲染的藍圖輸入結構"
+
+#~ msgid "Cached blueprint list from HA"
+#~ msgstr "從 HA 快取的藍圖清單"
+
+#~ msgid ""
+#~ "Cached blueprint schema including inputs definition, name, and description."
+#~ msgstr "快取的藍圖結構，包含輸入定義、名稱和說明。"
+
+#~ msgid "Configure Inputs"
+#~ msgstr "設定輸入"
+
+#~ msgid "Could not fetch current configuration from Home Assistant."
+#~ msgstr "無法從 Home Assistant 取得目前設定。"
+
+#~ msgid "Create"
+#~ msgstr "建立"
+
+#~ msgid "Create Automation from Blueprint"
+#~ msgstr "從藍圖建立自動化"
+
+#~ msgid "Create Automation/Script from Blueprint"
+#~ msgstr "從藍圖建立自動化/腳本"
+
+#~ msgid "Create Script from Blueprint"
+#~ msgstr "從藍圖建立腳本"
+
+#~ msgid "Create from Blueprint"
+#~ msgstr "從藍圖建立"
+
+#~ msgid "Current State"
+#~ msgstr "目前狀態"
+
+#~ msgid "Custom (No Blueprint)"
+#~ msgstr "自訂 (無藍圖)"
+
+#~ msgid "DEPRECATED: Use related_automation_ids instead"
+#~ msgstr "已棄用：請改用 related_automation_ids"
+
+#~ msgid "DEPRECATED: Use related_scene_ids instead"
+#~ msgstr "已棄用：請改用 related_scene_ids"
+
+#~ msgid "DEPRECATED: Use related_script_ids instead"
+#~ msgstr "已棄用：請改用 related_script_ids"
+
+#~ msgid "Display name of selected blueprint"
+#~ msgstr "所選藍圖的顯示名稱"
+
+#~ msgid "Enabled"
+#~ msgstr "已啟用"
+
+#~ msgid "Enter a name for the automation/script..."
+#~ msgstr "輸入自動化/腳本的名稱..."
+
+#~ msgid ""
+#~ "Enter scene name (e.g., my_scene). System auto-adds 'scene.' prefix. Chinese"
+#~ " is converted to pinyin."
+#~ msgstr "輸入場景名稱（例如 my_scene）。系統自動加上 'scene.' 前綴。中文會轉換為拼音。"
+
+#~ msgid "Entities included in this scene (only for domain=scene)"
+#~ msgstr "此場景包含的實體（僅適用於 domain=scene）"
+
+#~ msgid "Failed to refresh blueprint: %s"
+#~ msgstr "重新整理藍圖失敗：%s"
+
+#~ msgid "Failed to sync scene: %s"
+#~ msgstr "同步場景失敗：%s"
+
+#~ msgid "Failed: %s"
+#~ msgstr "失敗：%s"
+
+#~ msgid "Idle"
+#~ msgstr "閒置"
+
+#~ msgid "Invalid blueprint inputs JSON format."
+#~ msgstr "無效的藍圖輸入 JSON 格式。"
+
+#~ msgid "Last Activated"
+#~ msgstr "最後啟動"
+
+#~ msgid "Last Run"
+#~ msgstr "最後執行"
+
+#~ msgid "Last Triggered"
+#~ msgstr "最後觸發"
+
+#~ msgid "Name for the new Automation/Script"
+#~ msgstr "新自動化/腳本的名稱"
+
+#~ msgid "No Entities"
+#~ msgstr "沒有實體"
+
+#~ msgid "Number of entities in this scene"
+#~ msgstr "此場景中的實體數量"
+
+#~ msgid ""
+#~ "Numeric ID used by Home Assistant for scene config (timestamp format). "
+#~ "Required for scenes to be editable in HA GUI."
+#~ msgstr "Home Assistant 用於場景設定的數字 ID（時間戳格式）。場景在 HA GUI 中可編輯所需。"
+
+#~ msgid "Optional description"
+#~ msgstr "選填說明"
+
+#~ msgid "Optional description..."
+#~ msgstr "可選說明..."
+
+#~ msgid "Path to the selected blueprint template"
+#~ msgstr "所選藍圖範本的路徑"
+
+#~ msgid "Please add entities to the scene before syncing."
+#~ msgstr "請在同步前將實體加入場景。"
+
+#~ msgid "Please select scene entities to sync."
+#~ msgstr "請選擇要同步的場景實體。"
+
+#~ msgid "Refresh"
+#~ msgstr "重新整理"
+
+#~ msgid "Refresh Blueprint"
+#~ msgstr "重新整理藍圖"
+
+#~ msgid "Refresh blueprint configuration from Home Assistant"
+#~ msgstr "從 Home Assistant 重新整理藍圖設定"
+
+#~ msgid "Run At"
+#~ msgstr "執行時間"
+
+#~ msgid "Run History"
+#~ msgstr "執行歷史"
+
+#~ msgid "Run this script"
+#~ msgstr "執行此腳本"
+
+#~ msgid "Running"
+#~ msgstr "執行中"
+
+#~ msgid "Scene"
+#~ msgstr "場景"
+
+#~ msgid "Scene \"%s\" has been synced to Home Assistant."
+#~ msgstr "場景 \"%s\" 已同步至 Home Assistant。"
+
+#~ msgid "Scene ID"
+#~ msgstr "場景 ID"
+
+#~ msgid "Scene Name"
+#~ msgstr "場景名稱"
+
+#~ msgid "Scene Search"
+#~ msgstr "搜尋場景"
+
+#~ msgid "Scenes that include this device's entities"
+#~ msgstr "包含此裝置實體的場景"
+
+#~ msgid "Script"
+#~ msgstr "腳本"
+
+#~ msgid "Script ID"
+#~ msgstr "腳本 ID"
+
+#~ msgid "Script Name"
+#~ msgstr "腳本名稱"
+
+#~ msgid "Script Search"
+#~ msgstr "搜尋腳本"
+
+#~ msgid "Scripts that reference this device's entities"
+#~ msgstr "參考此裝置實體的腳本"
+
+#~ msgid "Select Blueprint"
+#~ msgstr "選擇藍圖"
+
+#~ msgid "Select Entities"
+#~ msgstr "選擇實體"
+
+#~ msgid "Select a blueprint..."
+#~ msgstr "選擇藍圖..."
+
+#~ msgid "Share this scene with users"
+#~ msgstr "與使用者共享此場景"
+
+#~ msgid "Skipped (no entities): %s"
+#~ msgstr "已跳過（無實體）：%s"
+
+#~ msgid "Successfully synced related items for %s devices"
+#~ msgstr "已成功同步 %s 個裝置的相關項目"
+
+#~ msgid "Sync Failed"
+#~ msgstr "同步失敗"
+
+#~ msgid "Sync scene to Home Assistant (captures current entity states)"
+#~ msgstr "同步場景至 Home Assistant（擷取目前實體狀態）"
+
+#~ msgid "Sync to HA"
+#~ msgstr "同步至 HA"
+
+#~ msgid ""
+#~ "The ID used by Home Assistant for automation/script config. Usually matches "
+#~ "the entity_id without domain prefix."
+#~ msgstr "Home Assistant 用於自動化/腳本設定的 ID。通常與不含類型前綴的 entity_id 相符。"
+
+#~ msgid "This action is only available for automation/script entities."
+#~ msgstr "此操作僅適用於自動化/腳本實體。"
+
+#~ msgid "This action is only available for scenes."
+#~ msgstr "此操作僅適用於場景。"
+
+#~ msgid "Toggle automation on/off"
+#~ msgstr "切換自動化開/關"
+
+#~ msgid "Toggle script on/off"
+#~ msgstr "切換腳本開/關"
+
+#~ msgid "Trigger History"
+#~ msgstr "觸發歷史"
+
+#~ msgid "Trigger this automation manually"
+#~ msgstr "手動觸發此自動化"
+
+#~ msgid "Triggered At"
+#~ msgstr "觸發時間"
+
+#~ msgid "Type"
+#~ msgstr "類型"
+
+#~ msgid "Unknown error during sync"
+#~ msgstr "同步過程中發生未知錯誤"
+
+#~ msgid "User-configured input values"
+#~ msgstr "使用者設定的輸入值"
+
+#~ msgid "User-provided input values for the blueprint in JSON format."
+#~ msgstr "使用者提供的藍圖輸入值（JSON 格式）。"
+
+#~ msgid "Whether this automation/script is based on a blueprint"
+#~ msgstr "此自動化/腳本是否基於藍圖"
+
+#~ msgid "e.g., my_scene or 夜間模式"
+#~ msgstr "e.g., my_scene or 夜間模式"
+
+#~ msgid "{\"input_name\": \"value\"}"
+#~ msgstr "{\"input_name\": \"value\"}"
