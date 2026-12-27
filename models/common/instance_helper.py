@@ -77,7 +77,7 @@ class HAInstanceHelper:
                     try:
                         env['ha.realtime.update'].sudo()._notify_instance_invalidated(
                             instance_id=session_instance_id,
-                            reason='實例不存在或已停用'
+                            reason=env._('The instance does not exist or is inactive')
                         )
                     except Exception as e:
                         logger.error(f"Failed to send instance_invalidated notification: {e}")

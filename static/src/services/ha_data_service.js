@@ -723,7 +723,7 @@ export class HaDataService {
       close: _t("Close"),
       stop: _t("Stop"),
       lock: _t("Lock"),
-      unlock: _t("Unlock"),
+      unlock: _t("Unlock device"),
     };
 
     return actionMap[service] || _t("Execute");

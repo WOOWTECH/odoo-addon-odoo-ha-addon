@@ -19,7 +19,7 @@
             </t>
             <t t-if="isOn and state.attributes?.latest_version">
                 <div class="text-muted small mb-2">
-                    Available: <t t-esc="state.attributes.latest_version"/>
+                    Latest version: <t t-esc="state.attributes.latest_version"/>
                 </div>
                 <button class="btn btn-warning btn-sm"
                     t-on-click.stop="() => this.onInstall()" t-att-disabled="state.isLoading">

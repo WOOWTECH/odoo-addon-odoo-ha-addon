@@ -18,7 +18,7 @@
                     <div class="mb-2 pe-4">
                         <span class="badge bg-info">
                             <i class="fa fa-link me-1"/>
-                            From: <t t-esc="sourceDeviceInfo"/>
+                            From device: <t t-esc="sourceDeviceInfo"/>
                         </span>
                     </div>
                 </t>

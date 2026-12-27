@@ -1035,7 +1035,7 @@ class HAEntity(models.Model):
         is_running = is_websocket_service_running(self.env)
         return {
             'is_running': is_running,
-            'status': '已連線' if is_running else '未連線'
+            'status': _('Connected') if is_running else _('Disconnected')
         }
 
     @api.model

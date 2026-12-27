@@ -27,19 +27,19 @@ class HAInstance(models.Model):
     name = fields.Char(
         string='Instance Name',
         required=True,
-        help='易於識別的實例名稱，例如：Home HA, Office HA'
+        help='A name that is easy to recognize, for example: Home HA, Office HA'
     )
 
     sequence = fields.Integer(
         string='Sequence',
         default=10,
-        help='排序順序，數字越小越靠前'
+        help='Sort order; lower numbers come first'
     )
 
     api_url = fields.Char(
         string='API URL',
         required=True,
-        help='Home Assistant API URL，例如：http://homeassistant.local:8123'
+        help='Home Assistant API URL, for example: http://homeassistant.local:8123'
     )
 
     api_token = fields.Char(
@@ -53,7 +53,7 @@ class HAInstance(models.Model):
     active = fields.Boolean(
         string='Active',
         default=True,
-        help='是否啟用此實例'
+        help='Whether this instance is enabled'
     )
 
     # ==================== 計算欄位 ====================
@@ -62,21 +62,21 @@ class HAInstance(models.Model):
         string='WebSocket URL',
         compute='_compute_ws_url',
         store=False,
-        help='WebSocket 連接 URL（從 API URL 自動計算）'
+        help='WebSocket connection URL (computed from the API URL)'
     )
 
     entity_count = fields.Integer(
         string='Entity Count',
         compute='_compute_entity_count',
         store=False,
-        help='此實例下的實體數量'
+        help='Number of entities in this instance'
     )
 
     area_count = fields.Integer(
         string='Area Count',
         compute='_compute_area_count',
         store=False,
-        help='此實例下的區域數量'
+        help='Number of areas in this instance'
     )
 
     websocket_status = fields.Selection(
@@ -89,20 +89,20 @@ class HAInstance(models.Model):
         string='WebSocket Status',
         compute='_compute_websocket_status',
         store=False,
-        help='WebSocket 連接狀態（即時檢查心跳）'
+        help='WebSocket connection status (live heartbeat check)'
     )
 
     last_sync_date = fields.Datetime(
         string='Last Sync',
         copy=False,
-        help='最後一次同步實體數據的時間'
+        help='When the entity data was last synchronized'
     )
 
     # ==================== 統計欄位 ====================
 
     description = fields.Text(
         string='Description',
-        help='實例描述或備註'
+        help='Description or notes about the instance'
     )
 
     # ==================== Custom Properties Definition ====================
@@ -128,7 +128,7 @@ class HAInstance(models.Model):
 
     ha_instance_uuid = fields.Char(
         string='HA Instance UUID',
-        help='Home Assistant 實例的唯一識別碼（從 API URL 計算 SHA256 hash）',
+        help='Unique identifier of the Home Assistant instance (SHA256 hash of the API URL)',
         readonly=True,
         copy=False,
         index=True
@@ -136,7 +136,7 @@ class HAInstance(models.Model):
 
     last_api_url = fields.Char(
         string='Previous API URL',
-        help='上次使用的 API URL（用於追蹤 URL 變更）',
+        help='API URL used last time (to detect URL changes)',
         readonly=True,
         copy=False
     )
@@ -887,20 +887,22 @@ class HAInstance(models.Model):
         if total_count == 1:
             # 單一實例
             if success_count == 1:
-                message = f"WebSocket 服務已重啟：{self.name}"
-                title = 'WebSocket 重啟成功'
+                message = _('WebSocket service restarted: %s', self.name)
+                title = _('WebSocket restarted')
                 msg_type = 'success'
             else:
-                message = f"重啟失敗：{failed_instances[0]}"
-                title = 'WebSocket 重啟失敗'
+                message = _('Restart failed: %s', failed_instances[0])
+                title = _('WebSocket restart failed')
                 msg_type = 'danger'
         else:
             # 多個實例
-            title = 'WebSocket 批次重啟結果'
-            message = f"成功重啟 {success_count}/{total_count} 個實例"
+            title = _('WebSocket batch restart result')
+            message = _(
+                'Restarted %(success)s of %(total)s instances',
+                success=success_count, total=total_count)
 
             if failed_instances:
-                message += f"\n\n失敗的實例：\n" + "\n".join(f"• {name}" for name in failed_instances)
+                message += "\n\n" + _('Failed instances:') + "\n" + "\n".join(f"• {name}" for name in failed_instances)
                 msg_type = 'warning' if success_count > 0 else 'danger'
             else:
                 msg_type = 'success'
@@ -1160,7 +1162,7 @@ class HAInstance(models.Model):
         """
         # 權限檢查：只有 HA Manager 可以建立新實例
         if not self.env.user.has_group('odoo_ha_addon.group_ha_manager'):
-            raise AccessError(_('只有 Home Assistant 管理者可以建立新實例'))
+            raise AccessError(_('Only Home Assistant managers can create a new instance'))
 
         view_id = self.env.ref('odoo_ha_addon.view_ha_instance_form_modal').id
         return {

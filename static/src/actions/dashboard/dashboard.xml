@@ -30,26 +30,26 @@
           <div class="row">
             <div class="col-md-6">
               <DashboardItem fullWidth="true">
-                <h3>WebSocket 連線狀態</h3>
+                <h3>WebSocket connection status</h3>
                 <div class="websocket-status">
                   <div class="status-indicator" t-att-class="state.websocket.connected ? 'connected' : 'disconnected'">
                     <span class="status-dot"></span>
-                    <span t-if="state.websocket.connected">已連線</span>
-                    <span t-else="">未連線</span>
+                    <span t-if="state.websocket.connected">Connected</span>
+                    <span t-else="">Disconnected</span>
                   </div>
                   <div class="status-details mt-2">
                     <p>
                       <strong>Home Assistant URL:</strong>
                       <span t-esc="state.websocket.url"/></p>
                     <p>
-                      <strong>最後更新:</strong>
+                      <strong>Last updated:</strong>
                       <span t-esc="state.websocket.lastUpdate"/></p>
                     <p t-if="!state.websocket.configSynced and state.websocket.connected" class="text-warning">
                       <i class="fa fa-exclamation-triangle"/>
-                      組態已變更，將於下次 Cron 時自動重啟
+                      Configuration changed; the service restarts automatically at the next cron run
                     </p>
                     <p t-if="state.websocket.error" class="text-danger">
-                      <strong>錯誤:</strong>
+                      <strong>Error:</strong>
                       <span t-esc="state.websocket.error"/>
                     </p>
                   </div>
@@ -58,9 +58,9 @@
                       <i t-if="state.websocket.restarting" class="fa fa-spinner fa-spin"/>
                       <i t-else="" class="fa fa-refresh"/>
                       <span t-if="state.websocket.restarting">
-                        重啟中...</span>
+                        Restarting...</span>
                       <span t-else="">
-                        重啟 WebSocket</span>
+                        Restart WebSocket</span>
                     </button>
                   </div>
                 </div>
@@ -68,18 +68,18 @@
             </div>
             <div class="col-md-6">
               <DashboardItem fullWidth="true">
-                <h3>Home Assistant 硬體資訊</h3>
+                <h3>Home Assistant hardware information</h3>
                 <div class="hardware-info">
                   <div t-if="state.hardware.loading" class="text-muted">
                     <i class="fa fa-spinner fa-spin"/>
-                    載入中...
+                    Loading data...
                   </div>
                   <div t-elif="state.hardware.notice" class="text-muted">
                     <i class="fa fa-info-circle"/>
                     <span t-esc="state.hardware.notice"/>
                   </div>
                   <div t-elif="state.hardware.error" class="text-danger">
-                    <strong>錯誤:</strong>
+                    <strong>Error:</strong>
                     <span t-esc="state.hardware.error"/>
                   </div>
                   <div
@@ -87,7 +87,7 @@
                     <!-- 硬碟資訊 -->
                     <div t-if="state.hardware.data.drives and state.hardware.data.drives.length" class="mb-3">
                       <h5><i class="fa fa-hdd-o"/>
-                        儲存裝置</h5>
+                        Storage devices</h5>
                       <t t-foreach="state.hardware.data.drives" t-as="drive" t-key="drive.id">
                         <div class="mb-2">
                           <p class="mb-1">
@@ -95,13 +95,13 @@
                               <span t-esc="drive.model"/></strong>
                           </p>
                           <p class="text-muted small mb-0">
-                            容量:
+                            Capacity:
                             <span t-esc="formatSize(drive.size)"/>
                           </p>
                           <p t-if="drive.filesystems and drive.filesystems.length" class="text-muted small mb-0">
-                            分區數:
+                            Partitions:
                             <span t-esc="drive.filesystems.length"/>
-                            個
+                            in total
                           </p>
                         </div>
                       </t>
@@ -109,34 +109,34 @@
                     <!-- 裝置數量統計 -->
                     <div t-if="state.hardware.data.devices" class="mb-3">
                       <h5><i class="fa fa-microchip"/>
-                        硬體裝置</h5>
+                        Hardware devices</h5>
                       <p>
-                        <strong>裝置總數:</strong>
+                        <strong>Devices:</strong>
                         <span t-esc="state.hardware.data.devices.length"/>
-                        個</p>
+                        in total</p>
                     </div>
                   </div>
                   <div t-else="" class="text-muted">
-                    無硬體資訊
+                    No hardware information
                   </div>
                 </div>
               </DashboardItem>
             </div>
             <div class="col-md-12">
               <DashboardItem fullWidth="true">
-                <h3>Home Assistant 網路資訊</h3>
+                <h3>Home Assistant network information</h3>
                 <div
                   class="network-info">
                   <!-- Home Assistant 共享網址區塊 -->
                   <div class="ha-urls-section mb-3">
                     <h5><i class="fa fa-link"/>
-                      Home Assistant 共享網址</h5>
+                      Home Assistant shared URLs</h5>
                     <div t-if="state.haUrls.loading" class="text-muted">
                       <i class="fa fa-spinner fa-spin"/>
-                      載入中...
+                      Loading data...
                     </div>
                     <div t-elif="state.haUrls.error" class="text-danger">
-                      <strong>錯誤:</strong>
+                      <strong>Error:</strong>
                       <span t-esc="state.haUrls.error"/>
                     </div>
                     <div
@@ -146,7 +146,7 @@
                         <div class="card-body">
                           <h6 class="card-title">
                             <i class="fa fa-home text-primary"/>
-                            <strong>內部網址</strong>
+                            <strong>Internal URL</strong>
                             <span class="badge badge-primary ml-2">Internal</span>
                           </h6>
                           <p class="mb-0">
@@ -162,7 +162,7 @@
                         <div class="card-body">
                           <h6 class="card-title">
                             <i class="fa fa-globe text-success"/>
-                            <strong>外部網址</strong>
+                            <strong>External URL</strong>
                             <span class="badge badge-success ml-2">External</span>
                           </h6>
                           <p class="mb-0">
@@ -178,7 +178,7 @@
                         <div class="card-body">
                           <h6 class="card-title">
                             <i class="fa fa-cloud text-info"/>
-                            <strong>雲端網址</strong>
+                            <strong>Cloud URL</strong>
                             <span class="badge badge-info ml-2">Cloud</span>
                           </h6>
                           <p class="mb-0">
@@ -193,50 +193,50 @@
                       <div t-if="!state.haUrls.data.internal and !state.haUrls.data.external and !state.haUrls.data.cloud" class="card mb-3">
                         <div class="card-body text-muted text-center">
                           <i class="fa fa-info-circle"/>
-                          未設定任何共享網址
+                          No shared URL is configured
                         </div>
                       </div>
                     </div>
                     <div t-else="" class="card mb-3">
                       <div class="card-body text-muted text-center">
-                        無 URL 資訊
+                        No URL information
                       </div>
                     </div>
                   </div>
                   <!-- 網路介面卡資訊 -->
                   <div t-if="state.network.loading" class="text-muted">
                     <i class="fa fa-spinner fa-spin"/>
-                    載入中...
+                    Loading data...
                   </div>
                   <div t-elif="state.network.notice" class="text-muted">
                     <i class="fa fa-info-circle"/>
                     <span t-esc="state.network.notice"/>
                   </div>
                   <div t-elif="state.network.error" class="text-danger">
-                    <strong>錯誤:</strong>
+                    <strong>Error:</strong>
                     <span t-esc="state.network.error"/>
                   </div>
                   <div t-elif="state.network.data and state.network.data.interfaces" class="network-details">
                     <div t-if="state.network.data.interfaces.length" class="mb-3">
                       <h5><i class="fa fa-sitemap"/>
-                        網路介面卡</h5>
+                        Network interfaces</h5>
                       <t t-foreach="state.network.data.interfaces" t-as="iface" t-key="iface_index">
                         <div class="card mb-3">
                           <div class="card-body">
                             <h6 class="card-title">
                               <i class="fa fa-plug"/>
                               <strong><span t-esc="iface.interface"/></strong>
-                              <span t-if="iface.enabled" class="badge badge-success ml-2">啟用</span>
-                              <span t-else="" class="badge badge-secondary ml-2">停用</span>
+                              <span t-if="iface.enabled" class="badge badge-success ml-2">Enabled</span>
+                              <span t-else="" class="badge badge-secondary ml-2">Interface disabled</span>
                             </h6>
                             <div class="row">
                               <div class="col-md-6">
                                 <p class="mb-1">
-                                  <strong>類型:</strong>
+                                  <strong>Type:</strong>
                                   <span t-esc="iface.type || 'N/A'"/>
                                 </p>
                                 <p class="mb-1">
-                                  <strong>MAC 位址:</strong>
+                                  <strong>MAC address:</strong>
                                   <span t-esc="iface.mac || 'N/A'"/>
                                 </p>
                               </div>
@@ -250,14 +250,14 @@
                                   </p>
                                   <ul class="list-unstyled ml-3">
                                     <li t-if="iface.ipv4.address and iface.ipv4.address.length">
-                                      <strong>位址:</strong>
+                                      <strong>IP address:</strong>
                                       <t t-foreach="iface.ipv4.address" t-as="addr" t-key="addr_index">
                                         <span t-esc="addr"/><t t-if="!addr_last">,
                                         </t>
                                       </t>
                                     </li>
                                     <li t-if="iface.ipv4.gateway">
-                                      <strong>閘道:</strong>
+                                      <strong>Gateway:</strong>
                                       <span t-esc="iface.ipv4.gateway"/>
                                     </li>
                                     <li t-if="iface.ipv4.nameservers and iface.ipv4.nameservers.length">
@@ -277,14 +277,14 @@
                                   </p>
                                   <ul class="list-unstyled ml-3">
                                     <li t-if="iface.ipv6.address and iface.ipv6.address.length">
-                                      <strong>位址:</strong>
+                                      <strong>IP address:</strong>
                                       <t t-foreach="iface.ipv6.address" t-as="addr6" t-key="addr6_index">
                                         <span t-esc="addr6"/><t t-if="!addr6_last">,
                                         </t>
                                       </t>
                                     </li>
                                     <li t-if="iface.ipv6.gateway">
-                                      <strong>閘道:</strong>
+                                      <strong>Gateway:</strong>
                                       <span t-esc="iface.ipv6.gateway"/>
                                     </li>
                                     <li t-if="iface.ipv6.nameservers and iface.ipv6.nameservers.length">
@@ -304,7 +304,7 @@
                     </div>
                   </div>
                   <div t-else="" class="text-muted">
-                    無網路資訊
+                    No network information
                   </div>
                 </div>
               </DashboardItem>

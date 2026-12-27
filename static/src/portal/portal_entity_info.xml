@@ -31,13 +31,13 @@
             <div class="card-body">
                 <dl class="row mb-0">
                     <!-- Entity ID -->
-                    <dt class="col-sm-4 col-md-3">實體 ID</dt>
+                    <dt class="col-sm-4 col-md-3">Entity ID</dt>
                     <dd class="col-sm-8 col-md-9 entity-id">
                         <code><t t-esc="entityId"/></code>
                     </dd>
 
                     <!-- State -->
-                    <dt class="col-sm-4 col-md-3">狀態</dt>
+                    <dt class="col-sm-4 col-md-3">State</dt>
                     <dd
                         class="col-sm-8 col-md-9 entity-state"
                         t-att-class="{'portal-state-changed portal-state-pulse': state.stateChanged}"
@@ -48,19 +48,19 @@
                     </dd>
 
                     <!-- Last Changed -->
-                    <dt class="col-sm-4 col-md-3">上次更新</dt>
+                    <dt class="col-sm-4 col-md-3">Last updated</dt>
                     <dd class="col-sm-8 col-md-9 entity-updated">
                         <t t-if="state.lastChanged">
                             <i class="fa fa-clock-o me-1"/>
                             <t t-esc="state.lastChanged"/>
                         </t>
                         <t t-else="">
-                            <span class="text-muted">無</span>
+                            <span class="text-muted">None</span>
                         </t>
                     </dd>
 
                     <!-- Domain -->
-                    <dt class="col-sm-4 col-md-3">網域</dt>
+                    <dt class="col-sm-4 col-md-3">Entity domain</dt>
                     <dd class="col-sm-8 col-md-9">
                         <span class="badge bg-secondary">
                             <t t-esc="domain"/>
@@ -68,26 +68,26 @@
                     </dd>
 
                     <!-- Area -->
-                    <dt class="col-sm-4 col-md-3">區域</dt>
+                    <dt class="col-sm-4 col-md-3">Area name</dt>
                     <dd class="col-sm-8 col-md-9">
                         <t t-if="area">
                             <i class="fa fa-map-marker mr-1"/>
                             <t t-esc="area"/>
                         </t>
                         <t t-else="">
-                            <span class="text-muted">未指派</span>
+                            <span class="text-muted">Not assigned</span>
                         </t>
                     </dd>
 
                     <!-- Device -->
-                    <dt class="col-sm-4 col-md-3">裝置</dt>
+                    <dt class="col-sm-4 col-md-3">Device name</dt>
                     <dd class="col-sm-8 col-md-9">
                         <t t-if="device">
                             <i class="fa fa-microchip mr-1"/>
                             <t t-esc="device"/>
                         </t>
                         <t t-else="">
-                            <span class="text-muted">無</span>
+                            <span class="text-muted">None</span>
                         </t>
                     </dd>
                 </dl>
@@ -100,7 +100,7 @@
         <div class="card shadow-sm mb-4">
             <div class="card-header" style="background-color: var(--portal-text-secondary, #646262); color: #FFFFFF;">
                 <h5 class="mb-0" style="color: #FFFFFF;">
-                    <i class="fa fa-cogs mr-2"/>屬性
+                    <i class="fa fa-cogs mr-2"/>Attributes
                 </h5>
             </div>
             <div class="card-body">
@@ -108,8 +108,8 @@
                     <table class="table table-sm table-striped mb-0">
                         <thead class="thead-light">
                             <tr>
-                                <th style="width: 40%;">屬性</th>
-                                <th>值</th>
+                                <th style="width: 40%;">Attributes</th>
+                                <th>Value</th>
                             </tr>
                         </thead>
                         <tbody>

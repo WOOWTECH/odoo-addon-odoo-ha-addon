@@ -9,7 +9,7 @@
             }"/>
             <span class="fs-5 fw-bold" t-att-class="{'text-success': isOn, 'text-muted': isOff}">
                 <t t-if="isOn">Detected</t>
-                <t t-else="">Clear</t>
+                <t t-else="">All clear</t>
             </span>
             <t t-if="state.attributes?.device_class">
                 <span class="badge bg-light text-dark">

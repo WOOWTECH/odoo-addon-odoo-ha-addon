@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [18.0.7.6] - 2026-12-27
+
+### Changed
+
+- All source texts are now English and the former Chinese source texts live in `i18n/zh_TW.po`: English users no longer see Chinese on the dashboards, the portal pages, field help, group descriptions and notifications, and Traditional Chinese users keep the same wording
+- Portal pages load this module's web translations (`models/ir_http.py`)
+- The module has a description on the Apps page, in English and Traditional Chinese
+
+### Fixed
+
+- Traditional Chinese on device cards: terms shared with Odoo core have their own source text now (next / previous track, at home / away, sensor state "normal", fan direction, ...), so the cards show the right Chinese and Odoo's own screens are not affected
+
+## [18.0.7.5] - 2026-12-27
+
+### Fixed
+
+- Traditional Chinese: `i18n/odoo_ha_addon.pot` was out of date, so Odoo dropped most of `i18n/zh_TW.po` and zh_TW users saw English. The template is now a full Odoo export, existing Chinese is unchanged, the missing entries are translated, and the module name and summary are translated too
+
 ## [18.0.7.4] - 2026-11-24
 
 ### Fixed

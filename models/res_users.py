@@ -11,7 +11,7 @@ class ResUsers(models.Model):
     current_ha_instance_id = fields.Many2one(
         'ha.instance',
         string='Current HA Instance',
-        help='用戶當前選擇的 Home Assistant 實例（用於 Search View 過濾）',
+        help='Home Assistant instance currently selected by the user (used to filter search views)',
         ondelete='set null',
     )
 

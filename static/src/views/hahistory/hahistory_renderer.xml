@@ -6,7 +6,8 @@
             <div class="hahistory-toolbar">
                 <button t-on-click="toggleDisplayMode" class="btn btn-secondary btn-sm">
                     <i t-attf-class="fa {{ (props.displayMode || 'separate') === 'combined' ? 'fa-th-large' : 'fa-line-chart' }}"/>
-                    <span t-esc="(props.displayMode || 'separate') === 'combined' ? '分開顯示' : '合併顯示'"/>
+                    <span t-if="(props.displayMode || 'separate') === 'combined'">Show separately</span>
+                    <span t-else="">Show combined</span>
                 </button>
             </div>
 

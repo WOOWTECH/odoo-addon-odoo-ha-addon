@@ -65,7 +65,7 @@ export class AreaDashboard extends Component {
         if (!isValid) {
           debugWarn('[AreaDashboard] Invalid instance_id:', this.instanceId);
           this.haDataService.showWarning(
-            '您嘗試存取的實例不存在或已停用，已切換至預設實例'
+            _t("The instance you tried to open does not exist or is inactive; switched to the default instance")
           );
           this.instanceId = null; // 讓後端使用 fallback
         }
@@ -120,7 +120,7 @@ export class AreaDashboard extends Component {
     this.actionService.doAction({
       type: 'ir.actions.client',
       tag: 'odoo_ha_addon.ha_instance_dashboard',
-      name: 'Home Assistant 實例',
+      name: _t("Home Assistant Instances"),
     });
   }
 
@@ -160,7 +160,7 @@ export class AreaDashboard extends Component {
       const unassignedArea = {
         id: 0,
         area_id: 'unassigned',
-        name: _t('Unassigned'),
+        name: _t("Not in any area"),
         icon: 'fa-question-circle',
       };
 
@@ -183,7 +183,7 @@ export class AreaDashboard extends Component {
       this.state.loading = false;
     } catch (error) {
       console.error("Failed to load areas:", error);
-      this.state.error = error.message || "載入分區失敗";
+      this.state.error = error.message || _t("Failed to load areas");
       this.state.loading = false;
     }
   }
@@ -219,7 +219,7 @@ export class AreaDashboard extends Component {
       });
     } catch (error) {
       console.error(`Failed to load data for area ${area.name}:`, error);
-      this.state.error = error.message || "載入區域資料失敗";
+      this.state.error = error.message || _t("Failed to load area data");
       this.state.loading = false;
     }
   }

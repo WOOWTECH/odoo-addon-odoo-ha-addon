@@ -59,11 +59,11 @@ export class HaInstanceDashboard extends Component {
                 this.state.instances = result.data.instances;
                 debug('[HaInstanceDashboard] Loaded instances:', this.state.instances.length);
             } else {
-                this.state.error = result.error || '無法載入實例列表';
+                this.state.error = result.error || _t("Unable to load the instance list");
                 console.error('[HaInstanceDashboard] Failed to load instances:', result.error);
             }
         } catch (error) {
-            this.state.error = error.message || '載入失敗';
+            this.state.error = error.message || _t("Loading failed");
             console.error('[HaInstanceDashboard] Error loading instances:', error);
         } finally {
             this.state.loading = false;
@@ -101,7 +101,7 @@ export class HaInstanceDashboard extends Component {
         this.actionService.doAction({
             type: 'ir.actions.client',
             tag: 'odoo_ha_addon.ha_area_dashboard',
-            name: `分區 - ${instanceName}`,
+            name: _t("Areas - %s", instanceName),
             context: {
                 ha_instance_id: instanceId,
             },
@@ -130,12 +130,12 @@ export class HaInstanceDashboard extends Component {
      */
     getStatusText(status) {
         const statusMap = {
-            'connected': '已連線',
-            'connecting': '連線中',
-            'disconnected': '未連線',
-            'error': '錯誤',
+            'connected': _t("Connected"),
+            'connecting': _t("Connecting"),
+            'disconnected': _t("Disconnected"),
+            'error': _t("Error"),
         };
-        return statusMap[status] || '未知';
+        return statusMap[status] || _t("Unknown");
     }
 
     /**
@@ -165,7 +165,7 @@ export class HaInstanceDashboard extends Component {
             });
         } catch (error) {
             console.error('[HaInstanceDashboard] Failed to open create instance modal:', error);
-            this.haDataService.showError(_t("無法開啟新增實例視窗：") + (error.message || error));
+            this.haDataService.showError(_t("Unable to open the new instance window: ") + (error.message || error));
         }
     }
 }
