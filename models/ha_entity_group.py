@@ -204,7 +204,7 @@ class HAEntityGroup(models.Model):
         action = self.env['ir.actions.act_window']._for_xml_id(
             'odoo_ha_addon.ha_entity_group_view_entities_action'
         )
-        action['name'] = f'{self.name} - Entities'
+        action['name'] = action['display_name'] = _('%s - Entities', self.name)
         action['domain'] = [('id', 'in', self.entity_ids.ids)]
         action['context'] = {'default_group_ids': [(4, self.id)]}
         return action
@@ -215,7 +215,7 @@ class HAEntityGroup(models.Model):
         action = self.env['ir.actions.act_window']._for_xml_id(
             'odoo_ha_addon.ha_entity_group_view_tags_action'
         )
-        action['name'] = f'{self.name} - Tags'
+        action['name'] = action['display_name'] = _('%s - Tags', self.name)
         action['domain'] = [('id', 'in', self.tag_ids.ids)]
         action['context'] = {'default_group_ids': [(4, self.id)]}
         return action

@@ -59,6 +59,32 @@ msgid "%d portal"
 msgstr ""
 
 #. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_device_tag.py:0
+msgid "%s - Devices"
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_entity_group.py:0
+#: code:addons/odoo_ha_addon/models/ha_entity_tag.py:0
+msgid "%s - Entities"
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_entity_group_tag.py:0
+msgid "%s - Groups"
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_entity.py:0
+#: code:addons/odoo_ha_addon/models/ha_entity_group.py:0
+msgid "%s - Tags"
+msgstr ""
+
+#. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid ") cannot be controlled yet"
@@ -1113,6 +1139,7 @@ msgstr ""
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_entity_detail
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_permission_badge
 msgid "Control"
 msgstr ""
 
@@ -1656,6 +1683,12 @@ msgid "Entities"
 msgstr ""
 
 #. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "Entities Synced"
+msgstr ""
+
+#. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/portal/portal_group_info.xml:0
 msgid "Entities available"
@@ -1805,6 +1838,12 @@ msgstr ""
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__entity_state
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_history__entity_state
 msgid "Entity State"
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "Entity Sync Failed"
 msgstr ""
 
 #. module: odoo_ha_addon
@@ -2129,6 +2168,18 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/services/ha_data_service.js:0
 msgid "Failed to switch instance: "
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "Failed to sync entities: %s"
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "Failed to sync history: %s"
 msgstr ""
 
 #. module: odoo_ha_addon
@@ -2500,8 +2551,20 @@ msgid "History Sync Configuration"
 msgstr ""
 
 #. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "History Sync Failed"
+msgstr ""
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_res_config_settings__ha_history_sync_max_workers
 msgid "History Sync Max Workers"
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "History Synced"
 msgstr ""
 
 #. module: odoo_ha_addon
@@ -3385,6 +3448,7 @@ msgstr ""
 #. module: odoo_ha_addon
 #. odoo-python
 #: code:addons/odoo_ha_addon/models/ha_instance.py:0
+#: code:addons/odoo_ha_addon/models/res_config_settings.py:0
 msgid "New Home Assistant Instance"
 msgstr ""
 
@@ -3436,6 +3500,12 @@ msgid "No Area"
 msgstr ""
 
 #. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "No Entities Enabled"
+msgstr ""
+
+#. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/glances_block/glances_block.xml:0
 msgid "No Glances devices found"
@@ -3482,6 +3552,12 @@ msgid "No Instance"
 msgstr ""
 
 #. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/res_config_settings.py:0
+msgid "No Instance Selected"
+msgstr ""
+
+#. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
 msgid "No URL information"
@@ -3502,6 +3578,14 @@ msgstr ""
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_my_ha_instance
 msgid "No devices shared from this instance."
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid ""
+"No entities are enabled for history recording in %s. Please enable entities "
+"first."
 msgstr ""
 
 #. module: odoo_ha_addon
@@ -3865,6 +3949,12 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/glances_block/glances_block.xml:0
 msgid "Please make sure Home Assistant has Glances integration installed"
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/res_config_settings.py:0
+msgid "Please select a Home Assistant instance first."
 msgstr ""
 
 #. module: odoo_ha_addon
@@ -4637,11 +4727,25 @@ msgstr ""
 #. module: odoo_ha_addon
 #. odoo-python
 #: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "Successfully synced %(count)s entities from %(instance)s"
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
 msgid ""
 "Successfully synced from %s:\n"
 "• Labels: %d\n"
 "• Areas: %d\n"
 "• Devices: %d"
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid ""
+"Successfully synced history for %(count)s entities from %(instance)s. Total "
+"%(total)s history records."
 msgstr ""
 
 #. module: odoo_ha_addon
@@ -5338,6 +5442,7 @@ msgstr ""
 
 #. module: odoo_ha_addon
 #: model:ir.model,name:odoo_ha_addon.model_ir_ui_view
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_permission_badge
 msgid "View"
 msgstr ""
 

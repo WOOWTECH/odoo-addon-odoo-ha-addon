@@ -33,6 +33,8 @@ class TestI18n(TransactionCase):
             ['標籤', '標籤', '標記', '群組、標記與標籤', '實例', '實例', '型號', '資料模型'],
         )
         for source, text in terms.items():
+            # Device is 裝置, user is 使用者
+            self.assertNotRegex(text, '設備|用戶', source)
             words = set(re.findall('[a-z]+', source.lower()))
             with self.subTest(source=source):
                 if words & {'tag', 'tags'} and 'mdi:tag' not in source:
@@ -43,6 +45,28 @@ class TestI18n(TransactionCase):
                     self.assertIn('標籤', text)
                 if words & {'instance', 'instances'} and 'connection' not in words:
                     self.assertNotIn('連線', text)
+
+    def test_titles_of_related_lists_follow_the_language(self):
+        self.env['res.lang']._activate_lang('zh_TW')
+        instance = self.env['ha.instance'].create({
+            'name': 'Titles', 'api_url': 'http://127.0.0.1:9', 'api_token': 'token',
+        })
+        values = {'name': 'Kitchen', 'ha_instance_id': instance.id}
+        entity = self.env['ha.entity'].create({**values, 'entity_id': 'switch.titles', 'domain': 'switch'})
+        group = self.env['ha.entity.group'].create(values)
+        for record, method, title, title_zh in (
+            (entity, 'action_view_tags', 'Kitchen - Tags', 'Kitchen - 標記'),
+            (group, 'action_view_tags', 'Kitchen - Tags', 'Kitchen - 標記'),
+            (group, 'action_view_entities', 'Kitchen - Entities', 'Kitchen - 實體'),
+            (self.env['ha.entity.tag'].create(values), 'action_view_entities', 'Kitchen - Entities', 'Kitchen - 實體'),
+            (self.env['ha.entity.group.tag'].create(values), 'action_view_groups', 'Kitchen - Groups', 'Kitchen - 群組'),
+            (self.env['ha.device.tag'].create(values), 'action_view_devices', 'Kitchen - Devices', 'Kitchen - 裝置'),
+        ):
+            with self.subTest(model=record._name, method=method):
+                for lang, expected in (('en_US', title), ('zh_TW', title_zh)):
+                    action = getattr(record.with_context(lang=lang), method)()
+                    # The web client shows display_name, name only without it
+                    self.assertEqual((action['name'], action['display_name']), (expected, expected))
 
     def test_websocket_errors_follow_the_language(self):
         self.env['res.lang']._activate_lang('zh_TW')

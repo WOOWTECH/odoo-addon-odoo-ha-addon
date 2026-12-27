@@ -278,6 +278,17 @@
     </template>
 
     <!-- ========================================
+         Permission Badge (entity, group and device pages)
+         ======================================== -->
+
+    <template id="portal_permission_badge" name="Portal Permission Badge">
+        <span t-attf-class="badge rounded-pill text-bg-#{permission == 'control' and 'success' or 'secondary'}">
+            <t t-if="permission == 'control'">Control</t>
+            <t t-else="">View</t>
+        </span>
+    </template>
+
+    <!-- ========================================
          Entity Detail Page (portal_sidebar)
          ======================================== -->
 
@@ -331,9 +342,7 @@
                             <!-- Permission -->
                             <div class="d-flex flex-column gap-1">
                                 <span class="text-muted small">Permission</span>
-                                <span t-attf-class="badge rounded-pill text-bg-#{permission == 'control' and 'success' or 'secondary'}">
-                                    <t t-out="permission"/>
-                                </span>
+                                <t t-call="odoo_ha_addon.portal_permission_badge"/>
                             </div>
                             <!-- Nav links -->
                             <div class="d-flex align-items-center flex-grow-1 p-0" t-ignore="true" role="complementary">
@@ -472,9 +481,7 @@
                             <!-- Permission -->
                             <div class="d-flex flex-column gap-1">
                                 <span class="text-muted small">Permission</span>
-                                <span t-attf-class="badge rounded-pill text-bg-#{permission == 'control' and 'success' or 'secondary'}">
-                                    <t t-out="permission"/>
-                                </span>
+                                <t t-call="odoo_ha_addon.portal_permission_badge"/>
                             </div>
                             <!-- Nav links -->
                             <div class="d-flex align-items-center flex-grow-1 p-0" t-ignore="true" role="complementary">
@@ -614,9 +621,7 @@
                             <!-- Permission -->
                             <div class="d-flex flex-column gap-1">
                                 <span class="text-muted small">Permission</span>
-                                <span t-attf-class="badge rounded-pill text-bg-#{permission == 'control' and 'success' or 'secondary'}">
-                                    <t t-out="permission"/>
-                                </span>
+                                <t t-call="odoo_ha_addon.portal_permission_badge"/>
                             </div>
                             <!-- Nav links -->
                             <div class="d-flex align-items-center flex-grow-1 p-0" t-ignore="true" role="complementary">

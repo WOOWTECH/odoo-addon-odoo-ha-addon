@@ -24,6 +24,10 @@ msgstr "為此連線新增備註或說明..."
 msgid "Additional notes or description for this instance"
 msgstr "此連線的附加備註或說明"
 
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_group_view_form
+msgid "Authorized users can view all entities and data in this group"
+msgstr "已授權的用戶可以查看此群組中的所有實體和數據"
+
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_instance_form
 msgid "Clear all data (entities, history, areas, groups) for this instance"
 msgstr "清除此連線的所有資料（實體、歷史、區域、群組）"
@@ -60,6 +64,27 @@ msgstr "建立您的第一個 Home Assistant 連線"
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_view_search
 msgid "Current Instance"
 msgstr "目前連線"
+
+#: model:ir.model.fields,help:odoo_ha_addon.field_ha_device__properties
+msgid "Custom properties for this device (defined at instance level)"
+msgstr "此設備的自訂屬性（於實例層級定義）"
+
+#: model:ir.model.fields,help:odoo_ha_addon.field_ha_instance__device_properties_definition
+msgid "Define custom properties available for all devices in this instance"
+msgstr "定義此實例中所有設備可用的自訂屬性"
+
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__device_id
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_share__device_id
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_share_wizard__device_id
+#: model:ir.ui.menu,name:odoo_ha_addon.model_device_menu
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_view_form
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_view_search
+msgid "Device"
+msgstr "設備"
+
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_instance__device_properties_definition
+msgid "Device Properties Definition"
+msgstr "設備屬性定義"
 
 #: model:ir.ui.menu,name:odoo_ha_addon.config_device_tag_menu
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_tag_view_form
@@ -175,6 +200,18 @@ msgstr "Home Assistant 實體標籤"
 msgid "Home Assistant Instance"
 msgstr "Home Assistant 連線"
 
+#: model:ir.model.fields,help:odoo_ha_addon.field_res_users__current_ha_instance_id
+msgid ""
+"Home Assistant instance currently selected by the user (used to filter "
+"search views)"
+msgstr "用戶當前選擇的 Home Assistant 實例（用於 Search View 過濾）"
+
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_group_view_form
+msgid ""
+"If no users are specified, all users with instance access can view this "
+"group"
+msgstr "如果未指定任何用戶，則所有有權訪問該實例的用戶都可以查看此群組"
+
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.odoo_ha_addon_settings_view
 msgid "Inactive instances are hidden from users"
 msgstr "未啟用的連線對使用者隱藏"
@@ -200,6 +237,10 @@ msgstr "連線名稱"
 msgid "Lower numbers appear first in the instance list"
 msgstr "較小的數字在連線清單中排在前面"
 
+#: model:ir.ui.menu,name:odoo_ha_addon.model_top_menu
+msgid "Model"
+msgstr "型號"
+
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_instance_form_modal
 msgid "New HA Instance"
 msgstr "新增 HA 連線"
@@ -219,6 +260,10 @@ msgstr "此連線無共享實體。"
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_my_ha_instance
 msgid "No groups shared from this instance."
 msgstr "此連線無共享群組。"
+
+#: model:ir.model.fields,help:odoo_ha_addon.field_ha_device__share_count
+msgid "Number of active shares for this device"
+msgstr "此設備的有效分享數量"
 
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity__tag_count
 msgid "Number of tags"
@@ -248,9 +293,32 @@ msgstr "重啟此連線的 WebSocket 服務"
 msgid "Search HA Instances"
 msgstr "搜尋 HA 連線"
 
+#: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity_share_wizard__user_ids
+msgid ""
+"Select users to share with. Supports both internal users and portal users."
+msgstr "選擇要分享的用戶。支援內部用戶和入口網站用戶。"
+
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_share_wizard__user_types_display
+msgid "Selected User Types"
+msgstr "已選擇的用戶類型"
+
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.odoo_ha_addon_settings_view
 msgid "Settings on this page will apply to this HA instance."
 msgstr "此頁面的設定將套用於此 HA 連線。"
+
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_view_form
+msgid "Share this device with specific users"
+msgstr "將此設備分享給指定用戶"
+
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_view_form
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_group_view_form
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_view_form
+msgid "Share with Users"
+msgstr "分享給用戶"
+
+#: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity_share_wizard__user_types_display
+msgid "Shows how many internal and portal users are selected"
+msgstr "顯示已選擇的內部用戶和入口網站用戶數量"
 
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device__tag_count
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__tag_count
@@ -322,6 +390,12 @@ msgstr "標籤幫助您分類和組織實體群組以便更好地管理。"
 msgid "The Home Assistant instance this tag belongs to"
 msgstr "此標籤所屬的 Home Assistant 實例"
 
+#: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity_share__device_id
+msgid ""
+"The device being shared. Only one of entity_id, group_id, or device_id must "
+"be set."
+msgstr "被分享的設備。entity_id、group_id 或 device_id 只能設定其中一個。"
+
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.odoo_ha_addon_settings_view
 msgid ""
 "The following settings apply to <strong>all Home Assistant instances</strong> in this system.\n"
@@ -329,6 +403,22 @@ msgid ""
 msgstr ""
 "以下設定適用於本系統中的<strong>所有 Home Assistant 連線</strong>。\n"
 "                            此處的變更將影響每個連線的行為。"
+
+#: model:ir.model.fields,help:odoo_ha_addon.field_ha_device__share_ids
+msgid "Users this device has been shared with"
+msgstr "已分享此設備的用戶"
+
+#: model:ir.model,name:odoo_ha_addon.model_ir_ui_view
+msgid "View"
+msgstr "查看"
+
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_tag_view_form
+msgid "View Devices"
+msgstr "查看設備"
+
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_view_form
+msgid "View all entities belonging to this device"
+msgstr "查看屬於此設備的所有實體"
 
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.odoo_ha_addon_settings_view
 msgid ""
@@ -341,7 +431,3 @@ msgid ""
 "⚠️ Warning: This will permanently delete all data associated with this "
 "instance. This operation cannot be undone. Continue?"
 msgstr "⚠️ 警告：這將永久刪除與此連線相關的所有資料。此操作無法復原。是否繼續？"
-
-#: model:ir.ui.menu,name:odoo_ha_addon.model_top_menu
-msgid "Model"
-msgstr "型號"

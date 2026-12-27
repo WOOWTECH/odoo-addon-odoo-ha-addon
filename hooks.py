@@ -44,7 +44,7 @@ def pre_init_hook(cr):
 def post_init_hook(env):
     """
     在模組安裝後執行的 Hook
-    自動將 admin 用戶加入 HA Manager 群組，確保初次安裝後可以立即使用
+    自動將 admin 使用者加入 HA Manager 群組，確保初次安裝後可以立即使用
     """
     _logger.info("=" * 60)
     _logger.info("Initializing Home Assistant addon...")
@@ -54,7 +54,7 @@ def post_init_hook(env):
         # 取得 HA Manager 群組
         ha_manager_group = env.ref('odoo_ha_addon.group_ha_manager')
 
-        # 取得 admin 用戶 (通常 login='admin' 且 id=2)
+        # 取得 admin 使用者 (通常 login='admin' 且 id=2)
         admin_user = env.ref('base.user_admin')
 
         # 將 admin 加入 HA Manager 群組
@@ -165,15 +165,15 @@ def uninstall_hook(env):
     except Exception as e:
         _logger.warning(f"✗ 清理實體資料失敗: {e}")
 
-    # 8. 清理設備資料 (需在區域之前刪除，因為設備參照區域)
+    # 8. 清理裝置資料 (需在區域之前刪除，因為裝置參照區域)
     try:
-        _logger.info("步驟 8/13: 清理 Home Assistant 設備資料...")
+        _logger.info("步驟 8/13: 清理 Home Assistant 裝置資料...")
         device_records = env['ha.device'].search([])
         device_count = len(device_records)
         device_records.unlink()
-        _logger.info(f"✓ 已刪除 {device_count} 筆設備記錄")
+        _logger.info(f"✓ 已刪除 {device_count} 筆裝置記錄")
     except Exception as e:
-        _logger.warning(f"✗ 清理設備資料失敗: {e}")
+        _logger.warning(f"✗ 清理裝置資料失敗: {e}")
 
     # 9. 清理區域資料
     try:
@@ -186,7 +186,7 @@ def uninstall_hook(env):
     except Exception as e:
         _logger.warning(f"✗ 清理區域資料失敗: {e}")
 
-    # 10. 清理標籤資料 (在設備和區域之後刪除)
+    # 10. 清理標籤資料 (在裝置和區域之後刪除)
     try:
         _logger.info("步驟 10/13: 清理 Home Assistant 標籤資料...")
         label_records = env['ha.label'].search([])
@@ -258,12 +258,13 @@ def _module_state(db_name):
         cr.execute("SET LOCAL lock_timeout = '2s'")
         if not odoo.tools.sql.table_exists(cr, 'ir_module_module'):
             return False, False
-        # 狀態變更在 commit 前看不到，但寫入 ir_module_module 的鎖看得到
+        # 狀態變更在 commit 前看不到，但寫入 ir_module_module 的鎖看得到。
+        # ShareUpdateExclusiveLock 是 (auto)vacuum 與 ANALYZE 的鎖，不是安裝
         cr.execute("""
             SELECT EXISTS (SELECT 1 FROM pg_locks
                             WHERE database = (SELECT oid FROM pg_database WHERE datname = current_database())
                               AND relation = 'ir_module_module'::regclass
-                              AND mode NOT IN ('AccessShareLock', 'RowShareLock')
+                              AND mode NOT IN ('AccessShareLock', 'RowShareLock', 'ShareUpdateExclusiveLock')
                               AND pid != pg_backend_pid())
         """)
         if cr.fetchone()[0]:
@@ -283,12 +284,16 @@ def post_load_hook():
 
     正在載入的資料庫此時還沒有 ha.* 模型，由每分鐘的排程
     cron_websocket_service_monitor 啟動。排程在多行程模式（workers > 0）會輪詢
-    所有資料庫，但在執行緒模式只輪詢已載入 registry 的資料庫，所以這個 hook
-    仍要載入其他已安裝本模組的資料庫，否則要等到有人連線，它們的服務才會啟動。
+    -d / db_name 的資料庫（沒有設定則為全部），但在執行緒模式只輪詢已載入 registry
+    的資料庫，所以這個 hook 仍要載入其他已安裝本模組的資料庫，否則要等到有人連線，
+    它們的服務才會啟動。
 
     安裝或升級期間不可載入其他資料庫：-i / -u 對整個行程有效，巢狀載入會連帶
     升級那些資料庫，並清掉外層的 -i / -u 設定；同時操作兩個資料庫的行程會互相衝突
-    （SerializationFailure）。此時略過，服務交給排程啟動。
+    （SerializationFailure）。此時略過，而且這個行程不會再補做：執行緒模式下，
+    其他資料庫的服務要等到該資料庫第一次有人連線（載入 registry）後才由排程啟動；
+    workers > 0 時由排程行程啟動，不必等人連線，但它只處理 -d / db_name 列出的資料庫
+    （沒有設定才是全部），其餘的要等沒有 -i / -u 的重新啟動，那時會照常全部啟動。
     """
     # 每次重啟都檢查 Python 依賴（缺少時只記錄錯誤並略過啟動，不在執行期安裝）
     if not _check_python_dependencies(raise_on_missing=False):
@@ -308,7 +313,9 @@ def post_load_hook():
             or any(_module_state(name)[1] for name in loading)
         ):
             _logger.info(
-                "Modules are being installed or upgraded: WebSocket services are left to the scheduled job"
+                "Modules are being installed or upgraded: the WebSocket services of other databases are not started now. "
+                "They start when their database is first accessed or, with workers > 0, from the scheduled job if it "
+                "handles that database (-d / db_name); a restart without -i / -u starts them all"
             )
             return
 
@@ -325,7 +332,7 @@ def post_load_hook():
                 with Registry(db_name).cursor() as cr:
                     env = api.Environment(cr, SUPERUSER_ID, {})
 
-                    # sudo: 系統啟動時無用戶上下文，需要存取所有實例
+                    # sudo: 系統啟動時無使用者上下文，需要存取所有實例
                     instance_count = env['ha.instance'].sudo().search_count([('active', '=', True)])
                     if instance_count == 0:
                         _logger.info("No active HA instances found in database %s, skipping", db_name)

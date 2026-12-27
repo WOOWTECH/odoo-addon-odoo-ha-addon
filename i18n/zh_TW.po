@@ -52,13 +52,39 @@ msgstr ""
 #. odoo-python
 #: code:addons/odoo_ha_addon/wizard/ha_entity_share_wizard.py:0
 msgid "%d internal"
-msgstr "%d 個內部用戶"
+msgstr "%d 個內部使用者"
 
 #. module: odoo_ha_addon
 #. odoo-python
 #: code:addons/odoo_ha_addon/wizard/ha_entity_share_wizard.py:0
 msgid "%d portal"
-msgstr "%d 個入口網站用戶"
+msgstr "%d 個入口網站使用者"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_device_tag.py:0
+msgid "%s - Devices"
+msgstr "%s - 裝置"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_entity_group.py:0
+#: code:addons/odoo_ha_addon/models/ha_entity_tag.py:0
+msgid "%s - Entities"
+msgstr "%s - 實體"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_entity_group_tag.py:0
+msgid "%s - Groups"
+msgstr "%s - 群組"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_entity.py:0
+#: code:addons/odoo_ha_addon/models/ha_entity_group.py:0
+msgid "%s - Tags"
+msgstr "%s - 標記"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -742,7 +768,7 @@ msgstr "授權使用者"
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_group_view_form
 msgid "Authorized users can view all entities and data in this group"
-msgstr "已授權的用戶可以查看此群組中的所有實體和數據"
+msgstr "已授權的使用者可以查看此群組中的所有實體和數據"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_area__area_id
@@ -1160,6 +1186,7 @@ msgstr "連線"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_entity_detail
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_permission_badge
 msgid "Control"
 msgstr "控制"
 
@@ -1285,7 +1312,7 @@ msgstr "自訂名稱..."
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_device__properties
 msgid "Custom properties for this device (defined at instance level)"
-msgstr "此設備的自訂屬性（於實例層級定義）"
+msgstr "此裝置的自訂屬性（於實例層級定義）"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity__properties
@@ -1335,7 +1362,7 @@ msgstr "除錯資訊"
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_instance__device_properties_definition
 msgid "Define custom properties available for all devices in this instance"
-msgstr "定義此實例中所有設備可用的自訂屬性"
+msgstr "定義此實例中所有裝置可用的自訂屬性"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_instance__entity_properties_definition
@@ -1399,7 +1426,7 @@ msgstr "偵測到"
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_view_form
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_view_search
 msgid "Device"
-msgstr "設備"
+msgstr "裝置"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device_tag__device_count
@@ -1411,7 +1438,7 @@ msgstr "裝置數量"
 #. odoo-python
 #: code:addons/odoo_ha_addon/models/ha_device.py:0
 msgid "Device Entities"
-msgstr "設備實體"
+msgstr "裝置實體"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device__device_id
@@ -1441,7 +1468,7 @@ msgstr "裝置名稱"
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_instance__device_properties_definition
 msgid "Device Properties Definition"
-msgstr "設備屬性定義"
+msgstr "裝置屬性定義"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_view_search
@@ -1703,6 +1730,12 @@ msgid "Entities"
 msgstr "實體"
 
 #. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "Entities Synced"
+msgstr "實體已同步"
+
+#. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/portal/portal_group_info.xml:0
 msgid "Entities available"
@@ -1859,6 +1892,12 @@ msgstr "搜尋實體"
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_history__entity_state
 msgid "Entity State"
 msgstr "實體狀態"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "Entity Sync Failed"
+msgstr "實體同步失敗"
 
 #. module: odoo_ha_addon
 #: model:ir.ui.menu,name:odoo_ha_addon.config_entity_tag_menu
@@ -2183,6 +2222,18 @@ msgstr "執行腳本失敗：%s"
 #: code:addons/odoo_ha_addon/static/src/services/ha_data_service.js:0
 msgid "Failed to switch instance: "
 msgstr "切換實例失敗："
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "Failed to sync entities: %s"
+msgstr "實體同步失敗：%s"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "Failed to sync history: %s"
+msgstr "歷史記錄同步失敗：%s"
 
 #. module: odoo_ha_addon
 #. odoo-python
@@ -2559,9 +2610,21 @@ msgid "History Sync Configuration"
 msgstr "歷史同步設定"
 
 #. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "History Sync Failed"
+msgstr "歷史記錄同步失敗"
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_res_config_settings__ha_history_sync_max_workers
 msgid "History Sync Max Workers"
 msgstr "歷史同步最大工作數"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "History Synced"
+msgstr "歷史記錄已同步"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_breadcrumbs_ha
@@ -2713,7 +2776,7 @@ msgstr "Home Assistant 硬體資訊"
 msgid ""
 "Home Assistant instance currently selected by the user (used to filter "
 "search views)"
-msgstr "用戶當前選擇的 Home Assistant 實例（用於 Search View 過濾）"
+msgstr "使用者當前選擇的 Home Assistant 實例（用於 Search View 過濾）"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_label__label_id
@@ -2824,7 +2887,7 @@ msgstr "如勾選，表示部分訊息發送失敗。"
 msgid ""
 "If no users are specified, all users with instance access can view this "
 "group"
-msgstr "如果未指定任何用戶，則所有有權訪問該實例的用戶都可以查看此群組"
+msgstr "如果未指定任何使用者，則所有有權訪問該實例的使用者都可以查看此群組"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_instance_form
@@ -3446,6 +3509,7 @@ msgstr "新增 HA 實例"
 #. module: odoo_ha_addon
 #. odoo-python
 #: code:addons/odoo_ha_addon/models/ha_instance.py:0
+#: code:addons/odoo_ha_addon/models/res_config_settings.py:0
 msgid "New Home Assistant Instance"
 msgstr "新增 Home Assistant 實例"
 
@@ -3497,6 +3561,12 @@ msgid "No Area"
 msgstr "無區域"
 
 #. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "No Entities Enabled"
+msgstr "沒有已啟用的實體"
+
+#. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/glances_block/glances_block.xml:0
 msgid "No Glances devices found"
@@ -3543,6 +3613,12 @@ msgid "No Instance"
 msgstr "無實例"
 
 #. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/res_config_settings.py:0
+msgid "No Instance Selected"
+msgstr "未選擇實例"
+
+#. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
 msgid "No URL information"
@@ -3564,6 +3640,14 @@ msgstr "此區域沒有裝置或實體"
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_my_ha_instance
 msgid "No devices shared from this instance."
 msgstr "此實例無共享裝置。"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid ""
+"No entities are enabled for history recording in %s. Please enable entities "
+"first."
+msgstr "%s 沒有啟用歷史記錄的實體，請先啟用實體。"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -3698,7 +3782,7 @@ msgstr "操作數量"
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_device__share_count
 msgid "Number of active shares for this device"
-msgstr "此設備的有效分享數量"
+msgstr "此裝置的有效分享數量"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_instance__area_count
@@ -3933,6 +4017,12 @@ msgstr "請在上方建立/選擇一個 Home Assistant 實例以顯示設定選�
 #: code:addons/odoo_ha_addon/static/src/components/glances_block/glances_block.xml:0
 msgid "Please make sure Home Assistant has Glances integration installed"
 msgstr "請確認 Home Assistant 已安裝 Glances 整合"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/res_config_settings.py:0
+msgid "Please select a Home Assistant instance first."
+msgstr "請先選擇一個 Home Assistant 實例。"
 
 #. module: odoo_ha_addon
 #. odoo-python
@@ -4302,7 +4392,7 @@ msgstr "選擇效果"
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity_share_wizard__user_ids
 msgid ""
 "Select users to share with. Supports both internal users and portal users."
-msgstr "選擇要分享的用戶。支援內部用戶和入口網站用戶。"
+msgstr "選擇要分享的使用者。支援內部使用者和入口網站使用者。"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_entity_share_wizard_form
@@ -4312,7 +4402,7 @@ msgstr "選擇要共享的使用者..."
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_share_wizard__user_types_display
 msgid "Selected User Types"
-msgstr "已選擇的用戶類型"
+msgstr "已選擇的使用者類型"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_history_view_search
@@ -4393,7 +4483,7 @@ msgstr "分享數量"
 #. odoo-python
 #: code:addons/odoo_ha_addon/models/ha_device.py:0
 msgid "Share Device"
-msgstr "分享設備"
+msgstr "分享裝置"
 
 #. module: odoo_ha_addon
 #. odoo-python
@@ -4448,7 +4538,7 @@ msgstr "此實體群組的共享紀錄"
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_view_form
 msgid "Share this device with specific users"
-msgstr "將此設備分享給指定用戶"
+msgstr "將此裝置分享給指定使用者"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_view_form
@@ -4471,7 +4561,7 @@ msgstr "與 %(user)s 共享"
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_group_view_form
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_view_form
 msgid "Share with Users"
-msgstr "分享給用戶"
+msgstr "分享給使用者"
 
 #. module: odoo_ha_addon
 #. odoo-python
@@ -4521,7 +4611,7 @@ msgstr "分開顯示"
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity_share_wizard__user_types_display
 msgid "Shows how many internal and portal users are selected"
-msgstr "顯示已選擇的內部用戶和入口網站用戶數量"
+msgstr "顯示已選擇的內部使用者和入口網站使用者數量"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -4723,6 +4813,12 @@ msgstr "已成功將 \"%(target)s\" 與 %(count)d 位使用者共享。"
 #. module: odoo_ha_addon
 #. odoo-python
 #: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "Successfully synced %(count)s entities from %(instance)s"
+msgstr "已從 %(instance)s 同步 %(count)s 個實體"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
 msgid ""
 "Successfully synced from %s:\n"
 "• Labels: %d\n"
@@ -4733,6 +4829,14 @@ msgstr ""
 "• 標籤：%d\n"
 "• 區域：%d\n"
 "• 裝置：%d"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid ""
+"Successfully synced history for %(count)s entities from %(instance)s. Total "
+"%(total)s history records."
+msgstr "已從 %(instance)s 同步 %(count)s 個實體的歷史記錄，共 %(total)s 筆。"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -5038,7 +5142,7 @@ msgstr "此裝置所屬的區域（可更新）"
 msgid ""
 "The device being shared. Only one of entity_id, group_id, or device_id must "
 "be set."
-msgstr "被分享的設備。entity_id、group_id 或 device_id 只能設定其中一個。"
+msgstr "被分享的裝置。entity_id、group_id 或 device_id 只能設定其中一個。"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity__device_id
@@ -5409,7 +5513,7 @@ msgstr "使用者定義的裝置名稱（可更新）"
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_device__share_ids
 msgid "Users this device has been shared with"
-msgstr "已分享此設備的用戶"
+msgstr "已分享此裝置的使用者"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity_share_wizard__existing_share_users
@@ -5442,13 +5546,14 @@ msgstr "透過裝置 ID"
 
 #. module: odoo_ha_addon
 #: model:ir.model,name:odoo_ha_addon.model_ir_ui_view
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_permission_badge
 msgid "View"
-msgstr "查看"
+msgstr "檢視"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_tag_view_form
 msgid "View Devices"
-msgstr "查看設備"
+msgstr "查看裝置"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_view_form
@@ -5477,7 +5582,7 @@ msgstr "檢視類型"
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_view_form
 msgid "View all entities belonging to this device"
-msgstr "查看屬於此設備的所有實體"
+msgstr "查看屬於此裝置的所有實體"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_my_home_ha

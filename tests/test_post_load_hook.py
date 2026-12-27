@@ -50,6 +50,11 @@ class TestPostLoadHook(TransactionCase):
         states = {'current': (False, True), 'with': (True, False)}
         self.assertEqual(self._run_hook(states, loading=['current']), ([], 0))
 
+    def test_vacuum_is_not_an_installation(self):
+        """(Auto)vacuum and ANALYZE hold this lock on the table they work on"""
+        self.env.cr.execute("LOCK TABLE ir_module_module IN SHARE UPDATE EXCLUSIVE MODE")
+        self.assertEqual(tuple(hooks._module_state(self.env.cr.dbname)), (True, False))
+
     def test_module_state_is_read_without_a_registry(self):
         with patch.object(odoo.modules.registry, 'Registry', side_effect=AssertionError('registry loaded')):
             self.assertEqual(tuple(hooks._module_state(self.env.cr.dbname)), (True, False))

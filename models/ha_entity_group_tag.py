@@ -89,7 +89,7 @@ class HAEntityGroupTag(models.Model):
         action = self.env['ir.actions.act_window']._for_xml_id(
             'odoo_ha_addon.ha_entity_group_tag_view_groups_action'
         )
-        action['name'] = f'{self.name} - Groups'
+        action['name'] = action['display_name'] = _('%s - Groups', self.name)
         action['domain'] = [('id', 'in', self.group_ids.ids)]
         action['context'] = {'default_tag_ids': [(4, self.id)]}
         return action

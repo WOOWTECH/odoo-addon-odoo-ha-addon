@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-from odoo import fields, models, api
+from odoo import fields, models, api, _
 from odoo.exceptions import ValidationError
 import logging
 
@@ -123,7 +123,7 @@ class ResConfigSettings(models.TransientModel):
         # 使用簡化的 modal form view (view_ha_instance_form_modal)
         view_id = self.env.ref('odoo_ha_addon.view_ha_instance_form_modal').id
         return {
-            'name': 'New Home Assistant Instance',
+            'name': _('New Home Assistant Instance'),
             'view_mode': 'form',
             'res_model': 'ha.instance',
             'views': [(view_id, 'form')],
@@ -144,8 +144,8 @@ class ResConfigSettings(models.TransientModel):
                 'type': 'ir.actions.client',
                 'tag': 'display_notification',
                 'params': {
-                    'title': 'No Instance Selected',
-                    'message': 'Please select a Home Assistant instance first.',
+                    'title': _('No Instance Selected'),
+                    'message': _('Please select a Home Assistant instance first.'),
                     'type': 'warning',
                     'sticky': False,
                 }
@@ -163,8 +163,8 @@ class ResConfigSettings(models.TransientModel):
                 'type': 'ir.actions.client',
                 'tag': 'display_notification',
                 'params': {
-                    'title': 'No Instance Selected',
-                    'message': 'Please select a Home Assistant instance first.',
+                    'title': _('No Instance Selected'),
+                    'message': _('Please select a Home Assistant instance first.'),
                     'type': 'warning',
                     'sticky': False,
                 }
@@ -182,8 +182,8 @@ class ResConfigSettings(models.TransientModel):
                 'type': 'ir.actions.client',
                 'tag': 'display_notification',
                 'params': {
-                    'title': 'No Instance Selected',
-                    'message': 'Please select a Home Assistant instance first.',
+                    'title': _('No Instance Selected'),
+                    'message': _('Please select a Home Assistant instance first.'),
                     'type': 'warning',
                     'sticky': False,
                 }
