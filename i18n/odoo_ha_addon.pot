@@ -3291,7 +3291,6 @@ msgstr ""
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device__model
-#: model:ir.ui.menu,name:odoo_ha_addon.model_top_menu
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_device_detail
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_my_ha_instance
 msgid "Model"
@@ -3300,6 +3299,11 @@ msgstr ""
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device__model_id
 msgid "Model ID"
+msgstr ""
+
+#. module: odoo_ha_addon
+#: model:ir.ui.menu,name:odoo_ha_addon.model_top_menu
+msgid "Models"
 msgstr ""
 
 #. module: odoo_ha_addon

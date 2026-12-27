@@ -126,7 +126,7 @@ WOOW Dashboard 將 **Home Assistant** 與 **Odoo ERP** 無縫整合，讓您在�
 
 ### 實體列表與看板
 
-所有已同步的實體，即時顯示狀態，支援依類型篩選、區域指派與群組/標籤管理。可切換列表與看板視圖。
+所有已同步的實體，即時顯示狀態，支援依類型篩選、區域指派與群組/標記管理。可切換列表與看板視圖。
 
 <p align="center">
   <img src="docs/screenshots/entity_list.png" alt="實體列表" width="720"/>
@@ -138,7 +138,7 @@ WOOW Dashboard 將 **Home Assistant** 與 **Odoo ERP** 無縫整合，讓您在�
 
 ### 實體表單
 
-詳細的實體頁面，顯示狀態、類型、區域指派（含「跟隨裝置」開關）、群組、標籤與自訂屬性。包含「分享給使用者」操作按鈕。
+詳細的實體頁面，顯示狀態、類型、區域指派（含「跟隨裝置」開關）、群組、標記與自訂屬性。包含「分享給使用者」操作按鈕。
 
 <p align="center">
   <img src="docs/screenshots/entity_form.png" alt="實體表單" width="720"/>

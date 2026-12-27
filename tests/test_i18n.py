@@ -2,6 +2,7 @@
 # Part of odoo_ha_addon. See LICENSE file for full copyright and licensing details.
 """Bilingual texts: English source, Traditional Chinese in i18n/zh_TW.po."""
 import re
+from pathlib import Path
 
 import polib
 
@@ -24,6 +25,25 @@ class TestI18n(TransactionCase):
         self.assertEqual({e.msgid for e in entries}, pot)
         self.assertFalse([e.msgid for e in entries if not e.msgstr or e.fuzzy])
 
+    def test_terms_are_used_consistently(self):
+        """Label and instance as in Home Assistant; tags exist in Odoo only and have a word of their own"""
+        terms = {e.msgid: e.msgstr for e in polib.pofile(file_path('odoo_ha_addon/i18n/zh_TW.po')) if not e.obsolete}
+        self.assertEqual(
+            [terms[term] for term in ('Label', 'Labels', 'Tags', 'Groups, Tags & Labels', 'Instance', 'Instances', 'Model', 'Models')],
+            ['標籤', '標籤', '標記', '群組、標記與標籤', '實例', '實例', '型號', '資料模型'],
+        )
+        for source, text in terms.items():
+            words = set(re.findall('[a-z]+', source.lower()))
+            with self.subTest(source=source):
+                if words & {'tag', 'tags'} and 'mdi:tag' not in source:
+                    self.assertIn('標記', text)
+                    if not words & {'label', 'labels'}:
+                        self.assertNotIn('標籤', text)
+                if words & {'label', 'labels'}:
+                    self.assertIn('標籤', text)
+                if words & {'instance', 'instances'} and 'connection' not in words:
+                    self.assertNotIn('連線', text)
+
     def test_websocket_errors_follow_the_language(self):
         self.env['res.lang']._activate_lang('zh_TW')
         for lang, text in (('en_US', 'The WebSocket service is not connected'), ('zh_TW', 'WebSocket 服務未連線')):
@@ -32,6 +52,15 @@ class TestI18n(TransactionCase):
             result = client.call_websocket_api('ping', {})
             self.assertFalse(result['success'])
             self.assertIn(text, result['error'])
+
+
+@tagged('post_install', '-at_install')
+class TestBrowserConsole(TransactionCase):
+
+    def test_nothing_is_logged_when_the_assets_load(self):
+        """A statement at the top level of a script runs on every backend page"""
+        for path in Path(file_path('odoo_ha_addon/static/src')).rglob('*.js'):
+            self.assertNotRegex(path.read_text(encoding='utf-8'), r'(?m)^(debug\w*|console\.\w+)\(', path.name)
 
 
 @tagged('post_install', '-at_install')

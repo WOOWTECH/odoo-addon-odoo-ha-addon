@@ -6,7 +6,7 @@
     <menuitem name="WOOW Dashboard" id="odoo_ha_addon.menu_root" groups="base.group_user" web_icon="odoo_ha_addon,static/description/icon.png">
         <!-- Dashboard (入口頁) - 顯示所有 HA Instance 卡片 -->
         <menuitem name="Dashboard" id="odoo_ha_addon.dashboard_top_menu" action="odoo_ha_addon.ha_instance_dashboard_action" sequence="4"/>
-        <menuitem name="Model" id="odoo_ha_addon.model_top_menu" sequence="5">
+        <menuitem name="Models" id="odoo_ha_addon.model_top_menu" sequence="5">
             <menuitem name="Entity" id="odoo_ha_addon.model_entity_menu" action="odoo_ha_addon.entity_action" sequence="1"/>
             <menuitem name="Device" id="odoo_ha_addon.model_device_menu" action="odoo_ha_addon.ha_device_action" sequence="2"/>
             <menuitem name="Area" id="odoo_ha_addon.model_area_menu" action="odoo_ha_addon.ha_area_action" sequence="3"/>

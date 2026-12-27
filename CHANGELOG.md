@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [18.0.7.7] - 2026-12-27
+
+### Changed
+
+- Traditional Chinese terms are consistent: Label (synced with Home Assistant) is 標籤, Tag (Odoo only) is 標記, Instance is 實例 everywhere. The menu with entities, devices and areas is now called "Models" (資料模型); its Chinese was 型號, a product model. An upgrade updates these texts in existing databases and leaves texts you edited alone
+
+### Fixed
+
+- Several databases on one server: installing or upgrading in one database no longer loads, and with `-u` / `-i` even upgrades, the other databases of the same database user, which ended in `SerializationFailure` when two databases were handled at the same time. Databases without this module are no longer loaded at all
+- The backend no longer writes the source code of its classes to the browser console on every page. The remaining diagnostic output appears only in developer mode
+
 ## [18.0.7.6] - 2026-12-27
 
 ### Changed

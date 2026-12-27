@@ -13,6 +13,9 @@ and entity groups via the /my account page:
 """
 
 from datetime import timedelta
+
+from lxml import html
+
 from odoo.tests import HttpCase, tagged
 from odoo import Command, fields
 
@@ -510,58 +513,48 @@ class TestPortalMyHaPermissionDisplay(HttpCase):
             'name': 'Permission Display User',
             'login': 'permission_display_user',
             'password': 'permission_display_password',
+            'lang': 'en_US',
             'groups_id': [(6, 0, [cls.env.ref('base.group_portal').id])],
         })
+        # The badge is found by its label, "Permission"
+        _allow_english_portal(cls.env)
 
-    def test_my_ha_shows_view_permission(self):
-        """Test instance detail shows view permission correctly"""
+    def _permission_badge(self, permission):
+        """Share an entity with ``permission``; return the text and the classes
+        of the permission badge on the page of that entity."""
         entity = self.env['ha.entity'].sudo().create({
-            'name': 'View Permission Entity',
-            'entity_id': 'sensor.view_perm',
-            'domain': 'sensor',
+            # Neither the name nor the ID may contain a permission
+            'name': 'Badge Entity',
+            'entity_id': 'switch.badge',
+            'domain': 'switch',
             'entity_state': 'on',
             'ha_instance_id': self.ha_instance.id,
         })
-
         self.env['ha.entity.share'].sudo().create({
             'entity_id': entity.id,
             'user_id': self.portal_user.id,
-            'permission': 'view',
+            'permission': permission,
         })
-
         self.authenticate('permission_display_user', 'permission_display_password')
-
-        url = f'/my/ha/{self.ha_instance.id}'
-        response = self.url_open(url)
-
+        response = self.url_open(f'/my/ha/{self.ha_instance.id}/entity/{entity.id}')
         self.assertEqual(response.status_code, 200)
-        # Check for view permission indicator
-        self.assertIn('View', response.text)
+        badges = html.fromstring(response.text).xpath(
+            "//span[normalize-space()='Permission']/following-sibling::span[contains(@class, 'badge')]"
+        )
+        self.assertEqual(len(badges), 1)
+        return badges[0].text_content().strip(), badges[0].get('class').split()
+
+    def test_my_ha_shows_view_permission(self):
+        """The page of a shared entity shows the view permission"""
+        text, classes = self._permission_badge('view')
+        self.assertEqual(text, 'view')
+        self.assertIn('text-bg-secondary', classes)
 
     def test_my_ha_shows_control_permission(self):
-        """Test instance detail shows control permission correctly"""
-        entity = self.env['ha.entity'].sudo().create({
-            'name': 'Control Permission Entity',
-            'entity_id': 'switch.control_perm',
-            'domain': 'switch',
-            'entity_state': 'off',
-            'ha_instance_id': self.ha_instance.id,
-        })
-
-        self.env['ha.entity.share'].sudo().create({
-            'entity_id': entity.id,
-            'user_id': self.portal_user.id,
-            'permission': 'control',
-        })
-
-        self.authenticate('permission_display_user', 'permission_display_password')
-
-        url = f'/my/ha/{self.ha_instance.id}'
-        response = self.url_open(url)
-
-        self.assertEqual(response.status_code, 200)
-        # Check for control permission indicator
-        self.assertIn('Control', response.text)
+        """The page of a shared entity shows the control permission"""
+        text, classes = self._permission_badge('control')
+        self.assertEqual(text, 'control')
+        self.assertIn('text-bg-success', classes)
 
     def test_my_ha_shows_entity_state(self):
         """Test instance detail shows entity state"""

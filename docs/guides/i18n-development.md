@@ -375,6 +375,10 @@ msgstr "翻譯後的文字"                   # Translated string
    `At home` instead of `Home`, `Area name` instead of `Area`.
 4. **Portal pages** only load the web translations of the modules listed by
    `_get_translation_frontend_modules_name()`; `models/ir_http.py` adds this module.
+5. **Fixed Traditional Chinese terms** (checked by `tests/test_i18n.py`): Label (synced with Home Assistant) is
+   `標籤`, Tag (Odoo only) is `標記`, Instance is `實例`, the `Models` menu is `資料模型`, a device's Model is `型號`.
+6. **An upgrade keeps the translations that stand in the database.** When you change the Chinese of a menu, field
+   or view, existing sites need a migration script; see `migrations/18.0.7.7/`.
 
 ## Common Mistakes
 
