@@ -2,6 +2,7 @@
 
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
+import { _t } from "@web/core/l10n/translation";
 import { DashboardItem } from "../../components/dashboard_item/dashboard_item";
 import { GlancesBlock } from "../../components/glances_block/glances_block";
 import { rpc } from "@web/core/network/rpc";
@@ -38,8 +39,8 @@ class WoowHaInfoDashboard extends Component {
     this.state = useState({
       websocket: {
         connected: false,
-        url: '載入中...',
-        lastUpdate: '載入中...',
+        url: _t("Loading data..."),
+        lastUpdate: _t("Loading data..."),
         error: null,
         configSynced: true,
         restarting: false,
@@ -96,7 +97,7 @@ class WoowHaInfoDashboard extends Component {
         if (!isValid) {
           debugWarn('[WoowHaInfoDashboard] Invalid instance_id:', this.instanceId);
           this.haDataService.showWarning(
-            '您嘗試存取的實例不存在或已停用，已切換至預設實例'
+            _t("The instance you tried to open does not exist or is inactive; switched to the default instance")
           );
           this.instanceId = null; // 讓後端使用 fallback
         }
@@ -186,7 +187,7 @@ class WoowHaInfoDashboard extends Component {
     this.actionService.doAction({
       type: 'ir.actions.client',
       tag: 'odoo_ha_addon.ha_instance_dashboard',
-      name: 'Home Assistant 實例',
+      name: _t("Home Assistant Instances"),
     });
   }
 
@@ -224,14 +225,14 @@ class WoowHaInfoDashboard extends Component {
         this.state.websocket.connected = result.data.is_running;
         // 非管理員不會收到 current_url（後端以 url_hidden 標示）
         this.state.websocket.url = result.data.url_hidden
-          ? "僅管理員可見"
-          : (result.data.current_url || "未設定");
+          ? _t("Visible to administrators only")
+          : (result.data.current_url || _t("Not set"));
         this.state.websocket.configSynced = result.data.config_synced;
         this.state.websocket.lastUpdate = result.data.status_text;
         this.state.websocket.error = null;
       } else {
         this.state.websocket.connected = false;
-        this.state.websocket.lastUpdate = "未啟動";
+        this.state.websocket.lastUpdate = _t("Not started");
         this.state.websocket.error = result.error;
       }
 
@@ -266,7 +267,7 @@ class WoowHaInfoDashboard extends Component {
           debugWarn(`WebSocket restart skipped: ${result.error}`);
           // 詢問使用者是否要強制重啟
           const userConfirmed = confirm(
-            `${result.error}\n\n是否要強制重啟？（忽略冷卻時間）`
+            result.error + "\n\n" + _t("Force a restart anyway? (ignores the cooldown period)")
           );
           if (userConfirmed) {
             // 遞迴呼叫，但設定 force = true
@@ -306,11 +307,11 @@ class WoowHaInfoDashboard extends Component {
         // 沒有 Supervisor 的 HA（容器版安裝）本來就沒有這項資訊，不是錯誤
         this.state.hardware.notice = result.error;
       } else {
-        this.state.hardware.error = result.error || '無法取得硬體資訊';
+        this.state.hardware.error = result.error || _t("Unable to get hardware information");
       }
     } catch (error) {
       console.error("Failed to load hardware info:", error);
-      this.state.hardware.error = error.message || '載入失敗';
+      this.state.hardware.error = error.message || _t("Loading failed");
     } finally {
       this.state.hardware.loading = false;
     }
@@ -339,11 +340,11 @@ class WoowHaInfoDashboard extends Component {
         // 沒有 Supervisor 的 HA（容器版安裝）本來就沒有這項資訊，不是錯誤
         this.state.network.notice = result.error;
       } else {
-        this.state.network.error = result.error || '無法取得網路資訊';
+        this.state.network.error = result.error || _t("Unable to get network information");
       }
     } catch (error) {
       console.error("Failed to load network info:", error);
-      this.state.network.error = error.message || '載入失敗';
+      this.state.network.error = error.message || _t("Loading failed");
     } finally {
       this.state.network.loading = false;
     }
@@ -368,11 +369,11 @@ class WoowHaInfoDashboard extends Component {
       if (result.success) {
         this.state.haUrls.data = result.data;
       } else {
-        this.state.haUrls.error = result.error || '無法取得 URL 資訊';
+        this.state.haUrls.error = result.error || _t("Unable to get URL information");
       }
     } catch (error) {
       console.error("Failed to load HA URLs:", error);
-      this.state.haUrls.error = error.message || '載入失敗';
+      this.state.haUrls.error = error.message || _t("Loading failed");
     } finally {
       this.state.haUrls.loading = false;
     }

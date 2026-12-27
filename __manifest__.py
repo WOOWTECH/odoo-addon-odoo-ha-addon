@@ -1,8 +1,9 @@
 {
     'name': 'WOOW Dashboard',
-    'version': '18.0.7.5',
+    'version': '18.0.7.6',
     'category': 'WOOW/Extra Tools',
     'summary': 'Dashboard with Home Assistant integration',
+    'description': 'Connect Odoo to one or more Home Assistant instances: see and control entities, devices and areas in real time, keep their history, and share them with portal users.',
     'depends': ['base', 'web', 'mail', 'portal'],
     # websockets must be installed in the Odoo image (see requirements.txt);
     # the module no longer pip-installs packages at runtime.

@@ -2,6 +2,7 @@
 
 import { Component, useState } from "@odoo/owl";
 import { registry } from "@web/core/registry";
+import { _t } from "@web/core/l10n/translation";
 import { usePortalEntityControl } from "./hooks/usePortalEntityControl";
 
 /**
@@ -259,6 +260,11 @@ export class PortalEntityController extends Component {
         } catch (e) {
             this.sliderValues.coverPosition = null;
         }
+    }
+
+    // Media player: tooltip of the repeat button
+    get repeatTitle() {
+        return _t("Repeat: %s", this.attributes.repeat || "off");
     }
 
     // Cover tilt controls

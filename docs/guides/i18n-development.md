@@ -322,7 +322,11 @@ Find where the string is defined:
 #: static/src/services/ha_data_service.js:144
 ```
 
-### Step 2: Add Entry to POT (Optional)
+### Step 2: Add Entry to POT (Required)
+
+Odoo merges `zh_TW.po` with the module's `.pot` when it loads translations and **drops every
+`msgid` that the `.pot` does not list**. An entry that is only in `zh_TW.po` never reaches the
+user, so every new or changed source text needs an entry in the template.
 
 `i18n/odoo_ha_addon.pot`:
 ```po
@@ -358,6 +362,19 @@ msgstr "翻譯後的文字"                   # Translated string
 2. **Multi-line strings**: Use `\n` for newlines
 3. **Parameters**: Keep `%s`, `%d`, etc. in same positions
 4. **Special characters**: Escape quotes with `\"`
+
+### Rules for This Module
+
+1. **Regenerate the template with Odoo** (`--modules=odoo_ha_addon --i18n-export=<path>.pot`, with the
+   `calendar` app installed) instead of editing it by hand, then keep the entries the export does not
+   write: module name, summary and description (`model:ir.module.module,...`), and terms Odoo's
+   extractor misses (`_t()` inside a JavaScript template literal, one-character terms).
+2. **Source text is English**, the Chinese goes to `zh_TW.po`.
+3. **JavaScript and OWL terms share one dictionary with all other modules.** If Odoo core translates the
+   same English term differently, use a more specific source text: `Next track` instead of `Next`,
+   `At home` instead of `Home`, `Area name` instead of `Area`.
+4. **Portal pages** only load the web translations of the modules listed by
+   `_get_translation_frontend_modules_name()`; `models/ir_http.py` adds this module.
 
 ## Common Mistakes
 

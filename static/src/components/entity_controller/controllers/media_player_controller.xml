@@ -30,7 +30,7 @@
                 <!-- Playback Controls -->
                 <div class="btn-group mb-3" role="group">
                     <button class="btn btn-outline-secondary btn-sm"
-                        t-on-click.stop="() => this.onMediaPreviousTrack()" t-att-disabled="state.isLoading" title="Previous">
+                        t-on-click.stop="() => this.onMediaPreviousTrack()" t-att-disabled="state.isLoading" title="Previous track">
                         <i class="fa fa-step-backward"/>
                     </button>
                     <t t-if="state.entityState === 'playing'">
@@ -50,7 +50,7 @@
                         <i class="fa fa-stop"/>
                     </button>
                     <button class="btn btn-outline-secondary btn-sm"
-                        t-on-click.stop="() => this.onMediaNextTrack()" t-att-disabled="state.isLoading" title="Next">
+                        t-on-click.stop="() => this.onMediaNextTrack()" t-att-disabled="state.isLoading" title="Next track">
                         <i class="fa fa-step-forward"/>
                     </button>
                 </div>

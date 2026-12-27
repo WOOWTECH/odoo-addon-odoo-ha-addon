@@ -195,7 +195,7 @@
                             t-on-change.stop="(ev) => this.onSetColorTemp(ev.target.value)"
                             t-att-disabled="isLoading"
                         />
-                        <i class="fa fa-snowflake-o text-muted" title="Cool"/>
+                        <i class="fa fa-snowflake-o text-muted" title="Cool white"/>
                         <span class="slider-value-badge">
                             <t t-esc="currentColorTemp"/>K
                         </span>
@@ -293,7 +293,7 @@
             <!-- Advanced Controls (collapsed) -->
             <t t-if="isOn and (attributes.direction !== undefined or attributes.oscillating !== undefined or attributes.preset_modes?.length > 0)">
                 <details class="fan-advanced-controls mt-3">
-                    <summary class="text-muted small"><i class="fa fa-sliders me-1"/>進階設定</summary>
+                    <summary class="text-muted small"><i class="fa fa-sliders me-1"/>Advanced settings</summary>
                     <div class="mt-2">
                         <!-- Direction Control -->
                         <t t-if="attributes.direction !== undefined">
@@ -302,13 +302,13 @@
                                     <button type="button" class="btn"
                                         t-att-class="{'btn-info': attributes.direction === 'forward', 'btn-light': attributes.direction !== 'forward'}"
                                         t-on-click.stop="() => this.onSetDirection('forward')"
-                                        t-att-disabled="isLoading" title="正轉">
+                                        t-att-disabled="isLoading" title="Forward direction">
                                         <i class="fa fa-undo"/>
                                     </button>
                                     <button type="button" class="btn"
                                         t-att-class="{'btn-info': attributes.direction === 'reverse', 'btn-light': attributes.direction !== 'reverse'}"
                                         t-on-click.stop="() => this.onSetDirection('reverse')"
-                                        t-att-disabled="isLoading" title="反轉">
+                                        t-att-disabled="isLoading" title="Reverse direction">
                                         <i class="fa fa-repeat"/>
                                     </button>
                                 </div>
@@ -324,7 +324,7 @@
                                         t-att-disabled="isLoading"
                                         t-on-change.stop="() => this.onOscillate(!attributes.oscillating)"/>
                                     <label class="form-check-label small">
-                                        <i class="fa fa-exchange me-1"/>擺動
+                                        <i class="fa fa-exchange me-1"/>Oscillate
                                     </label>
                                 </div>
                             </div>
@@ -337,7 +337,7 @@
                                     t-att-value="attributes.preset_mode || ''"
                                     t-on-change.stop="(ev) => this.onSetPresetMode(ev.target.value)"
                                     t-att-disabled="isLoading">
-                                    <option value="" disabled="">選擇模式</option>
+                                    <option value="" disabled="">Select Mode</option>
                                     <t t-foreach="attributes.preset_modes" t-as="mode" t-key="mode">
                                         <option t-att-value="mode" t-att-selected="attributes.preset_mode === mode">
                                             <t t-esc="mode"/>
@@ -370,7 +370,7 @@
             <t t-if="attributes.temperature !== undefined">
                 <div class="temperature-control mt-3">
                     <label class="form-label d-flex justify-content-between">
-                        <span>目標溫度</span>
+                        <span>Target Temperature</span>
                         <span class="badge bg-secondary">
                             <t t-esc="attributes.temperature"/>°C
                         </span>
@@ -408,7 +408,7 @@
             <!-- HVAC Mode -->
             <t t-if="attributes.hvac_modes">
                 <div class="hvac-mode-control mt-3">
-                    <label class="form-label">模式</label>
+                    <label class="form-label">Mode</label>
                     <div class="btn-group" role="group">
                         <t t-foreach="attributes.hvac_modes" t-as="mode" t-key="mode">
                             <button
@@ -431,7 +431,7 @@
             <!-- Fan Mode -->
             <t t-if="attributes.fan_modes?.length > 0">
                 <div class="fan-mode-control mt-3">
-                    <label class="form-label">風扇模式</label>
+                    <label class="form-label">Fan Mode</label>
                     <div class="btn-group" role="group">
                         <t t-foreach="attributes.fan_modes" t-as="mode" t-key="mode">
                             <button
@@ -454,7 +454,7 @@
             <!-- Swing Mode -->
             <t t-if="attributes.swing_modes?.length > 0">
                 <div class="swing-mode-control mt-3">
-                    <label class="form-label">擺動模式</label>
+                    <label class="form-label">Swing</label>
                     <div class="btn-group" role="group">
                         <t t-foreach="attributes.swing_modes" t-as="mode" t-key="mode">
                             <button
@@ -477,7 +477,7 @@
             <!-- Preset Mode -->
             <t t-if="attributes.preset_modes?.length > 0">
                 <div class="preset-mode-control mt-3">
-                    <label class="form-label">預設模式</label>
+                    <label class="form-label">Preset</label>
                     <div class="btn-group" role="group">
                         <t t-foreach="attributes.preset_modes" t-as="mode" t-key="mode">
                             <button
@@ -503,13 +503,13 @@
     <t t-name="odoo_ha_addon.PortalEntityController.Cover">
         <div class="cover-controller portal-simple-toggle p-3 bg-light rounded">
             <div class="btn-group mb-3" role="group">
-                <button class="btn btn-outline-success" t-on-click.stop="() => this.onOpenCover()" t-att-disabled="isLoading" title="開啟">
+                <button class="btn btn-outline-success" t-on-click.stop="() => this.onOpenCover()" t-att-disabled="isLoading" title="Open">
                     <i class="fa fa-arrow-up"/>
                 </button>
-                <button class="btn btn-outline-warning" t-on-click.stop="() => this.onStopCover()" t-att-disabled="isLoading" title="停止">
+                <button class="btn btn-outline-warning" t-on-click.stop="() => this.onStopCover()" t-att-disabled="isLoading" title="Stop">
                     <i class="fa fa-stop"/>
                 </button>
-                <button class="btn btn-outline-danger" t-on-click.stop="() => this.onCloseCover()" t-att-disabled="isLoading" title="關閉">
+                <button class="btn btn-outline-danger" t-on-click.stop="() => this.onCloseCover()" t-att-disabled="isLoading" title="Close">
                     <i class="fa fa-arrow-down"/>
                 </button>
             </div>
@@ -541,16 +541,16 @@
             <t t-if="attributes.current_tilt_position !== undefined">
                 <div class="tilt-control mt-3">
                     <div class="d-flex align-items-center gap-2 mb-2">
-                        <span class="text-muted small"><i class="fa fa-sliders me-1"/>傾斜</span>
+                        <span class="text-muted small"><i class="fa fa-sliders me-1"/>Tilt</span>
                     </div>
                     <div class="btn-group mb-2" role="group">
-                        <button class="btn btn-outline-success btn-sm" t-on-click.stop="() => this.onOpenCoverTilt()" t-att-disabled="isLoading" title="開啟傾斜">
+                        <button class="btn btn-outline-success btn-sm" t-on-click.stop="() => this.onOpenCoverTilt()" t-att-disabled="isLoading" title="Open Tilt">
                             <i class="fa fa-arrow-up"/>
                         </button>
-                        <button class="btn btn-outline-warning btn-sm" t-on-click.stop="() => this.onStopCoverTilt()" t-att-disabled="isLoading" title="停止傾斜">
+                        <button class="btn btn-outline-warning btn-sm" t-on-click.stop="() => this.onStopCoverTilt()" t-att-disabled="isLoading" title="Stop Tilt">
                             <i class="fa fa-stop"/>
                         </button>
-                        <button class="btn btn-outline-danger btn-sm" t-on-click.stop="() => this.onCloseCoverTilt()" t-att-disabled="isLoading" title="關閉傾斜">
+                        <button class="btn btn-outline-danger btn-sm" t-on-click.stop="() => this.onCloseCoverTilt()" t-att-disabled="isLoading" title="Close Tilt">
                             <i class="fa fa-arrow-down"/>
                         </button>
                     </div>
@@ -610,7 +610,7 @@
                         t-on-click.stop.prevent="() => this.onToggle()"
                     />
                 </div>
-                <button class="btn btn-warning btn-sm" t-on-click.stop="() => this.onTrigger()" t-att-disabled="isLoading" title="手動觸發">
+                <button class="btn btn-warning btn-sm" t-on-click.stop="() => this.onTrigger()" t-att-disabled="isLoading" title="Trigger manually">
                     <i class="fa fa-play"/>
                 </button>
                 <i class="fa fa-magic fa-lg" t-att-class="{'text-success': isOn, 'text-muted': isOff}"/>
@@ -624,7 +624,7 @@
             <button class="btn btn-success" t-on-click.stop="() => this.onRun()" t-att-disabled="isLoading">
                 <i t-if="isLoading" class="fa fa-spinner portal-spin me-1"/>
                 <i t-else="" class="fa fa-play me-1"/>
-                執行
+                Run
             </button>
         </div>
     </t>
@@ -635,7 +635,7 @@
             <button class="btn btn-light" t-on-click.stop="() => this.onActivate()" t-att-disabled="isLoading">
                 <i t-if="isLoading" class="fa fa-spinner portal-spin me-1"/>
                 <i t-else="" class="fa fa-play-circle me-1"/>
-                啟動
+                Activate
             </button>
         </div>
     </t>
@@ -648,7 +648,7 @@
                     <t t-esc="entityState"/>
                 </span>
                 <small class="text-muted">
-                    此裝置類型 (<t t-esc="domain"/>) 暫不支援控制功能
+                    This device type (<t t-esc="domain"/>) cannot be controlled yet
                 </small>
             </div>
         </div>
@@ -690,7 +690,7 @@
             <button class="btn btn-info" t-on-click.stop="() => this.onPress()" t-att-disabled="isLoading">
                 <i t-if="isLoading" class="fa fa-spinner portal-spin me-1"/>
                 <i t-else="" class="fa fa-dot-circle-o me-1"/>
-                按下
+                Press button
             </button>
         </div>
     </t>
@@ -702,17 +702,17 @@
                 <div class="btn-group" role="group">
                     <button class="btn btn-sm"
                         t-att-class="{'btn-danger': entityState === 'locked', 'btn-outline-danger': entityState !== 'locked'}"
-                        t-on-click.stop="() => this.onLock()" t-att-disabled="isLoading" title="鎖定">
-                        <i class="fa fa-lock me-1"/>鎖定
+                        t-on-click.stop="() => this.onLock()" t-att-disabled="isLoading" title="Lock">
+                        <i class="fa fa-lock me-1"/>Lock
                     </button>
                     <button class="btn btn-sm"
                         t-att-class="{'btn-success': entityState === 'unlocked', 'btn-outline-success': entityState !== 'unlocked'}"
-                        t-on-click.stop="() => this.onUnlock()" t-att-disabled="isLoading" title="解鎖">
-                        <i class="fa fa-unlock me-1"/>解鎖
+                        t-on-click.stop="() => this.onUnlock()" t-att-disabled="isLoading" title="Unlock device">
+                        <i class="fa fa-unlock me-1"/>Unlock device
                     </button>
                     <button class="btn btn-outline-warning btn-sm"
-                        t-on-click.stop="() => this.onOpen()" t-att-disabled="isLoading" title="開啟">
-                        <i class="fa fa-unlock-alt me-1"/>開啟
+                        t-on-click.stop="() => this.onOpen()" t-att-disabled="isLoading" title="Open">
+                        <i class="fa fa-unlock-alt me-1"/>Open
                     </button>
                 </div>
                 <i class="fa fa-lg" t-att-class="{
@@ -941,7 +941,7 @@
                             t-att-value="attributes.source || ''"
                             t-on-change.stop="(ev) => this.onSelectSource(ev.target.value)"
                             t-att-disabled="isLoading">
-                            <option value="" disabled="">選擇來源</option>
+                            <option value="" disabled="">Select Source</option>
                             <t t-foreach="attributes.source_list" t-as="src" t-key="src">
                                 <option t-att-value="src" t-att-selected="attributes.source === src">
                                     <t t-esc="src"/>
@@ -959,7 +959,7 @@
                             t-att-value="attributes.sound_mode || ''"
                             t-on-change.stop="(ev) => this.onSelectSoundMode(ev.target.value)"
                             t-att-disabled="isLoading">
-                            <option value="" disabled="">選擇音效模式</option>
+                            <option value="" disabled="">Select Sound Mode</option>
                             <t t-foreach="attributes.sound_mode_list" t-as="mode" t-key="mode">
                                 <option t-att-value="mode" t-att-selected="attributes.sound_mode === mode">
                                     <t t-esc="mode"/>
@@ -978,7 +978,7 @@
                                 t-att-class="{'btn-info': attributes.shuffle, 'btn-light': !attributes.shuffle}"
                                 t-on-click.stop="() => this.onShuffleSet(!attributes.shuffle)"
                                 t-att-disabled="isLoading"
-                                title="隨機播放">
+                                title="Shuffle">
                                 <i class="fa fa-random"/>
                             </button>
                         </t>
@@ -992,7 +992,7 @@
                                 }"
                                 t-on-click.stop="() => this.onRepeatCycle()"
                                 t-att-disabled="isLoading"
-                                t-att-title="'重複: ' + (attributes.repeat || 'off')">
+                                t-att-title="repeatTitle">
                                 <i class="fa fa-repeat"/>
                                 <t t-if="attributes.repeat === 'one'">
                                     <span class="ms-1 small">1</span>
@@ -1025,19 +1025,19 @@
             <div class="btn-group" role="group">
                 <button class="btn btn-outline-success btn-sm"
                     t-on-click.stop="() => this.onStart()" t-att-disabled="isLoading">
-                    <i class="fa fa-play me-1"/>開始
+                    <i class="fa fa-play me-1"/>Start
                 </button>
                 <button class="btn btn-outline-warning btn-sm"
                     t-on-click.stop="() => this.onPause()" t-att-disabled="isLoading">
-                    <i class="fa fa-pause me-1"/>暫停
+                    <i class="fa fa-pause me-1"/>Pause
                 </button>
                 <button class="btn btn-outline-danger btn-sm"
                     t-on-click.stop="() => this.onStop()" t-att-disabled="isLoading">
-                    <i class="fa fa-stop me-1"/>停止
+                    <i class="fa fa-stop me-1"/>Stop
                 </button>
                 <button class="btn btn-outline-info btn-sm"
                     t-on-click.stop="() => this.onReturnToBase()" t-att-disabled="isLoading">
-                    <i class="fa fa-home me-1"/>返回基座
+                    <i class="fa fa-home me-1"/>Return to Base
                 </button>
             </div>
             <t t-if="attributes.fan_speed_list?.length > 0">
@@ -1062,13 +1062,13 @@
     <t t-name="odoo_ha_addon.PortalEntityController.Valve">
         <div class="valve-controller p-3 bg-light rounded">
             <div class="btn-group mb-3" role="group">
-                <button class="btn btn-outline-success" t-on-click.stop="() => this.onOpenValve()" t-att-disabled="isLoading" title="開啟">
+                <button class="btn btn-outline-success" t-on-click.stop="() => this.onOpenValve()" t-att-disabled="isLoading" title="Open">
                     <i class="fa fa-arrow-up"/>
                 </button>
-                <button class="btn btn-outline-warning" t-on-click.stop="() => this.onStopValve()" t-att-disabled="isLoading" title="停止">
+                <button class="btn btn-outline-warning" t-on-click.stop="() => this.onStopValve()" t-att-disabled="isLoading" title="Stop">
                     <i class="fa fa-stop"/>
                 </button>
-                <button class="btn btn-outline-danger" t-on-click.stop="() => this.onCloseValve()" t-att-disabled="isLoading" title="關閉">
+                <button class="btn btn-outline-danger" t-on-click.stop="() => this.onCloseValve()" t-att-disabled="isLoading" title="Close">
                     <i class="fa fa-arrow-down"/>
                 </button>
             </div>
@@ -1098,7 +1098,7 @@
             <t t-if="attributes.temperature !== undefined">
                 <div class="temperature-control mt-3">
                     <label class="form-label d-flex justify-content-between">
-                        <span>目標溫度</span>
+                        <span>Target Temperature</span>
                         <span class="badge bg-secondary"><t t-esc="attributes.temperature"/>°C</span>
                     </label>
                     <div class="d-flex align-items-center gap-2">
@@ -1118,7 +1118,7 @@
             </t>
             <t t-if="attributes.operation_list?.length > 0">
                 <div class="mode-control mt-3">
-                    <label class="form-label">運作模式</label>
+                    <label class="form-label">Operation Mode</label>
                     <div class="btn-group" role="group">
                         <t t-foreach="attributes.operation_list" t-as="mode" t-key="mode">
                             <button type="button" class="btn btn-sm"
@@ -1155,19 +1155,19 @@
             <div class="d-flex flex-wrap gap-2">
                 <button class="btn btn-outline-success btn-sm"
                     t-on-click.stop="() => this.onDisarm()" t-att-disabled="isLoading">
-                    <i class="fa fa-unlock me-1"/>解除
+                    <i class="fa fa-unlock me-1"/>Disarm
                 </button>
                 <button class="btn btn-outline-warning btn-sm"
                     t-on-click.stop="() => this.onArmHome()" t-att-disabled="isLoading">
-                    <i class="fa fa-home me-1"/>居家佈防
+                    <i class="fa fa-home me-1"/>Arm Home
                 </button>
                 <button class="btn btn-outline-danger btn-sm"
                     t-on-click.stop="() => this.onArmAway()" t-att-disabled="isLoading">
-                    <i class="fa fa-car me-1"/>外出佈防
+                    <i class="fa fa-car me-1"/>Arm Away
                 </button>
                 <button class="btn btn-outline-info btn-sm"
                     t-on-click.stop="() => this.onArmNight()" t-att-disabled="isLoading">
-                    <i class="fa fa-moon-o me-1"/>夜間佈防
+                    <i class="fa fa-moon-o me-1"/>Arm Night
                 </button>
             </div>
         </div>
@@ -1188,7 +1188,7 @@
             <t t-if="isOn">
                 <div class="d-flex align-items-center gap-2">
                     <input type="text" class="form-control form-control-sm"
-                        placeholder="指令..." t-att-disabled="isLoading"
+                        placeholder="Command..." t-att-disabled="isLoading"
                         t-on-keydown="(ev) => ev.key === 'Enter' &amp;&amp; this.onSendCommand(ev.target.value)"/>
                     <button class="btn btn-light btn-sm"
                         t-on-click.stop="(ev) => this.onSendCommand(ev.target.closest('.remote-controller').querySelector('input').value)"
@@ -1215,15 +1215,15 @@
             <div class="btn-group" role="group">
                 <button class="btn btn-outline-success btn-sm"
                     t-on-click.stop="() => this.onStartMowing()" t-att-disabled="isLoading">
-                    <i class="fa fa-play me-1"/>開始
+                    <i class="fa fa-play me-1"/>Start
                 </button>
                 <button class="btn btn-outline-warning btn-sm"
                     t-on-click.stop="() => this.onPause()" t-att-disabled="isLoading">
-                    <i class="fa fa-pause me-1"/>暫停
+                    <i class="fa fa-pause me-1"/>Pause
                 </button>
                 <button class="btn btn-outline-info btn-sm"
                     t-on-click.stop="() => this.onDock()" t-att-disabled="isLoading">
-                    <i class="fa fa-home me-1"/>返回基座
+                    <i class="fa fa-home me-1"/>Return to Base
                 </button>
             </div>
         </div>
@@ -1241,8 +1241,8 @@
                 'fa-times-circle text-muted': isOff
             }"/>
             <span class="fs-5 fw-bold" t-att-class="{'text-success': isOn, 'text-muted': isOff}">
-                <t t-if="isOn">偵測到</t>
-                <t t-else="">正常</t>
+                <t t-if="isOn">Detected</t>
+                <t t-else="">All clear</t>
             </span>
             <t t-if="attributes.device_class">
                 <span class="badge bg-light text-dark"><t t-esc="attributes.device_class"/></span>
@@ -1267,13 +1267,13 @@
             </div>
             <div class="d-flex flex-wrap gap-3 text-muted small">
                 <t t-if="attributes.humidity !== undefined">
-                    <span><i class="fa fa-tint me-1"/>濕度: <t t-esc="attributes.humidity"/>%</span>
+                    <span><i class="fa fa-tint me-1"/>Relative humidity: <t t-esc="attributes.humidity"/>%</span>
                 </t>
                 <t t-if="attributes.wind_speed !== undefined">
-                    <span><i class="fa fa-flag me-1"/>風速: <t t-esc="attributes.wind_speed"/> km/h</span>
+                    <span><i class="fa fa-flag me-1"/>Wind speed: <t t-esc="attributes.wind_speed"/> km/h</span>
                 </t>
                 <t t-if="attributes.pressure !== undefined">
-                    <span><i class="fa fa-compress me-1"/>氣壓: <t t-esc="attributes.pressure"/> hPa</span>
+                    <span><i class="fa fa-compress me-1"/>Air pressure: <t t-esc="attributes.pressure"/> hPa</span>
                 </t>
             </div>
         </div>
@@ -1288,8 +1288,8 @@
                 'text-info': entityState !== 'home' &amp;&amp; entityState !== 'not_home'
             }"/>
             <span class="fs-5 fw-bold">
-                <t t-if="entityState === 'home'">在家</t>
-                <t t-elif="entityState === 'not_home'">外出</t>
+                <t t-if="entityState === 'home'">At home</t>
+                <t t-elif="entityState === 'not_home'">Away from home</t>
                 <t t-else=""><t t-esc="entityState"/></t>
             </span>
             <t t-if="attributes.source_type">
@@ -1332,7 +1332,7 @@
             </div>
             <div class="d-flex align-items-center gap-2">
                 <input type="text" class="form-control form-control-sm"
-                    placeholder="新增項目..." t-att-disabled="isLoading"
+                    placeholder="New item..." t-att-disabled="isLoading"
                     t-on-keydown="(ev) => ev.key === 'Enter' &amp;&amp; ev.target.value &amp;&amp; (this.onAddItem(ev.target.value), ev.target.value='')"/>
                 <button class="btn btn-light btn-sm"
                     t-on-click.stop="(ev) => { const input = ev.target.closest('.todo-controller').querySelector('input'); input.value &amp;&amp; (this.onAddItem(input.value), input.value=''); }"
@@ -1349,26 +1349,26 @@
             <div class="d-flex align-items-center gap-3 mb-2">
                 <i class="fa fa-download fa-lg" t-att-class="{'text-warning': isOn, 'text-success': isOff}"/>
                 <t t-if="isOn">
-                    <span class="badge bg-warning text-dark">有可用更新</span>
+                    <span class="badge bg-warning text-dark">Update Available</span>
                 </t>
                 <t t-else="">
-                    <span class="badge bg-success">已是最新版本</span>
+                    <span class="badge bg-success">Up to Date</span>
                 </t>
             </div>
             <t t-if="attributes.installed_version">
-                <div class="text-muted small mb-1">已安裝: <t t-esc="attributes.installed_version"/></div>
+                <div class="text-muted small mb-1">Installed version: <t t-esc="attributes.installed_version"/></div>
             </t>
             <t t-if="isOn and attributes.latest_version">
-                <div class="text-muted small mb-2">可用版本: <t t-esc="attributes.latest_version"/></div>
+                <div class="text-muted small mb-2">Available version: <t t-esc="attributes.latest_version"/></div>
                 <button class="btn btn-warning btn-sm"
                     t-on-click.stop="() => this.onInstall()" t-att-disabled="isLoading">
                     <i t-if="isLoading" class="fa fa-spinner portal-spin me-1"/>
                     <i t-else="" class="fa fa-download me-1"/>
-                    安裝更新
+                    Install Update
                 </button>
                 <button class="btn btn-light btn-sm ms-2"
                     t-on-click.stop="() => this.onSkip()" t-att-disabled="isLoading">
-                    跳過
+                    Skip
                 </button>
             </t>
         </div>
@@ -1394,12 +1394,12 @@
             </div>
             <div class="d-flex align-items-center gap-2">
                 <input type="text" class="form-control form-control-sm"
-                    placeholder="輸入朗讀文字..." t-att-disabled="isLoading"
+                    placeholder="Text to speak..." t-att-disabled="isLoading"
                     t-on-keydown="(ev) => ev.key === 'Enter' &amp;&amp; ev.target.value &amp;&amp; this.onSpeak(ev.target.value)"/>
                 <button class="btn btn-light btn-sm"
                     t-on-click.stop="(ev) => this.onSpeak(ev.target.closest('.tts-controller').querySelector('input').value)"
                     t-att-disabled="isLoading">
-                    <i class="fa fa-play me-1"/>朗讀
+                    <i class="fa fa-play me-1"/>Speak
                 </button>
             </div>
         </div>

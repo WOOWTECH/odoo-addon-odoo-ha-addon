@@ -73,7 +73,7 @@ class WebSocketClient:
                 self._logger.debug("WebSocket service is not running")
                 return {
                     'success': False,
-                    'error': 'WebSocket 服務未連線，請確認服務已啟動'
+                    'error': self.env._('The WebSocket service is not connected. Please check that it is running.')
                 }
             
             self._logger.debug("WebSocket service is running, proceeding with request")
@@ -182,7 +182,7 @@ class WebSocketClient:
             if not self._is_websocket_running():
                 return {
                     'success': False,
-                    'error': 'WebSocket 服務未連線，請確認服務已啟動'
+                    'error': self.env._('The WebSocket service is not connected. Please check that it is running.')
                 }
 
             # 生成請求 ID
@@ -270,7 +270,7 @@ class WebSocketClient:
             ], limit=1)
 
             if not ws_request:
-                return {'success': False, 'error': '訂閱記錄遺失'}
+                return {'success': False, 'error': self.env._('The subscription record is missing')}
 
             current_state = ws_request.state
             event_count = ws_request.event_count
@@ -328,7 +328,7 @@ class WebSocketClient:
 
         ws_request.write({'state': 'timeout', 'error': 'Subscription timeout'})
 
-        return {'success': False, 'error': '訂閱超時'}
+        return {'success': False, 'error': self.env._('The subscription timed out')}
 
     def _unsubscribe(self, subscription_id):
         """
@@ -411,7 +411,7 @@ class WebSocketClient:
             
             if not ws_request:
                 self._logger.debug(f"Request record {request_id} not found (deleted)")
-                return {'success': False, 'error': '請求記錄遺失'}
+                return {'success': False, 'error': self.env._('The request record is missing')}
             
             self._logger.debug(f"Request {request_id} current state: {ws_request.state}")
             
@@ -456,7 +456,7 @@ class WebSocketClient:
         
         return {
             'success': False,
-            'error': '請求超時'
+            'error': self.env._('The request timed out')
         }
 
 def get_websocket_client(env, instance_id=None):

@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 00:00+0000\n"
-"PO-Revision-Date: 2026-12-27 00:00+0000\n"
+"POT-Creation-Date: 2026-12-27 07:00+0000\n"
+"PO-Revision-Date: 2026-12-27 07:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: Chinese (Traditional) <>\n"
 "Language: zh_TW\n"
@@ -63,7 +63,7 @@ msgstr "%d 個入口網站用戶"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid ") 暫不支援控制功能"
+msgid ") cannot be controlled yet"
 msgstr ") 暫不支援控制功能"
 
 #. module: odoo_ha_addon
@@ -340,6 +340,12 @@ msgid "A friendly name to identify this instance"
 msgstr "用於識別此連線的顯示名稱"
 
 #. module: odoo_ha_addon
+#: model:ir.model.fields,help:odoo_ha_addon.field_ha_instance__name
+#: model:ir.model.fields,help:odoo_ha_addon.field_res_config_settings__ha_name
+msgid "A name that is easy to recognize, for example: Home HA, Office HA"
+msgstr "易於識別的實例名稱，例如：Home HA, Office HA"
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_instance__api_url
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_res_config_settings__ha_api_url
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.odoo_ha_addon_settings_view
@@ -352,6 +358,11 @@ msgstr "API URL"
 msgid ""
 "API URL is too long (%d characters). Maximum allowed is 2048 characters."
 msgstr "API URL 太長（%d 字元）。最大允許 2048 字元。"
+
+#. module: odoo_ha_addon
+#: model:ir.model.fields,help:odoo_ha_addon.field_ha_instance__last_api_url
+msgid "API URL used last time (to detect URL changes)"
+msgstr "上次使用的 API URL（用於追蹤 URL 變更）"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_error_403
@@ -393,6 +404,7 @@ msgstr "操作視窗檢視"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/scene_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "Activate"
 msgstr "啟動"
 
@@ -453,6 +465,12 @@ msgid ""
 msgstr "實際顯示的分區：自己的分區或裝置分區（若跟隨裝置分區啟用）"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
+msgid "Add an instance"
+msgstr "新增實例"
+
+#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_group_view_form
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_view_form
 msgid "Add internal notes here..."
@@ -472,8 +490,20 @@ msgstr "此連線的附加備註或說明"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/fan_controller.xml:0
-msgid "Advanced"
+msgid "Advanced controls"
 msgstr "進階"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "Advanced settings"
+msgstr "進階設定"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "Air pressure:"
+msgstr "氣壓:"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_area__aliases
@@ -500,6 +530,13 @@ msgid "All WebSocket services restarted (%d instances)"
 msgstr "所有 WebSocket 服務已重啟（%d 個實例）"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/binary_sensor_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "All clear"
+msgstr "正常"
+
+#. module: odoo_ha_addon
 #. odoo-python
 #: code:addons/odoo_ha_addon/wizard/ha_entity_share_wizard.py:0
 msgid ""
@@ -517,6 +554,12 @@ msgstr "已共享給"
 #: code:addons/odoo_ha_addon/wizard/ha_instance_clear_wizard.py:0
 msgid "An error occurred while clearing instance data: %s"
 msgstr "清除實例資料時發生錯誤：%s"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
+msgid "An error occurred:"
+msgstr "錯誤："
 
 #. module: odoo_ha_addon
 #. odoo-python
@@ -540,8 +583,6 @@ msgid "Are you sure you want to revoke this share?"
 msgstr "確定要撤銷此分享嗎？"
 
 #. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/components/related_entity_dialog/related_entity_dialog.xml:0
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device__area_id
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__area_id
 #: model:ir.ui.menu,name:odoo_ha_addon.model_area_menu
@@ -598,6 +639,13 @@ msgid "Area labels for categorization (synced with HA)"
 msgstr "用於分類的區域標籤（與 HA 同步）"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/related_entity_dialog/related_entity_dialog.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_info.xml:0
+msgid "Area name"
+msgstr "區域"
+
+#. module: odoo_ha_addon
 #. odoo-python
 #: code:addons/odoo_ha_addon/controllers/controllers.py:0
 msgid "Area not found (ID: %s)"
@@ -606,12 +654,19 @@ msgstr "找不到區域 (ID: %s)"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/area_dashboard/area_dashboard.xml:0
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_instance_clear_wizard__area_count
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_label__area_ids
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_area_view_list
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_label_view_form
 msgid "Areas"
 msgstr "區域"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.js:0
+msgid "Areas - %s"
+msgstr "分區 - %s"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_label__area_ids
@@ -621,20 +676,30 @@ msgstr "擁有此標籤的區域"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/alarm_control_panel_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "Arm Away"
 msgstr "外出佈防"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/alarm_control_panel_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "Arm Home"
 msgstr "居家佈防"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/alarm_control_panel_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "Arm Night"
 msgstr "夜間佈防"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/tracker_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "At home"
+msgstr "在家"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device__message_attachment_count
@@ -649,6 +714,8 @@ msgid "Attribute"
 msgstr "屬性"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_info.xml:0
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__attributes
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_history__attributes
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_view_form
@@ -738,15 +805,16 @@ msgstr "可用"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/update_controller.xml:0
-msgid "Available:"
-msgstr "可用："
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "Available version:"
+msgstr "可用版本:"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/tracker_controller.xml:0
-msgid "Away"
-msgstr "離開"
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "Away from home"
+msgstr "外出"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_error_403
@@ -778,6 +846,12 @@ msgstr "二元感測器"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
+msgid "Browse areas"
+msgstr "分區"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/glances_device_dashboard/glances_device_dashboard.js:0
 msgid "CPU"
 msgstr "CPU"
@@ -787,6 +861,20 @@ msgstr "CPU"
 #: model:ir.model.fields.selection,name:odoo_ha_addon.selection__ha_entity_share_wizard__permission__control
 msgid "Can Control"
 msgstr "可控制"
+
+#. module: odoo_ha_addon
+#: model:res.groups,comment:odoo_ha_addon.group_ha_manager
+msgid ""
+"Can manage Home Assistant instances, configuration and advanced settings. "
+"Includes the HA User rights."
+msgstr "可以管理 Home Assistant 實例、配置和高級設定。自動包含 HA User 權限。"
+
+#. module: odoo_ha_addon
+#: model:res.groups,comment:odoo_ha_addon.group_ha_user
+msgid ""
+"Can see the Home Assistant entities and data they are authorized for. HA "
+"features need explicit authorization."
+msgstr "可以查看授權的 Home Assistant 實體和數據。需明確授權才能訪問 HA 功能。"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_entity_share_wizard_form
@@ -821,6 +909,12 @@ msgid ""
 msgstr "無法指定多個目標。請只選擇一個：實體、群組或裝置。"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
+msgid "Capacity:"
+msgstr "容量:"
+
+#. module: odoo_ha_addon
 #: model:ir.actions.server,name:odoo_ha_addon.cron_check_expiring_shares_ir_actions_server
 msgid "Check Expiring Entity Shares"
 msgstr "檢查即將到期的實體共享"
@@ -836,12 +930,6 @@ msgstr "選擇燈光顏色"
 #: model:ir.actions.server,name:odoo_ha_addon.cron_cleanup_expired_shares_ir_actions_server
 msgid "Cleanup Expired Entity Shares"
 msgstr "清理已過期的實體共享"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/binary_sensor_controller.xml:0
-msgid "Clear"
-msgstr "清除"
 
 #. module: odoo_ha_addon
 #: model:ir.model,name:odoo_ha_addon.model_ha_instance_clear_wizard
@@ -873,6 +961,7 @@ msgstr "空調"
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/cover_controller.xml:0
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/valve_controller.xml:0
 #: code:addons/odoo_ha_addon/static/src/components/related_entity_dialog/related_entity_dialog.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 #: code:addons/odoo_ha_addon/static/src/services/ha_data_service.js:0
 msgid "Close"
 msgstr "關閉"
@@ -880,6 +969,7 @@ msgstr "關閉"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/cover_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "Close Tilt"
 msgstr "關閉傾斜"
 
@@ -888,6 +978,17 @@ msgstr "關閉傾斜"
 #: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
 msgid "Cloud"
 msgstr "雲端"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
+msgid "Cloud URL"
+msgstr "雲端網址"
+
+#. module: odoo_ha_addon
+#: model:ir.model.fields,help:odoo_ha_addon.field_ha_ws_request_queue__events
+msgid "Collected events (JSON array)"
+msgstr "收集的事件（JSON 陣列）"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields.selection,name:odoo_ha_addon.selection__ha_ws_request_queue__state__collecting
@@ -924,6 +1025,7 @@ msgstr "HA 的顏色名稱（例如 red、blue、green）"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/remote_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "Command..."
 msgstr "指令..."
 
@@ -950,6 +1052,14 @@ msgid "Configuration URL"
 msgstr "設定網址"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
+msgid ""
+"Configuration changed; the service restarts automatically at the next cron "
+"run"
+msgstr "組態已變更，將於下次 Cron 時自動重啟"
+
+#. module: odoo_ha_addon
 #: model_terms:ir.actions.act_window,help:odoo_ha_addon.action_ha_instance
 msgid ""
 "Configure your Home Assistant instances to integrate with Odoo.<br>\n"
@@ -971,8 +1081,12 @@ msgid "Confirm Clear Instance Data"
 msgstr "確認清除實例資料"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
 #. odoo-python
 #: code:addons/odoo_ha_addon/controllers/controllers.py:0
+#: code:addons/odoo_ha_addon/models/ha_entity.py:0
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.js:0
 #: model:ir.model.fields.selection,name:odoo_ha_addon.selection__ha_instance__websocket_status__connected
 msgid "Connected"
 msgstr "已連線"
@@ -984,6 +1098,8 @@ msgid "Connected to Home Assistant %s"
 msgstr "已連線至 Home Assistant %s"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.js:0
 #: model:ir.model.fields.selection,name:odoo_ha_addon.selection__ha_instance__websocket_status__connecting
 msgid "Connecting"
 msgstr "連線中"
@@ -998,6 +1114,12 @@ msgstr "連線資訊"
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_instance_form_modal
 msgid "Connection Settings"
 msgstr "連線設定"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
+msgid "Connection URL"
+msgstr "連線網址"
 
 #. module: odoo_ha_addon
 #. odoo-python
@@ -1051,8 +1173,8 @@ msgstr "需要控制權限"
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/light_controller.xml:0
 #: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "Cool"
-msgstr "製冷"
+msgid "Cool white"
+msgstr "冷色"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_history_view_search
@@ -1246,6 +1368,12 @@ msgid "Description"
 msgstr "說明"
 
 #. module: odoo_ha_addon
+#: model:ir.model.fields,help:odoo_ha_addon.field_ha_instance__description
+#: model:ir.model.fields,help:odoo_ha_addon.field_res_config_settings__ha_description
+msgid "Description or notes about the instance"
+msgstr "實例描述或備註"
+
+#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_device_detail
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_entity_detail
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_group_detail
@@ -1255,6 +1383,7 @@ msgstr "詳情"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/binary_sensor_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "Detected"
 msgstr "偵測到"
 
@@ -1364,6 +1493,12 @@ msgid "Device labels for categorization (synced with HA)"
 msgstr "用於分類的裝置標籤（與 HA 同步）"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_info.xml:0
+msgid "Device name"
+msgstr "裝置"
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_device__name
 msgid "Device name (read-only, managed by HA integration)"
 msgstr "裝置名稱（唯讀，由 HA 整合管理）"
@@ -1399,6 +1534,12 @@ msgid "Devices with this tag"
 msgstr "擁有此標籤的裝置"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
+msgid "Devices:"
+msgstr "裝置總數:"
+
+#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_view_search
 msgid "Disabled"
 msgstr "已停用"
@@ -1411,12 +1552,17 @@ msgstr "停用者"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/alarm_control_panel_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "Disarm"
 msgstr "解除"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
 #. odoo-python
 #: code:addons/odoo_ha_addon/controllers/controllers.py:0
+#: code:addons/odoo_ha_addon/models/ha_entity.py:0
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.js:0
 #: model:ir.model.fields.selection,name:odoo_ha_addon.selection__ha_instance__websocket_status__disconnected
 msgid "Disconnected"
 msgstr "未連線"
@@ -1523,11 +1669,20 @@ msgid "Enable Record"
 msgstr "啟用紀錄"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
+msgid "Enabled"
+msgstr "啟用"
+
+#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.odoo_ha_addon_settings_view
 msgid "Enter your access token"
 msgstr "輸入您的存取令牌"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_group_info.xml:0
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_area__entity_ids
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device__entity_ids
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group__entity_ids
@@ -1548,9 +1703,21 @@ msgid "Entities"
 msgstr "實體"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_group_info.xml:0
+msgid "Entities available"
+msgstr "可用"
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_device__entity_ids
 msgid "Entities belonging to this device"
 msgstr "屬於此裝置的實體"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_group_info.xml:0
+msgid "Entities unavailable"
+msgstr "不可用"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_label__entity_ids
@@ -1657,6 +1824,8 @@ msgid "Entity History Search"
 msgstr "搜尋實體歷史"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_info.xml:0
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__entity_id
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_history__entity_id_string
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_history_view_search
@@ -1716,6 +1885,12 @@ msgid "Entity already shared with this user"
 msgstr "此實體已與此使用者共享"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_info.xml:0
+msgid "Entity domain"
+msgstr "網域"
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_res_users__ha_entity_group_ids
 msgid ""
 "Entity groups accessible by this user. Users can only view entities within "
@@ -1756,6 +1931,12 @@ msgid "Entity not found or access denied"
 msgstr "查無實體或存取被拒"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_group_info.xml:0
+msgid "Entity states update automatically every 5 seconds"
+msgstr "實體狀態每 5 秒自動更新"
+
+#. module: odoo_ha_addon
 #: model:ir.model,name:odoo_ha_addon.model_ha_entity_share
 msgid "Entity/Group Share Record"
 msgstr "實體/群組共享紀錄"
@@ -1768,6 +1949,7 @@ msgstr "項目類型"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #. odoo-python
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.js:0
 #: code:addons/odoo_ha_addon/static/src/components/ha_instance_systray/ha_instance_systray.xml:0
 #: code:addons/odoo_ha_addon/wizard/ha_instance_clear_wizard.py:0
 #: model:ir.model.fields.selection,name:odoo_ha_addon.selection__ha_instance__websocket_status__error
@@ -1783,6 +1965,11 @@ msgstr "錯誤代碼"
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_ws_request_queue__error
 msgid "Error Message"
 msgstr "錯誤訊息"
+
+#. module: odoo_ha_addon
+#: model:ir.model.fields,help:odoo_ha_addon.field_ha_ws_request_queue__error_code
+msgid "Error code returned by Home Assistant (for example unknown_command)"
+msgstr "Home Assistant 回的錯誤代碼（例如 unknown_command）"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -1839,6 +2026,12 @@ msgid "Error switching instance: "
 msgstr "切換實例時發生錯誤："
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
+msgid "Error:"
+msgstr "錯誤:"
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_ws_request_queue__event_count
 msgid "Event Count"
 msgstr "事件數量"
@@ -1891,9 +2084,21 @@ msgid "External"
 msgstr "外部"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
+msgid "External URL"
+msgstr "外部網址"
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields.selection,name:odoo_ha_addon.selection__ha_ws_request_queue__state__failed
 msgid "Failed"
 msgstr "失敗"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "Failed instances:"
+msgstr "失敗的實例："
 
 #. module: odoo_ha_addon
 #. odoo-python
@@ -1942,6 +2147,18 @@ msgstr "無法載入 HA 實例列表："
 #: code:addons/odoo_ha_addon/controllers/controllers.py:0
 msgid "Failed to load HA instances. Please try again."
 msgstr "載入 HA 實例失敗。請重試。"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/area_dashboard/area_dashboard.js:0
+msgid "Failed to load area data"
+msgstr "載入區域資料失敗"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/area_dashboard/area_dashboard.js:0
+msgid "Failed to load areas"
+msgstr "載入分區失敗"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -1999,6 +2216,12 @@ msgid "Fan"
 msgstr "風扇"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "Fan Mode"
+msgstr "風扇模式"
+
+#. module: odoo_ha_addon
 #: model:ir.actions.server,name:odoo_ha_addon.ir_cron_fetch_enable_entity_history_action_ir_actions_server
 msgid "Fetch history for enable entities"
 msgstr "取得已啟用實體的歷史"
@@ -2051,15 +2274,28 @@ msgstr "Font awesome 圖示，例如 fa-tasks"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.js:0
+msgid "Force a restart anyway? (ignores the cooldown period)"
+msgstr "是否要強制重啟？（忽略冷卻時間）"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/fan_controller.xml:0
-msgid "Forward"
-msgstr "轉寄"
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "Forward direction"
+msgstr "正轉"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/standalone_entity_card/standalone_entity_card.xml:0
-msgid "From:"
+msgid "From device:"
 msgstr "來自："
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
+msgid "Gateway:"
+msgstr "閘道:"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -2268,9 +2504,20 @@ msgid "HA Managers can always view and manage all groups"
 msgstr "HA Manager 始終可以查看和管理所有群組"
 
 #. module: odoo_ha_addon
+#: model:ir.model,name:odoo_ha_addon.model_ir_http
+msgid "HTTP Routing"
+msgstr "HTTP 路由"
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device__hw_version
 msgid "Hardware Version"
 msgstr "硬體版本"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
+msgid "Hardware devices"
+msgstr "硬體裝置"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_view_form
@@ -2317,12 +2564,6 @@ msgid "History Sync Max Workers"
 msgstr "歷史同步最大工作數"
 
 #. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/tracker_controller.xml:0
-msgid "Home"
-msgstr "主頁"
-
-#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_breadcrumbs_ha
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_my_ha
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_my_home_ha
@@ -2337,7 +2578,7 @@ msgstr "Home Assistant API URL（例如 http://homeassistant.local:8123）"
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_instance__api_url
 #: model:ir.model.fields,help:odoo_ha_addon.field_res_config_settings__ha_api_url
-msgid "Home Assistant API URL，例如：http://homeassistant.local:8123"
+msgid "Home Assistant API URL, for example: http://homeassistant.local:8123"
 msgstr "Home Assistant API URL，例如：http://homeassistant.local:8123"
 
 #. module: odoo_ha_addon
@@ -2394,6 +2635,11 @@ msgid "Home Assistant Instance"
 msgstr "Home Assistant 連線"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/area_dashboard/area_dashboard.js:0
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.js:0
+#: code:addons/odoo_ha_addon/static/src/actions/glances_device_dashboard/glances_device_dashboard.js:0
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
 #: model:ir.actions.client,name:odoo_ha_addon.ha_instance_dashboard_action
 msgid "Home Assistant Instances"
 msgstr "Home Assistant 實例"
@@ -2457,6 +2703,19 @@ msgid "Home Assistant entities in this group"
 msgstr "此群組中的 Home Assistant 實體"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
+msgid "Home Assistant hardware information"
+msgstr "Home Assistant 硬體資訊"
+
+#. module: odoo_ha_addon
+#: model:ir.model.fields,help:odoo_ha_addon.field_res_users__current_ha_instance_id
+msgid ""
+"Home Assistant instance currently selected by the user (used to filter "
+"search views)"
+msgstr "用戶當前選擇的 Home Assistant 實例（用於 Search View 過濾）"
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_label__label_id
 msgid "Home Assistant label ID (generated by HA)"
 msgstr "Home Assistant 標籤 ID（由 HA 產生）"
@@ -2464,41 +2723,14 @@ msgstr "Home Assistant 標籤 ID（由 HA 產生）"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
-msgid "Home Assistant 共享網址"
-msgstr "Home Assistant 共享網址"
-
-#. module: odoo_ha_addon
-#: model:ir.model.fields,help:odoo_ha_addon.field_ha_ws_request_queue__error_code
-msgid "Home Assistant 回的錯誤代碼（例如 unknown_command）"
-msgstr "Home Assistant 回的錯誤代碼（例如 unknown_command）"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
-msgid "Home Assistant 實例"
-msgstr "Home Assistant 實例"
-
-#. module: odoo_ha_addon
-#: model:ir.model.fields,help:odoo_ha_addon.field_ha_instance__ha_instance_uuid
-msgid "Home Assistant 實例的唯一識別碼（從 API URL 計算 SHA256 hash）"
-msgstr "Home Assistant 實例的唯一識別碼（從 API URL 計算 SHA256 hash）"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
-msgid "Home Assistant 硬體資訊"
-msgstr "Home Assistant 硬體資訊"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
-msgid "Home Assistant 網路資訊"
+msgid "Home Assistant network information"
 msgstr "Home Assistant 網路資訊"
 
 #. module: odoo_ha_addon
-#: model:ir.model.fields,help:odoo_ha_addon.field_ha_ws_request_queue__subscription_id
-msgid "Home Assistant 返回的訂閱 ID"
-msgstr "Home Assistant 返回的訂閱 ID"
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
+msgid "Home Assistant shared URLs"
+msgstr "Home Assistant 共享網址"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -2524,6 +2756,12 @@ msgstr "濕度："
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_ws_request_queue__id
 msgid "ID"
 msgstr "ID"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
+msgid "IP address:"
+msgstr "位址:"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -2603,8 +2841,15 @@ msgstr "未啟用的連線對使用者隱藏"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/update_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "Install Update"
 msgstr "安裝更新"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "Installed version:"
+msgstr "已安裝:"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -2652,6 +2897,24 @@ msgstr "連線名稱"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
+msgid "Instance active"
+msgstr "啟用中"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
+msgid "Instance description"
+msgstr "描述"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
+msgid "Instance inactive"
+msgstr "已停用"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/services/ha_data_service.js:0
 msgid "Instance invalidated: "
 msgstr "實例失效："
@@ -2673,8 +2936,20 @@ msgstr "連線"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
+msgid "Interface disabled"
+msgstr "停用"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
 msgid "Internal"
 msgstr "內部"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
+msgid "Internal URL"
+msgstr "內部網址"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity__note
@@ -2880,9 +3155,33 @@ msgstr "最後更新日期"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
+msgid "Last synced:"
+msgstr "最後同步:"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/glances_device_dashboard/glances_device_dashboard.xml:0
 msgid "Last update:"
 msgstr "最後更新："
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_info.xml:0
+msgid "Last updated"
+msgstr "上次更新"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
+msgid "Last updated:"
+msgstr "最後更新:"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/update_controller.xml:0
+msgid "Latest version:"
+msgstr "可用："
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_history_view_search
@@ -2902,9 +3201,23 @@ msgstr "載入 Glances 裝置中..."
 
 #. module: odoo_ha_addon
 #. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.js:0
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
+msgid "Loading data..."
+msgstr "載入中..."
+
+#. module: odoo_ha_addon
+#. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/glances_device_dashboard/glances_device_dashboard.xml:0
 msgid "Loading device information..."
 msgstr "載入裝置資訊中..."
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.js:0
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.js:0
+msgid "Loading failed"
+msgstr "載入失敗"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -2921,6 +3234,12 @@ msgstr "載入相關項目中..."
 
 #. module: odoo_ha_addon
 #. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
+msgid "Loading the instance list..."
+msgstr "載入實例列表中..."
+
+#. module: odoo_ha_addon
+#. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/area_dashboard/area_dashboard.xml:0
 #: code:addons/odoo_ha_addon/static/src/components/ha_instance_systray/ha_instance_systray.xml:0
 msgid "Loading..."
@@ -2929,6 +3248,7 @@ msgstr "載入中..."
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/lock_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 #: code:addons/odoo_ha_addon/static/src/services/ha_data_service.js:0
 msgid "Lock"
 msgstr "鎖定"
@@ -2951,7 +3271,7 @@ msgstr "較小的數字在連線清單中排在前面"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
-msgid "MAC 位址:"
+msgid "MAC address:"
 msgstr "MAC 位址:"
 
 #. module: odoo_ha_addon
@@ -3026,6 +3346,7 @@ msgstr "缺少必要參數（domain、service、service_data）"
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/climate_controller.xml:0
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/humidifier_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "Mode"
 msgstr "模式"
 
@@ -3108,6 +3429,12 @@ msgid "Network"
 msgstr "網路"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
+msgid "Network interfaces"
+msgstr "網路介面卡"
+
+#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_instance_form_modal
 msgid "New HA Instance"
 msgstr "新增 HA 連線"
@@ -3121,14 +3448,9 @@ msgstr "新增 Home Assistant 連線"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/todo_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "New item..."
 msgstr "新增項目..."
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/media_player_controller.xml:0
-msgid "Next"
-msgstr "下一步"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device__activity_calendar_event_id
@@ -3157,6 +3479,12 @@ msgstr "下一個活動摘要"
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group__activity_type_id
 msgid "Next Activity Type"
 msgstr "下一個活動類型"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/media_player_controller.xml:0
+msgid "Next track"
+msgstr "下一首"
 
 #. module: odoo_ha_addon
 #. odoo-python
@@ -3200,9 +3528,21 @@ msgstr "尚無 Home Assistant 裝置與您共享。"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
+msgid "No Home Assistant instance is configured yet"
+msgstr "尚未設定任何 Home Assistant 實例"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/ha_instance_systray/ha_instance_systray.xml:0
 msgid "No Instance"
 msgstr "無連線"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
+msgid "No URL information"
+msgstr "無 URL 資訊"
 
 #. module: odoo_ha_addon
 #. odoo-python
@@ -3239,6 +3579,12 @@ msgid "No entities in this device."
 msgstr "此裝置無實體。"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_group_info.xml:0
+msgid "No entities in this group"
+msgstr "此群組中沒有實體"
+
+#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_group_detail
 msgid "No entities in this group."
 msgstr "此群組無實體。"
@@ -3255,9 +3601,21 @@ msgstr "此連線無共享群組。"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
+msgid "No hardware information"
+msgstr "無硬體資訊"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/instance_selector/instance_selector.xml:0
 msgid "No instances available"
 msgstr "無可用的連線"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
+msgid "No network information"
+msgstr "無網路資訊"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -3266,9 +3624,52 @@ msgid "No related items found for this entity."
 msgstr "查無此實體的相關項目。"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
+msgid "No shared URL is configured"
+msgstr "未設定任何共享網址"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_info.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_group_info.xml:0
+msgid "None"
+msgstr "無"
+
+#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_error_404
 msgid "Not Found"
 msgstr "找不到"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_info.xml:0
+msgid "Not assigned"
+msgstr "未指派"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/area_dashboard/area_dashboard.js:0
+msgid "Not in any area"
+msgstr "未分區"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.js:0
+msgid "Not set"
+msgstr "未設定"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.js:0
+msgid "Not started"
+msgstr "未啟動"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
+msgid "Not synced yet"
+msgstr "尚未同步"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__note
@@ -3296,6 +3697,11 @@ msgid "Number of active shares for this device"
 msgstr "此設備的有效分享數量"
 
 #. module: odoo_ha_addon
+#: model:ir.model.fields,help:odoo_ha_addon.field_ha_instance__area_count
+msgid "Number of areas in this instance"
+msgstr "此實例下的區域數量"
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_label__area_count
 msgid "Number of areas with this label"
 msgstr "擁有此標籤的區域數量"
@@ -3304,6 +3710,12 @@ msgstr "擁有此標籤的區域數量"
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_label__device_count
 msgid "Number of devices with this label"
 msgstr "擁有此標籤的裝置數量"
+
+#. module: odoo_ha_addon
+#: model:ir.model.fields,help:odoo_ha_addon.field_ha_instance__entity_count
+#: model:ir.model.fields,help:odoo_ha_addon.field_res_config_settings__ha_entity_count
+msgid "Number of entities in this instance"
+msgstr "此實例下的實體數量"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_label__entity_count
@@ -3364,10 +3776,17 @@ msgid "Only Home Assistant Users can control entities."
 msgstr "只有 Home Assistant 使用者可以控制實體。"
 
 #. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "Only Home Assistant managers can create a new instance"
+msgstr "只有 Home Assistant 管理者可以建立新實例"
+
+#. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/cover_controller.xml:0
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/lock_controller.xml:0
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/valve_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 #: code:addons/odoo_ha_addon/static/src/services/ha_data_service.js:0
 msgid "Open"
 msgstr "開啟"
@@ -3375,12 +3794,14 @@ msgstr "開啟"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/cover_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "Open Tilt"
 msgstr "開啟傾斜"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/water_heater_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "Operation Mode"
 msgstr "運作模式"
 
@@ -3416,6 +3837,7 @@ msgstr "選填備註或說明..."
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/fan_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "Oscillate"
 msgstr "擺動"
 
@@ -3427,9 +3849,16 @@ msgstr "其他"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
+msgid "Partitions:"
+msgstr "分區數:"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/lawn_mower_controller.xml:0
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/media_player_controller.xml:0
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/vacuum_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "Pause"
 msgstr "暫停"
 
@@ -3483,6 +3912,12 @@ msgid "Play"
 msgstr "播放"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
+msgid "Please ask an administrator to configure a Home Assistant instance"
+msgstr "請聯繫管理員設定 Home Assistant 實例"
+
+#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.odoo_ha_addon_settings_view
 msgid ""
 "Please create/select a Home Assistant instance above to show the "
@@ -3517,26 +3952,22 @@ msgstr "入口網址"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/climate_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "Preset"
 msgstr "預設模式"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/button_controller.xml:0
-msgid "Press"
-msgstr "按"
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "Press button"
+msgstr "按下"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/weather_controller.xml:0
 msgid "Pressure:"
 msgstr "氣壓："
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/media_player_controller.xml:0
-msgid "Previous"
-msgstr "上一頁"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_instance__last_api_url
@@ -3547,6 +3978,12 @@ msgstr "先前的 API URL"
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_instance_form
 msgid "Previous URL"
 msgstr "先前的 URL"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/media_player_controller.xml:0
+msgid "Previous track"
+msgstr "上一首"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device__primary_config_entry
@@ -3577,13 +4014,6 @@ msgstr "屬性"
 #: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "RGB("
 msgstr "RGB("
-
-#. module: odoo_ha_addon
-#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device__rating_ids
-#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__rating_ids
-#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group__rating_ids
-msgid "Ratings"
-msgstr "評分"
 
 #. module: odoo_ha_addon
 #. odoo-python
@@ -3620,11 +4050,23 @@ msgid "Related: %s"
 msgstr "相關：%s"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "Relative humidity:"
+msgstr "濕度:"
+
+#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_view_form
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_group_view_form
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_view_form
 msgid "Remove this share"
 msgstr "移除此分享"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.js:0
+msgid "Repeat: %s"
+msgstr "重複: %s"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_ws_request_queue__request_id
@@ -3639,6 +4081,8 @@ msgid "Responsible User"
 msgstr "負責人"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.odoo_ha_addon_settings_view
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_instance_form
 msgid "Restart WebSocket"
@@ -3657,6 +4101,7 @@ msgstr "重啟此連線的 WebSocket 服務"
 #. module: odoo_ha_addon
 #. odoo-python
 #: code:addons/odoo_ha_addon/models/common/websocket_thread_manager.py:0
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
 msgid "Restart failed: %s"
 msgstr "重啟失敗：%s"
 
@@ -3667,12 +4112,25 @@ msgid "Restart too frequent, please wait %d seconds"
 msgstr "重啟過於頻繁，請等待 %d 秒"
 
 #. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "Restarted %(success)s of %(total)s instances"
+msgstr "成功重啟 %(success)s/%(total)s 個實例"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
+msgid "Restarting..."
+msgstr "重啟中..."
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_ws_request_queue__result
 msgid "Result"
 msgstr "結果"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
 #: code:addons/odoo_ha_addon/static/src/components/ha_instance_systray/ha_instance_systray.xml:0
 msgid "Retry"
 msgstr "重試"
@@ -3680,6 +4138,7 @@ msgstr "重試"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/vacuum_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "Return to Base"
 msgstr "返回基座"
 
@@ -3692,7 +4151,8 @@ msgstr "返回基座"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/fan_controller.xml:0
-msgid "Reverse"
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "Reverse direction"
 msgstr "反轉"
 
 #. module: odoo_ha_addon
@@ -3705,6 +4165,7 @@ msgstr "撤銷"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/script_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "Run"
 msgstr "執行"
 
@@ -3802,20 +4263,29 @@ msgstr "選擇 HA 實例"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/fan_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "Select Mode"
 msgstr "選擇模式"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/media_player_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "Select Sound Mode"
 msgstr "選擇音效模式"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/media_player_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "Select Source"
 msgstr "選擇來源"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
+msgid "Select an instance to see its details"
+msgstr "選擇一個實例查看詳細資訊"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -4033,6 +4503,18 @@ msgid "Sharing"
 msgstr "分享"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.xml:0
+msgid "Show combined"
+msgstr "合併顯示"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.xml:0
+msgid "Show separately"
+msgstr "分開顯示"
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity_share_wizard__user_types_display
 msgid "Shows how many internal and portal users are selected"
 msgstr "顯示已選擇的內部用戶和入口網站用戶數量"
@@ -4040,12 +4522,14 @@ msgstr "顯示已選擇的內部用戶和入口網站用戶數量"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/media_player_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "Shuffle"
 msgstr "隨機播放"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/update_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "Skip"
 msgstr "跳過"
 
@@ -4061,8 +4545,15 @@ msgid "Some entities moved to other areas"
 msgstr "部分實體已移至其他區域"
 
 #. module: odoo_ha_addon
+#: model:ir.model.fields,help:odoo_ha_addon.field_ha_instance__sequence
+#: model:ir.model.fields,help:odoo_ha_addon.field_res_config_settings__ha_sequence
+msgid "Sort order; lower numbers come first"
+msgstr "排序順序，數字越小越靠前"
+
+#. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/tts_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "Speak"
 msgstr "朗讀"
 
@@ -4076,6 +4567,7 @@ msgstr "獨立實體"
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/lawn_mower_controller.xml:0
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/vacuum_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "Start"
 msgstr "開始"
 
@@ -4092,6 +4584,8 @@ msgid "Start failed: %s"
 msgstr "啟動失敗：%s"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_info.xml:0
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_ws_request_queue__state
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_view_form
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_group_view_form
@@ -4112,6 +4606,14 @@ msgid "Statistics"
 msgstr "統計"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
+msgid "Statistics overview"
+msgstr "統計資訊"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_view_form
 msgid "Status"
 msgstr "狀態"
@@ -4137,6 +4639,7 @@ msgstr ""
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/media_player_controller.xml:0
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/vacuum_controller.xml:0
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/valve_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 #: code:addons/odoo_ha_addon/static/src/services/ha_data_service.js:0
 msgid "Stop"
 msgstr "停止"
@@ -4144,6 +4647,7 @@ msgstr "停止"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/cover_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "Stop Tilt"
 msgstr "停止傾斜"
 
@@ -4154,6 +4658,12 @@ msgid "Stop failed: %s"
 msgstr "停止失敗：%s"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
+msgid "Storage devices"
+msgstr "儲存裝置"
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields.selection,name:odoo_ha_addon.selection__ha_ws_request_queue__state__subscribed
 msgid "Subscribed"
 msgstr "已訂閱"
@@ -4162,6 +4672,11 @@ msgstr "已訂閱"
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_ws_request_queue__subscription_id
 msgid "Subscription ID"
 msgstr "訂閱 ID"
+
+#. module: odoo_ha_addon
+#: model:ir.model.fields,help:odoo_ha_addon.field_ha_ws_request_queue__subscription_id
+msgid "Subscription ID returned by Home Assistant"
+msgstr "Home Assistant 返回的訂閱 ID"
 
 #. module: odoo_ha_addon
 #. odoo-python
@@ -4218,6 +4733,7 @@ msgstr ""
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/climate_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "Swing"
 msgstr "擺動模式"
 
@@ -4421,6 +4937,7 @@ msgstr "目標濕度"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/water_heater_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "Target Temperature"
 msgstr "目標溫度"
 
@@ -4445,6 +4962,7 @@ msgstr "測試連線"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/tts_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "Text to speak..."
 msgstr "輸入朗讀文字..."
 
@@ -4498,6 +5016,13 @@ msgstr "此共享所屬的 Home Assistant 實例（從實體/群組衍生）。"
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity_tag__ha_instance_id
 msgid "The Home Assistant instance this tag belongs to"
 msgstr "此標籤所屬的 Home Assistant 實例"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/common/websocket_client.py:0
+msgid ""
+"The WebSocket service is not connected. Please check that it is running."
+msgstr "WebSocket 服務未連線，請確認服務已啟動"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_device__area_id
@@ -4560,6 +5085,33 @@ msgstr ""
 "                            此處的變更將影響每個連線的行為。"
 
 #. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/common/instance_helper.py:0
+msgid "The instance does not exist or is inactive"
+msgstr "實例不存在或已停用"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/area_dashboard/area_dashboard.js:0
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.js:0
+msgid ""
+"The instance you tried to open does not exist or is inactive; switched to "
+"the default instance"
+msgstr "您嘗試存取的實例不存在或已停用，已切換至預設實例"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/common/websocket_client.py:0
+msgid "The request record is missing"
+msgstr "請求記錄遺失"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/common/websocket_client.py:0
+msgid "The request timed out"
+msgstr "請求超時"
+
+#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_error_404
 msgid ""
 "The requested resource does not exist or has been removed.\n"
@@ -4567,6 +5119,18 @@ msgid ""
 msgstr ""
 "請求的資源不存在或已被移除。\n"
 "                                    請檢查連結後重試。"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/common/websocket_client.py:0
+msgid "The subscription record is missing"
+msgstr "訂閱記錄遺失"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/common/websocket_client.py:0
+msgid "The subscription timed out"
+msgstr "訂閱超時"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity_share__user_id
@@ -4601,6 +5165,12 @@ msgid "This action is only available for script entities."
 msgstr "此操作僅適用於腳本實體。"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "This device type ("
+msgstr "此裝置類型 ("
+
+#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_instance_clear_wizard_form
 msgid "This operation cannot be undone"
 msgstr "此操作無法復原"
@@ -4608,6 +5178,7 @@ msgstr "此操作無法復原"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/cover_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "Tilt"
 msgstr "傾斜"
 
@@ -4641,6 +5212,12 @@ msgstr "切換失敗"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_group_info.xml:0
+msgid "Total entities"
+msgstr "總實體數"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/automation_controller.xml:0
 msgid "Trigger"
 msgstr "觸發"
@@ -4650,6 +5227,12 @@ msgstr "觸發"
 #: code:addons/odoo_ha_addon/models/ha_entity.py:0
 msgid "Trigger Failed"
 msgstr "觸發失敗"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "Trigger manually"
+msgstr "手動觸發"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -4671,6 +5254,12 @@ msgid "Type of the exception activity on record."
 msgstr "此紀錄上異常活動的類型。"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
+msgid "Type:"
+msgstr "類型:"
+
+#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_instance_form
 msgid "URL Fingerprint"
 msgstr "URL 指紋"
@@ -4683,9 +5272,37 @@ msgstr "無法取得 Odoo 環境"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.js:0
+msgid "Unable to get URL information"
+msgstr "無法取得 URL 資訊"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.js:0
+msgid "Unable to get hardware information"
+msgstr "無法取得硬體資訊"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.js:0
+msgid "Unable to get network information"
+msgstr "無法取得網路資訊"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.js:0
+msgid "Unable to load the instance list"
+msgstr "無法載入實例列表"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.js:0
+msgid "Unable to open the new instance window: "
+msgstr "無法開啟新增實例視窗："
+
+#. module: odoo_ha_addon
 #. odoo-python
 #: code:addons/odoo_ha_addon/controllers/controllers.py:0
-#: code:addons/odoo_ha_addon/static/src/actions/area_dashboard/area_dashboard.js:0
 msgid "Unassigned"
 msgstr "未分區"
 
@@ -4693,6 +5310,13 @@ msgstr "未分區"
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_history_view_search
 msgid "Unavailable"
 msgstr "不可用"
+
+#. module: odoo_ha_addon
+#: model:ir.model.fields,help:odoo_ha_addon.field_ha_instance__ha_instance_uuid
+msgid ""
+"Unique identifier of the Home Assistant instance (SHA256 hash of the API "
+"URL)"
+msgstr "Home Assistant 實例的唯一識別碼（從 API URL 計算 SHA256 hash）"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_device__created_at
@@ -4715,8 +5339,10 @@ msgid "Unix timestamp when label was last modified in HA"
 msgstr "標籤在 HA 中最後修改的 Unix 時間戳記"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
 #. odoo-python
 #: code:addons/odoo_ha_addon/models/ha_entity_share.py:0
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.js:0
 #: code:addons/odoo_ha_addon/wizard/ha_entity_share_wizard.py:0
 msgid "Unknown"
 msgstr "未知"
@@ -4736,19 +5362,28 @@ msgstr "未知使用者"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/lock_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 #: code:addons/odoo_ha_addon/static/src/services/ha_data_service.js:0
-msgid "Unlock"
+msgid "Unlock device"
 msgstr "解鎖"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_group_info.xml:0
+msgid "Unnamed entity"
+msgstr "未命名"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/update_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "Up to Date"
 msgstr "已是最新版本"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/update_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "Update Available"
 msgstr "有可用更新"
 
@@ -4785,6 +5420,8 @@ msgid ""
 msgstr "可以存取此實體群組及其實體的使用者。留空表示公開此群組（所有可存取此實例的使用者都能存取）。"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_info.xml:0
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_entity_detail
 msgid "Value"
 msgstr "值"
@@ -4851,6 +5488,12 @@ msgid "View related items"
 msgstr "查看相關項目"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.js:0
+msgid "Visible to administrators only"
+msgstr "僅管理員可見"
+
+#. module: odoo_ha_addon
 #: model:ir.ui.menu,name:odoo_ha_addon.menu_root
 #: model:ir.module.module,shortdesc:base.module_odoo_ha_addon
 msgid "WOOW Dashboard"
@@ -4907,6 +5550,42 @@ msgid "WebSocket URL"
 msgstr "WebSocket URL"
 
 #. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "WebSocket batch restart result"
+msgstr "WebSocket 批次重啟結果"
+
+#. module: odoo_ha_addon
+#: model:ir.model.fields,help:odoo_ha_addon.field_ha_instance__ws_url
+#: model:ir.model.fields,help:odoo_ha_addon.field_res_config_settings__ha_ws_url
+msgid "WebSocket connection URL (computed from the API URL)"
+msgstr "WebSocket 連接 URL（從 API URL 自動計算）"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
+msgid "WebSocket connection status"
+msgstr "WebSocket 連線狀態"
+
+#. module: odoo_ha_addon
+#: model:ir.model.fields,help:odoo_ha_addon.field_ha_instance__websocket_status
+#: model:ir.model.fields,help:odoo_ha_addon.field_res_config_settings__ha_websocket_status
+msgid "WebSocket connection status (live heartbeat check)"
+msgstr "WebSocket 連接狀態（即時檢查心跳）"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "WebSocket restart failed"
+msgstr "WebSocket 重啟失敗"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "WebSocket restarted"
+msgstr "WebSocket 重啟成功"
+
+#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.odoo_ha_addon_settings_view
 msgid ""
 "WebSocket service heartbeat update interval. Applies to all instances. "
@@ -4928,6 +5607,12 @@ msgstr "WebSocket 服務已重啟（實例 %d）"
 
 #. module: odoo_ha_addon
 #. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "WebSocket service restarted: %s"
+msgstr "WebSocket 服務已重啟：%s"
+
+#. module: odoo_ha_addon
+#. odoo-python
 #: code:addons/odoo_ha_addon/models/ha_entity.py:0
 msgid "WebSocket service started"
 msgstr "WebSocket 服務已啟動"
@@ -4937,24 +5622,6 @@ msgstr "WebSocket 服務已啟動"
 #: code:addons/odoo_ha_addon/models/ha_entity.py:0
 msgid "WebSocket service stopped"
 msgstr "WebSocket 服務已停止"
-
-#. module: odoo_ha_addon
-#: model:ir.model.fields,help:odoo_ha_addon.field_ha_instance__ws_url
-#: model:ir.model.fields,help:odoo_ha_addon.field_res_config_settings__ha_ws_url
-msgid "WebSocket 連接 URL（從 API URL 自動計算）"
-msgstr "WebSocket 連接 URL（從 API URL 自動計算）"
-
-#. module: odoo_ha_addon
-#: model:ir.model.fields,help:odoo_ha_addon.field_ha_instance__websocket_status
-#: model:ir.model.fields,help:odoo_ha_addon.field_res_config_settings__ha_websocket_status
-msgid "WebSocket 連接狀態（即時檢查心跳）"
-msgstr "WebSocket 連接狀態（即時檢查心跳）"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
-msgid "WebSocket 連線狀態"
-msgstr "WebSocket 連線狀態"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device__website_message_ids
@@ -4971,9 +5638,21 @@ msgid "Website communication history"
 msgstr "網站通訊記錄"
 
 #. module: odoo_ha_addon
+#: model:ir.model.fields,help:odoo_ha_addon.field_ha_instance__last_sync_date
+#: model:ir.model.fields,help:odoo_ha_addon.field_res_config_settings__ha_last_sync_date
+msgid "When the entity data was last synchronized"
+msgstr "最後一次同步實體數據的時間"
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity_share__notification_sent
 msgid "Whether an expiry notification has been sent to the user."
 msgstr "是否已向使用者發送到期通知。"
+
+#. module: odoo_ha_addon
+#: model:ir.model.fields,help:odoo_ha_addon.field_ha_instance__active
+#: model:ir.model.fields,help:odoo_ha_addon.field_res_config_settings__ha_active
+msgid "Whether this instance is enabled"
+msgstr "是否啟用此實例"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_current_instance_filter_mixin__is_current_user_instance
@@ -4999,6 +5678,12 @@ msgid ""
 msgstr ""
 "停用此裝置的人員或來源（例如 \"user\"、\"integration\"）。由 Home Assistant 管理；請使用 HA "
 "介面停用／啟用裝置。"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "Wind speed:"
+msgstr "風速:"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -5088,6 +5773,12 @@ msgid "entities"
 msgstr "個實體"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_group_info.xml:0
+msgid "entities)"
+msgstr "個實體)"
+
+#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_my_ha
 msgid "entities,"
 msgstr "個實體，"
@@ -5137,6 +5828,12 @@ msgid "http://homeassistant.local:8123"
 msgstr "http://homeassistant.local:8123"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
+msgid "in total"
+msgstr "個"
+
+#. module: odoo_ha_addon
 #. odoo-python
 #: code:addons/odoo_ha_addon/controllers/controllers.py:0
 msgid "instance_id is required"
@@ -5165,6 +5862,12 @@ msgstr "service_data 必須是物件"
 #: code:addons/odoo_ha_addon/static/src/services/ha_data_service.js:0
 msgid "succeeded"
 msgstr "成功"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/portal_group_info.xml:0
+msgid "total)"
+msgstr "總計)"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_entity_share_wizard_form
@@ -5214,744 +5917,24 @@ msgid "✗ Connection Failed"
 msgstr "✗ 連線失敗"
 
 #. module: odoo_ha_addon
-#: model:ir.model.fields,help:odoo_ha_addon.field_ha_instance__last_api_url
-msgid "上次使用的 API URL（用於追蹤 URL 變更）"
-msgstr "上次使用的 API URL（用於追蹤 URL 變更）"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_info.xml:0
-msgid "上次更新"
-msgstr "上次更新"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_group_info.xml:0
-msgid "不可用"
-msgstr "不可用"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
-msgid "位址:"
-msgstr "位址:"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_group_info.xml:0
-msgid "個實體)"
-msgstr "個實體)"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "停止"
-msgstr "停止"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "停止傾斜"
-msgstr "停止傾斜"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
-msgid "停用"
-msgstr "停用"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "偵測到"
-msgstr "偵測到"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "傾斜"
-msgstr "傾斜"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
-msgid "儲存裝置"
-msgstr "儲存裝置"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
-msgid "內部網址"
-msgstr "內部網址"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
-msgid "分區"
-msgstr "分區"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
-msgid "分區數:"
-msgstr "分區數:"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_info.xml:0
-msgid "區域"
-msgstr "區域"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "反轉"
-msgstr "反轉"
-
-#. module: odoo_ha_addon
-#. odoo-python
-#: code:addons/odoo_ha_addon/models/ha_instance.py:0
-msgid "只有 Home Assistant 管理者可以建立新實例"
-msgstr "只有 Home Assistant 管理者可以建立新實例"
-
-#. module: odoo_ha_addon
-#: model:res.groups,comment:odoo_ha_addon.group_ha_user
-msgid "可以查看授權的 Home Assistant 實體和數據。需明確授權才能訪問 HA 功能。"
-msgstr "可以查看授權的 Home Assistant 實體和數據。需明確授權才能訪問 HA 功能。"
-
-#. module: odoo_ha_addon
-#: model:res.groups,comment:odoo_ha_addon.group_ha_manager
-msgid "可以管理 Home Assistant 實例、配置和高級設定。自動包含 HA User 權限。"
-msgstr "可以管理 Home Assistant 實例、配置和高級設定。自動包含 HA User 權限。"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_group_info.xml:0
-msgid "可用"
-msgstr "可用"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "可用版本:"
-msgstr "可用版本:"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "啟動"
-msgstr "啟動"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
-msgid "啟用"
-msgstr "啟用"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
-msgid "啟用中"
-msgstr "啟用中"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "在家"
-msgstr "在家"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "執行"
-msgstr "執行"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "外出"
-msgstr "外出"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "外出佈防"
-msgstr "外出佈防"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
-msgid "外部網址"
-msgstr "外部網址"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "夜間佈防"
-msgstr "夜間佈防"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "安裝更新"
-msgstr "安裝更新"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
-msgid "容量:"
-msgstr "容量:"
-
-#. module: odoo_ha_addon
-#: model:ir.model.fields,help:odoo_ha_addon.field_ha_instance__description
-#: model:ir.model.fields,help:odoo_ha_addon.field_res_config_settings__ha_description
-msgid "實例描述或備註"
-msgstr "實例描述或備註"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
-#: code:addons/odoo_ha_addon/static/src/portal/portal_group_info.xml:0
-msgid "實體"
-msgstr "實體"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_info.xml:0
-msgid "實體 ID"
-msgstr "實體 ID"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_group_info.xml:0
-msgid "實體狀態每 5 秒自動更新"
-msgstr "實體狀態每 5 秒自動更新"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
-msgid "尚未同步"
-msgstr "尚未同步"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
-msgid "尚未設定任何 Home Assistant 實例"
-msgstr "尚未設定任何 Home Assistant 實例"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "居家佈防"
-msgstr "居家佈防"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_info.xml:0
-msgid "屬性"
-msgstr "屬性"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
-msgid "已停用"
-msgstr "已停用"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "已安裝:"
-msgstr "已安裝:"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "已是最新版本"
-msgstr "已是最新版本"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
-msgid "已連線"
-msgstr "已連線"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "手動觸發"
-msgstr "手動觸發"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "指令..."
-msgstr "指令..."
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "按下"
-msgstr "按下"
-
-#. module: odoo_ha_addon
-#: model:ir.model.fields,help:odoo_ha_addon.field_ha_instance__sequence
-#: model:ir.model.fields,help:odoo_ha_addon.field_res_config_settings__ha_sequence
-msgid "排序順序，數字越小越靠前"
-msgstr "排序順序，數字越小越靠前"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
-msgid "描述"
-msgstr "描述"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "擺動"
-msgstr "擺動"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "擺動模式"
-msgstr "擺動模式"
-
-#. module: odoo_ha_addon
-#: model:ir.model.fields,help:odoo_ha_addon.field_ha_ws_request_queue__events
-msgid "收集的事件（JSON 陣列）"
-msgstr "收集的事件（JSON 陣列）"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
-msgid "新增實例"
-msgstr "新增實例"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "新增項目..."
-msgstr "新增項目..."
-
-#. module: odoo_ha_addon
-#: model:ir.model.fields,help:odoo_ha_addon.field_ha_instance__name
-#: model:ir.model.fields,help:odoo_ha_addon.field_res_config_settings__ha_name
-msgid "易於識別的實例名稱，例如：Home HA, Office HA"
-msgstr "易於識別的實例名稱，例如：Home HA, Office HA"
-
-#. module: odoo_ha_addon
-#: model:ir.model.fields,help:odoo_ha_addon.field_ha_instance__active
-#: model:ir.model.fields,help:odoo_ha_addon.field_res_config_settings__ha_active
-msgid "是否啟用此實例"
-msgstr "是否啟用此實例"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "暫停"
-msgstr "暫停"
-
-#. module: odoo_ha_addon
-#: model:ir.model.fields,help:odoo_ha_addon.field_ha_instance__last_sync_date
-#: model:ir.model.fields,help:odoo_ha_addon.field_res_config_settings__ha_last_sync_date
-msgid "最後一次同步實體數據的時間"
-msgstr "最後一次同步實體數據的時間"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
-msgid "最後同步:"
-msgstr "最後同步:"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
-msgid "最後更新:"
-msgstr "最後更新:"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "有可用更新"
-msgstr "有可用更新"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "朗讀"
-msgstr "朗讀"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_info.xml:0
-msgid "未指派"
-msgstr "未指派"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
-msgid "未設定任何共享網址"
-msgstr "未設定任何共享網址"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
-msgid "未連線"
-msgstr "未連線"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "模式"
-msgstr "模式"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "正常"
-msgstr "正常"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "正轉"
-msgstr "正轉"
-
-#. module: odoo_ha_addon
-#: model:ir.model.fields,help:odoo_ha_addon.field_ha_instance__area_count
-msgid "此實例下的區域數量"
-msgstr "此實例下的區域數量"
-
-#. module: odoo_ha_addon
-#: model:ir.model.fields,help:odoo_ha_addon.field_ha_instance__entity_count
-#: model:ir.model.fields,help:odoo_ha_addon.field_res_config_settings__ha_entity_count
-msgid "此實例下的實體數量"
-msgstr "此實例下的實體數量"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_group_info.xml:0
-msgid "此群組中沒有實體"
-msgstr "此群組中沒有實體"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "此裝置類型 ("
-msgstr "此裝置類型 ("
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "氣壓:"
-msgstr "氣壓:"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "濕度:"
-msgstr "濕度:"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
-msgid "無 URL 資訊"
-msgstr "無 URL 資訊"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.js:0
-msgid "無法開啟新增實例視窗："
-msgstr "無法開啟新增實例視窗："
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
-msgid "無硬體資訊"
-msgstr "無硬體資訊"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
-msgid "無網路資訊"
-msgstr "無網路資訊"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_info.xml:0
-msgid "狀態"
-msgstr "狀態"
-
-#. module: odoo_ha_addon
-#: model:ir.model.fields,help:odoo_ha_addon.field_res_users__current_ha_instance_id
-msgid "用戶當前選擇的 Home Assistant 實例（用於 Search View 過濾）"
-msgstr "用戶當前選擇的 Home Assistant 實例（用於 Search View 過濾）"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "目標溫度"
-msgstr "目標溫度"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
-msgid "硬體裝置"
-msgstr "硬體裝置"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
-msgid "組態已變更，將於下次 Cron 時自動重啟"
-msgstr "組態已變更，將於下次 Cron 時自動重啟"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
-msgid "統計資訊"
-msgstr "統計資訊"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_info.xml:0
-msgid "網域"
-msgstr "網域"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
-msgid "網路介面卡"
-msgstr "網路介面卡"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_group_info.xml:0
-msgid "總實體數"
-msgstr "總實體數"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_group_info.xml:0
-msgid "總計)"
-msgstr "總計)"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_info.xml:0
-msgid "裝置"
-msgstr "裝置"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
-msgid "裝置總數:"
-msgstr "裝置總數:"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "解鎖"
-msgstr "解鎖"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "解除"
-msgstr "解除"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
-msgid "請聯繫管理員設定 Home Assistant 實例"
-msgstr "請聯繫管理員設定 Home Assistant 實例"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "跳過"
-msgstr "跳過"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
-msgid "載入中..."
-msgstr "載入中..."
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
-msgid "載入實例列表中..."
-msgstr "載入實例列表中..."
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "輸入朗讀文字..."
-msgstr "輸入朗讀文字..."
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "返回基座"
-msgstr "返回基座"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
-msgid "連線網址"
-msgstr "連線網址"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "進階設定"
-msgstr "進階設定"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "運作模式"
-msgstr "運作模式"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
-msgid "選擇一個實例查看詳細資訊"
-msgstr "選擇一個實例查看詳細資訊"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "選擇來源"
-msgstr "選擇來源"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "選擇模式"
-msgstr "選擇模式"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "選擇音效模式"
-msgstr "選擇音效模式"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
-msgid "重啟 WebSocket"
-msgstr "重啟 WebSocket"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
-msgid "重啟中..."
-msgstr "重啟中..."
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
-msgid "重試"
-msgstr "重試"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
-msgid "錯誤:"
-msgstr "錯誤:"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
-msgid "錯誤："
-msgstr "錯誤："
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "鎖定"
-msgstr "鎖定"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "開啟"
-msgstr "開啟"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "開啟傾斜"
-msgstr "開啟傾斜"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "開始"
-msgstr "開始"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
-msgid "閘道:"
-msgstr "閘道:"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "關閉"
-msgstr "關閉"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "關閉傾斜"
-msgstr "關閉傾斜"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "隨機播放"
-msgstr "隨機播放"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
-msgid "雲端網址"
-msgstr "雲端網址"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "預設模式"
-msgstr "預設模式"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
-msgid "類型:"
-msgstr "類型:"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "風扇模式"
-msgstr "風扇模式"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
-msgid "風速:"
-msgstr "風速:"
-
-#. module: odoo_ha_addon
 #: model:ir.module.module,summary:base.module_odoo_ha_addon
 msgid "Dashboard with Home Assistant integration"
 msgstr "整合 Home Assistant 的儀表板"
+
+#. module: odoo_ha_addon
+#: model:ir.module.module,description:base.module_odoo_ha_addon
+msgid ""
+"Connect Odoo to one or more Home Assistant instances: see and control "
+"entities, devices and areas in real time, keep their history, and share them"
+" with portal users."
+msgstr "將 Odoo 連接到一個或多個 Home Assistant 實例：即時查看與控制實體、裝置與區域，保留歷史記錄，並分享給入口網站使用者。"
+
+#. module: odoo_ha_addon
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device__rating_ids
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__rating_ids
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group__rating_ids
+msgid "Ratings"
+msgstr "評分"
 
 #~ msgid "%d scene(s) synced successfully."
 #~ msgstr "%d 個場景同步成功。"
@@ -6123,9 +6106,6 @@ msgstr "整合 Home Assistant 的儀表板"
 
 #~ msgid "Display name of selected blueprint"
 #~ msgstr "所選藍圖的顯示名稱"
-
-#~ msgid "Enabled"
-#~ msgstr "已啟用"
 
 #~ msgid "Enter a name for the automation/script..."
 #~ msgstr "輸入自動化/腳本的名稱..."

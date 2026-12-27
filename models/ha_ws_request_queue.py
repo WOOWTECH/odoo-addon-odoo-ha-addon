@@ -28,8 +28,8 @@ class HAWebSocketRequestQueue(models.Model):
 
     # 訂閱相關欄位
     is_subscription = fields.Boolean(string='Is Subscription', default=False)
-    subscription_id = fields.Integer(string='Subscription ID', copy=False, help='Home Assistant 返回的訂閱 ID')
-    events = fields.Text(string='Events', help='收集的事件（JSON 陣列）')
+    subscription_id = fields.Integer(string='Subscription ID', copy=False, help='Subscription ID returned by Home Assistant')
+    events = fields.Text(string='Events', help='Collected events (JSON array)')
     event_count = fields.Integer(string='Event Count', default=0)
 
     state = fields.Selection([
@@ -44,7 +44,7 @@ class HAWebSocketRequestQueue(models.Model):
 
     result = fields.Text(string='Result')  # JSON string
     error = fields.Text(string='Error Message')
-    error_code = fields.Char(string='Error Code', help="Home Assistant 回的錯誤代碼（例如 unknown_command）")
+    error_code = fields.Char(string='Error Code', help="Error code returned by Home Assistant (for example unknown_command)")
 
     create_date = fields.Datetime(string='Created At', readonly=True)
     write_date = fields.Datetime(string='Updated At', readonly=True)

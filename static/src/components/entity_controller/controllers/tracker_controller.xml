@@ -9,8 +9,8 @@
                 'text-info': state.entityState !== 'home' &amp;&amp; state.entityState !== 'not_home'
             }"/>
             <span class="fs-5 fw-bold">
-                <t t-if="state.entityState === 'home'">Home</t>
-                <t t-elif="state.entityState === 'not_home'">Away</t>
+                <t t-if="state.entityState === 'home'">At home</t>
+                <t t-elif="state.entityState === 'not_home'">Away from home</t>
                 <t t-else=""><t t-esc="state.entityState"/></t>
             </span>
             <t t-if="state.attributes?.source_type">

@@ -11,8 +11,8 @@
                 </button>
                 <button class="btn btn-sm"
                     t-att-class="{'btn-success': state.entityState === 'unlocked', 'btn-outline-success': state.entityState !== 'unlocked'}"
-                    t-on-click.stop="() => this.onUnlock()" t-att-disabled="state.isLoading" title="Unlock">
-                    <i class="fa fa-unlock me-1"/>Unlock
+                    t-on-click.stop="() => this.onUnlock()" t-att-disabled="state.isLoading" title="Unlock device">
+                    <i class="fa fa-unlock me-1"/>Unlock device
                 </button>
                 <button class="btn btn-outline-warning btn-sm"
                     t-on-click.stop="() => this.onOpen()" t-att-disabled="state.isLoading" title="Open">

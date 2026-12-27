@@ -13,7 +13,7 @@
         <record id="group_ha_user" model="res.groups">
             <field name="name">Home Assistant User</field>
             <field name="category_id" ref="base.module_category_administration"/>
-            <field name="comment">可以查看授權的 Home Assistant 實體和數據。需明確授權才能訪問 HA 功能。</field>
+            <field name="comment">Can see the Home Assistant entities and data they are authorized for. HA features need explicit authorization.</field>
         </record>
 
         <!-- HA Manager 群組：完整管理權限 -->
@@ -21,7 +21,7 @@
             <field name="name">Home Assistant Manager</field>
             <field name="category_id" ref="base.module_category_administration"/>
             <field name="implied_ids" eval="[(4, ref('base.group_user')), (4, ref('group_ha_user'))]"/>
-            <field name="comment">可以管理 Home Assistant 實例、配置和高級設定。自動包含 HA User 權限。</field>
+            <field name="comment">Can manage Home Assistant instances, configuration and advanced settings. Includes the HA User rights.</field>
         </record>
 
         <!-- ========================================

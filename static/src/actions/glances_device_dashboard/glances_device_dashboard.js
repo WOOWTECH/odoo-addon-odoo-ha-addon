@@ -201,7 +201,7 @@ class GlancesDeviceDashboard extends Component {
     this.actionService.doAction({
       type: 'ir.actions.client',
       tag: 'odoo_ha_addon.ha_instance_dashboard',
-      name: 'Home Assistant 實例',
+      name: _t("Home Assistant Instances"),
     });
   }
 
