@@ -858,18 +858,22 @@ class HAInstance(models.Model):
             if result['failed']:
                 # 每個實體都只有幾筆記錄失敗時仍是部分成功
                 all_failed = result['unsaved'] >= result['entities']
+                if result['unfetched']:
+                    message = _("The history of %(failed)s of %(total)s entities from %(instance)s could not be fully synced. "
+                                "Please check that Home Assistant is running and that the API URL and the access token "
+                                "are correct.",
+                                failed=result['failed'], total=result['entities'], instance=self.name)
+                else:
+                    # 連線正常，只是有記錄無法儲存
+                    message = _("The history was received from %(instance)s, but %(failed)s of %(total)s entities have "
+                                "records that could not be saved.",
+                                failed=result['failed'], total=result['entities'], instance=self.name)
                 return {
                     'type': 'ir.actions.client',
                     'tag': 'display_notification',
                     'params': {
                         'title': _('History Sync Failed') if all_failed else _('History Partly Synced'),
-                        'message': '\n'.join([
-                            _("The history of %(failed)s of %(total)s entities from %(instance)s could not be fully synced. "
-                              "Please check that Home Assistant is running and that the API URL and the access token "
-                              "are correct.",
-                              failed=result['failed'], total=result['entities'], instance=self.name),
-                            _("The server log has the details."),
-                        ]),
+                        'message': '\n'.join([message, _("The server log has the details.")]),
                         'type': 'danger' if all_failed else 'warning',
                         'sticky': True,
                     }

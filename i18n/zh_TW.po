@@ -5603,6 +5603,14 @@ msgid ""
 msgstr "變更已儲存在 Odoo，但無法更新 Home Assistant：%s。下次同步時可能會被還原。詳細原因請見伺服器日誌。"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_controller.js:0
+msgid ""
+"The charts still show the previous result. Press Enter in the search box to "
+"try again."
+msgstr "圖表仍顯示先前的結果。請在搜尋框按 Enter 重試。"
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity_share__device_id
 msgid ""
 "The device being shared. Only one of entity_id, group_id, or device_id must "
@@ -5644,6 +5652,12 @@ msgid "The entity to share (set automatically from context)"
 msgstr "要共享的實體（從上下文自動設定）"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_controller.js:0
+msgid "The filter could not be loaded"
+msgstr "無法載入篩選結果"
+
+#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_instance_clear_wizard_form
 msgid "The following data will be cleared:"
 msgstr "將清除以下資料："
@@ -5667,6 +5681,14 @@ msgid ""
 msgstr ""
 "%(instance)s 的 %(total)s 個實體中，有 %(failed)s 個的歷史記錄沒有完整同步。請確認 Home Assistant "
 "正在執行，且 API URL 與存取令牌正確。"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid ""
+"The history was received from %(instance)s, but %(failed)s of %(total)s "
+"entities have records that could not be saved."
+msgstr "已從 %(instance)s 取得歷史記錄，但 %(total)s 個實體中，有 %(failed)s 個的記錄無法全部儲存。"
 
 #. module: odoo_ha_addon
 #. odoo-python

@@ -22,11 +22,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Areas that a synchronization creates in Odoo while it processes devices or entities are no longer created a second time in Home Assistant
 - The titles of the combined history charts and the names of the states (on, off, unavailable, unknown, heat and so on) on the charts, the controllers and the portal pages are translated. The stored values are unchanged; the fields in the backend lists and forms still show the value from Home Assistant
 - The title of the list of the entity history is "History" instead of "Hisotry"
-- Entity history charts: switching between combined and separate charts, or changing a filter, while the chart libraries load for the first time no longer raises "Canvas is already in use". An outdated drawing or an outdated answer from the server is dropped, a filter whose request failed is loaded when it is applied again, and leaving the view while the libraries load leaves no chart behind
+- Entity history charts: switching between combined and separate charts, or changing a filter, while the chart libraries load for the first time no longer raises "Canvas is already in use". An outdated drawing or an outdated answer from the server is dropped, and leaving the view while the libraries load leaves no chart behind
+- Entity history charts: when a filter cannot be loaded, the charts stay and a notification says so; Enter in the search box tries again, and so does the next update of the data. Until the next successful change of a filter, the combined/separate button and the automatic redraws did not work
+- The charts of other Odoo modules no longer show number labels after the entity history charts were open, and the timelines keep the names of the states after another chart was open
 - The timelines show the name of the state inside a bar when the bar is wide enough, in the user's language; they never did. A name that does not fit is shortened, and the tooltip still shows it completely
 - Combined history charts: types of entities without a chart of their own (for example scenes) showed an empty line chart. In both modes, numeric states now draw a line and text states a timeline; entities without any such state show "No chartable data". The same goes for sensors with text states, which had an empty line chart in both modes
 - The durations in the tooltips of the timelines are translated
-- "Sync History" shows a warning instead of "History Sync Failed" when every entity had a bad record but the other records were saved
+- "Sync History" shows a warning instead of "History Sync Failed" when every entity had a bad record but the other records were saved. When records could not be saved, but the history was received, it no longer advises to check the connection to Home Assistant
 - The warning "Home Assistant Not Updated" is in the user's language also when the change comes from code or an API call without a language
 
 ## [18.0.7.7] - 2026-12-27

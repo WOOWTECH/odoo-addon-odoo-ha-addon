@@ -37,6 +37,13 @@ def _create_history(env, instance, entity_id, state, moment):
 
 class HistoryBrowserCase(HttpCase):
 
+    def _create_only_instance(self):
+        """The history view shows only this instance, also when the database already has history"""
+        self.env['ha.instance'].search([]).active = False
+        instance = _create_instance(self.env)
+        self.env.ref('odoo_ha_addon.entity_history_action').domain = str([('ha_instance_id', '=', instance.id)])
+        return instance
+
     def _browser_js(self, tz, code):
         navigate_to = ChromeBrowser.navigate_to
 
@@ -58,8 +65,7 @@ class TestHistoryInBrowser(HistoryBrowserCase):
             'name': LOGIN, 'login': LOGIN, 'password': LOGIN, 'tz': tz,
             'groups_id': [(6, 0, [self.env.ref('odoo_ha_addon.group_ha_manager').id])],
         })
-        self.env['ha.instance'].search([]).active = False
-        instance = _create_instance(self.env)
+        instance = self._create_only_instance()
         zone = pytz.timezone(tz)
         today = datetime.now(zone).date()
 
@@ -143,8 +149,7 @@ class TestHistoryInBrowser(HistoryBrowserCase):
             'name': LOGIN, 'login': LOGIN, 'password': LOGIN,
             'groups_id': [(6, 0, [self.env.ref('odoo_ha_addon.group_ha_manager').id])],
         })
-        self.env['ha.instance'].search([]).active = False
-        instance = _create_instance(self.env)
+        instance = self._create_only_instance()
         now = fields.Datetime.now()
         for entity_id, state in (
             ('switch.on', 'on'), ('light.off', 'off'), ('light.gone', 'unavailable'), ('light.odd', 'unknown'),

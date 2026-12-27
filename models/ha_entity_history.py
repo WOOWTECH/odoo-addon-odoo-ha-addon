@@ -271,7 +271,8 @@ class HAEntityHistory(models.Model):
 
         Returns:
             dict: {'entities': 啟用歷史記錄的實體數, 'failed': 其中沒有完整同步的實體數,
-                   'unsaved': failed 之中連一筆記錄都沒有的實體數}
+                   'unsaved': failed 之中連一筆記錄都沒有的實體數,
+                   'unfetched': failed 之中沒有從 HA 取得歷史記錄的實體數}
                 失敗只寫日誌、不拋出例外，排程才不會因為連不上 HA 而被 Odoo 停用
         """
         ensure_ha_manager(self.env)
@@ -283,7 +284,7 @@ class HAEntityHistory(models.Model):
 
         if not instance_id:
             _logger.error("No HA instance available")
-            return {'entities': 0, 'failed': 0, 'unsaved': 0}
+            return {'entities': 0, 'failed': 0, 'unsaved': 0, 'unfetched': 0}
 
         instance = self.env['ha.instance'].browse(instance_id)
         _logger.info(f"Syncing history for instance: {instance.name} (ID: {instance_id})")
@@ -296,7 +297,7 @@ class HAEntityHistory(models.Model):
 
         if not entities:
             _logger.info(f"No entities with history recording enabled for instance {instance.name}")
-            return {'entities': 0, 'failed': 0, 'unsaved': 0}
+            return {'entities': 0, 'failed': 0, 'unsaved': 0, 'unfetched': 0}
 
         _logger.info(f"Found {len(entities)} entities with history recording enabled for instance {instance.name}")
 
@@ -308,6 +309,7 @@ class HAEntityHistory(models.Model):
         total_skipped = 0
         total_errors = 0
         total_unsaved = 0
+        total_unfetched = 0
 
         # 使用 ThreadPoolExecutor 並行處理（從系統參數讀取 workers 數量，預設 5）
         config_max_workers = int(
@@ -342,15 +344,18 @@ class HAEntityHistory(models.Model):
             try:
                 # 等待結果，整體 timeout 90 秒（在 WorkerCron 120 秒限制內）
                 for future in as_completed(futures, timeout=90):
-                    entity_id_str, created, skipped, error = future.result()
+                    entity_id_str, created, skipped, failed, error = future.result()
                     total_created += created
                     total_skipped += skipped
-                    if error:
+                    if error or failed:
                         total_errors += 1
+                        if error:
+                            total_unfetched += 1
                         # skipped 是先前已儲存的記錄，也算有資料
                         if not created and not skipped:
                             total_unsaved += 1
-                        _logger.error(f"Failed to fetch history for {entity_id_str}: {error}")
+                        reason = error or f"{failed} records could not be saved ({created} created)"
+                        _logger.error(f"Failed to sync history for {entity_id_str}: {reason}")
                     else:
                         _logger.info(f"Completed {entity_id_str}: {created} created, {skipped} skipped")
 
@@ -366,6 +371,7 @@ class HAEntityHistory(models.Model):
                         was_cancelled = future.cancel()
                         total_errors += 1
                         total_unsaved += 1
+                        total_unfetched += 1
                         if was_cancelled:
                             cancelled_count += 1
                             _logger.warning(f"Cancelled pending task for {entity_id_str}")
@@ -382,7 +388,7 @@ class HAEntityHistory(models.Model):
         _logger.info(f"=== sync_entity_history_from_ha completed ===")
         _logger.info(f"Summary: {total_created} created, {total_skipped} skipped, {total_errors} errors")
         _logger.info(f"Instance: {instance.name} (ID: {instance_id})")
-        return {'entities': len(entities), 'failed': total_errors, 'unsaved': total_unsaved}
+        return {'entities': len(entities), 'failed': total_errors, 'unsaved': total_unsaved, 'unfetched': total_unfetched}
 
     def fetch_and_store_history(self, instance_id=None):
         """
@@ -444,7 +450,8 @@ class HAEntityHistory(models.Model):
             context: 環境 context
 
         Returns:
-            tuple: (entity_id_str, created_count, skipped_count, error_message)
+            tuple: (entity_id_str, created_count, skipped_count, failed_count, error_message)
+                failed_count 是無法儲存的記錄數；error_message 只在沒有取得歷史記錄時才有
         """
         try:
             # Odoo 18: Use Registry directly (odoo.registry() is deprecated)
@@ -456,11 +463,10 @@ class HAEntityHistory(models.Model):
 
                 created, skipped, failed = history_model._fetch_entity_history(entity, entity_map, instance_id)
                 new_cr.commit()
-                error = f"{failed} records could not be saved ({created} created)" if failed else None
-                return (entity_id_str, created, skipped, error)
+                return (entity_id_str, created, skipped, failed, None)
         except Exception as e:
             _logger.error(f"Thread error for {entity_id_str}: {e}", exc_info=True)
-            return (entity_id_str, 0, 0, str(e))
+            return (entity_id_str, 0, 0, 0, str(e))
 
     def _fetch_history_via_websocket(self, entity_id, instance_id):
         """

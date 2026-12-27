@@ -2,7 +2,7 @@
 
 import { loadJS } from "@web/core/assets";
 import { registry } from "@web/core/registry";
-import { debug, debugWarn } from "../util/debug";
+import { debugWarn } from "../util/debug";
 
 // Chart.js 會在 loadJS 後成為全域變數
 
@@ -32,13 +32,8 @@ export class ChartService {
       // 載入 luxon adapter（支援 Time Scale，必須在 Chart.js 之後載入）
       await loadJS("/web/static/lib/chartjs-adapter-luxon/chartjs-adapter-luxon.js");
       // 載入 datalabels plugin（支援在圖表上顯示文字標籤）
+      // 不可用 Chart.register() 全域註冊，否則其他模組的圖表也會出現標籤；由 createChart() 個別套用
       await loadJS("/odoo_ha_addon/static/lib/chartjs-plugin-datalabels/chartjs-plugin-datalabels.min.js");
-
-      // 註冊 datalabels plugin（Chart.js 3.x+ 需要明確註冊）
-      if (window.Chart && window.ChartDataLabels) {
-        window.Chart.register(window.ChartDataLabels);
-        debug("ChartDataLabels plugin registered");
-      }
     } catch (error) {
       // 失敗後下次再試
       this.chartJSLoading = null;
@@ -81,6 +76,11 @@ export class ChartService {
     // 確保 Chart.js 在全域可用
     if (typeof window.Chart === 'undefined') {
       throw new Error('Chart.js is not loaded or available globally');
+    }
+
+    // 只有設定了 datalabels 選項的圖表才套用這個 plugin
+    if (chartConfig.options?.plugins?.datalabels) {
+      chartConfig = { ...chartConfig, plugins: [...(chartConfig.plugins || []), window.ChartDataLabels] };
     }
 
     const chart = new window.Chart(canvasEl, chartConfig);

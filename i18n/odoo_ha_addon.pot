@@ -5503,6 +5503,14 @@ msgid ""
 msgstr ""
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_controller.js:0
+msgid ""
+"The charts still show the previous result. Press Enter in the search box to "
+"try again."
+msgstr ""
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity_share__device_id
 msgid ""
 "The device being shared. Only one of entity_id, group_id, or device_id must "
@@ -5544,6 +5552,12 @@ msgid "The entity to share (set automatically from context)"
 msgstr ""
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_controller.js:0
+msgid "The filter could not be loaded"
+msgstr ""
+
+#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_instance_clear_wizard_form
 msgid "The following data will be cleared:"
 msgstr ""
@@ -5562,6 +5576,14 @@ msgid ""
 "The history of %(failed)s of %(total)s entities from %(instance)s could not "
 "be fully synced. Please check that Home Assistant is running and that the "
 "API URL and the access token are correct."
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid ""
+"The history was received from %(instance)s, but %(failed)s of %(total)s "
+"entities have records that could not be saved."
 msgstr ""
 
 #. module: odoo_ha_addon

@@ -143,10 +143,11 @@ class TestRegistrySyncResult(OperationResultCase):
 @tagged('post_install', '-at_install', 'ha_sync_result')
 class TestHistorySyncResult(OperationResultCase):
 
-    def _sync(self, failing, lang='en_US', saved=(0, 0)):
+    def _sync(self, failing, lang='en_US', saved=(0, 0), bad_records=0):
         """
-        Three entities are recorded; the history of ``failing`` of them has an
-        error, after ``saved`` records of each were created / already there
+        Three entities are recorded. The history of ``failing`` of them could not
+        be fetched or, with ``bad_records``, was fetched but that many records
+        could not be saved; ``saved`` records were created / already there
         """
         Entity = self.env['ha.entity']
         Entity.search([('ha_instance_id', '=', self.instance.id)]).unlink()
@@ -158,7 +159,9 @@ class TestHistorySyncResult(OperationResultCase):
 
         def fetch(_records, entity_id, *_args):
             # The real method opens its own cursor in a thread
-            return (entity_id, *saved, SECRET) if entity_id in broken else (entity_id, 1, 0, None)
+            if entity_id not in broken:
+                return (entity_id, 1, 0, 0, None)
+            return (entity_id, *saved, bad_records, None if bad_records else SECRET)
 
         with patch.object(type(self.env['ha.entity.history']), '_fetch_entity_history_threaded', fetch):
             return self.instance.with_context(lang=lang).action_sync_history()['params']
@@ -174,18 +177,25 @@ class TestHistorySyncResult(OperationResultCase):
                 params = self._sync(failing, lang)
                 self.assertEqual((params['type'], params['title'], params['sticky']), (msg_type, title, True))
                 self.assertIn(text, params['message'])
+                self.assertIn('Home Assistant', params['message'])
                 self.assertNotIn('secret', params['message'])
 
     def test_one_bad_record_in_every_entity_is_a_partial_success(self):
         for lang, title, text in (
-            ('en_US', 'History Partly Synced', 'The history of 3 of 3 entities from Result'),
-            ('zh_TW', '歷史記錄僅部分同步', 'Result 的 3 個實體中'),
+            ('en_US', 'History Partly Synced', 'from Result, but 3 of 3 entities have records that could not be saved.'),
+            ('zh_TW', '歷史記錄僅部分同步', '已從 Result 取得歷史記錄，但 3 個實體中，有 3 個的記錄無法全部儲存。'),
         ):
             for saved in ((9, 0), (0, 9)):
                 with self.subTest(lang=lang, saved=saved), self.assertLogs(MODELS, 'ERROR'):
-                    params = self._sync(3, lang, saved)
+                    params = self._sync(3, lang, saved, bad_records=1)
                     self.assertEqual((params['type'], params['title'], params['sticky']), ('warning', title, True))
                     self.assertIn(text, params['message'])
+                    # The connection works, so there is no advice about it
+                    self.assertNotIn('Home Assistant', params['message'])
+        with self.assertLogs(MODELS, 'ERROR'):
+            params = self._sync(3, bad_records=2)
+        self.assertEqual((params['type'], params['title']), ('danger', 'History Sync Failed'))
+        self.assertNotIn('Home Assistant', params['message'])
 
     def test_a_record_that_cannot_be_saved_counts_as_failed(self):
         entity = self.env['ha.entity'].create({

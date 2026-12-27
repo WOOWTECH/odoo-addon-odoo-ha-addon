@@ -12,7 +12,7 @@ from datetime import timedelta
 from odoo import fields
 from odoo.tests import tagged
 
-from .test_history_time_zone import LOGIN, HistoryBrowserCase, _create_instance
+from .test_history_time_zone import LOGIN, HistoryBrowserCase
 
 HELPERS = """
     const wait = (ms = 100) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -47,8 +47,7 @@ class TestHistoryCharts(HistoryBrowserCase):
             'name': LOGIN, 'login': LOGIN, 'password': LOGIN, 'lang': 'en_US',
             'groups_id': [(6, 0, [self.env.ref('odoo_ha_addon.group_ha_manager').id])],
         })
-        self.env['ha.instance'].search([]).active = False
-        self.instance = _create_instance(self.env)
+        self.instance = self._create_only_instance()
         # "Today" would hide the records before midnight, "Available" the unavailable ones
         self.env.ref('odoo_ha_addon.entity_history_action').context = {}
 
@@ -172,80 +171,156 @@ class TestHistoryCharts(HistoryBrowserCase):
         """)
 
     def test_a_failed_filter_can_be_applied_again(self):
-        """After a failure the model is back at the filter of the records it shows"""
+        """After a failure the old records stay, and the filter is still the one to load"""
         self._check_model("""
                 const first = model.loadHistory(["first"]);
                 calls[0].resolve(["first"]);
                 await first;
 
+                const needsLoad = () => [["first"], ["second"]].map((domain) => model.needsLoad(domain));
+                check("needed after the first filter", needsLoad(), [false, true]);
+
                 const broken = failed(model.loadHistory(["second"]));
+                check("needed while it loads", needsLoad(), [true, false]);
                 calls[1].reject(new Error("no network"));
                 check("failed", await broken, true);
-                check("filter after the failure", [model.searchDomain, model.records], [["first"], ["first"]]);
+                check("records after the failure", model.records, ["first"]);
+                check("needed after the failure", needsLoad(), [true, true]);
 
-                // The data changed: reload the filter that is shown
+                // The data changed: that reload also loads the filter that is selected
                 const reload = model.loadHistory();
-                check("reloaded filter", calls[2].domain, ["first"]);
-                calls[2].resolve(["first again"]);
+                check("reloaded filter", calls[2].domain, ["second"]);
+                calls[2].resolve(["second"]);
                 await reload;
-                check("reloaded records", model.records, ["first again"]);
+                check("reloaded records", model.records, ["second"]);
+                check("needed after the reload", needsLoad(), [true, false]);
 
                 // The data changes while a filter loads: a failure of that reload does not lose the filter
-                const second = model.loadHistory(["second"]);
+                const third = model.loadHistory(["third"]);
                 const late = failed(model.loadHistory());
-                calls[3].resolve(["second"]);
-                await second;
+                calls[3].resolve(["third"]);
+                await third;
                 await flush();
-                check("reload after the filter", calls[4].domain, ["second"]);
+                check("reload after the filter", calls[4].domain, ["third"]);
                 calls[4].reject(new Error("no network"));
                 check("late failed", await late, true);
-                check("filter after the reload", [model.searchDomain, model.records], [["second"], ["second"]]);
+                check("after the late failure", [model.needsLoad(["third"]), model.records], [false, ["third"]]);
         """)
 
-    def test_the_view_reloads_a_failed_filter(self):
-        """The same with the search bar: remove a filter while the network is down, then remove it again"""
+    def test_the_view_survives_a_failed_filter(self):
+        """
+        Remove a filter while the network is down: the charts stay and still
+        react, and the filter is loaded with Enter or when the data changes
+        """
         self._create_states({'switch.today': [('on', 0)], 'switch.old': [('on', 3 * 24 * 60)]})
         self.env.ref('odoo_ha_addon.entity_history_action').context = {
             'search_default_available': 1, 'search_default_filter_today': 1,
         }
-        self._browser_js('UTC', """
-            (async () => {
-                %s
-                const titles = () => cards().map((card) => card.querySelector("h5").textContent.split("(")[0]).sort().join();
-                const facets = () => [...document.querySelectorAll(".o_searchview_facet")];
-                const removeToday = () => facets().find((facet) => facet.textContent.includes("Today"))
-                    .querySelector(".o_facet_remove").click();
-                await waitFor("today", () => titles() === "switch.today" && allDrawn());
+        enter = """
+            document.querySelector(".o_searchview_input").dispatchEvent(
+                new KeyboardEvent("keydown", { key: "Enter", bubbles: true }))"""
+        data_changed = 'odoo.__WOWL_DEBUG__.root.env.services.ha_data.triggerGlobalCallbacks("history_update", {})'
+        for lang, today, title, retry in (
+            ('en_US', 'Today', 'The filter could not be loaded', enter),
+            ('zh_TW', '今天', '無法載入篩選結果', data_changed),
+        ):
+            self.user.lang = lang
+            with self.subTest(lang=lang):
+                self._browser_js('UTC', """
+                    (async () => {
+                        %s
+                        const titles = () => cards().map((card) => card.querySelector("h5").textContent.split("(")[0]).sort().join();
+                        const facets = () => [...document.querySelectorAll(".o_searchview_facet")];
+                        const errors = () => [...document.querySelectorAll(".o_notification")]
+                            .filter((element) => element.textContent.includes(%s)).length;
+                        const enter = () => { %s };
+                        const retry = () => { %s };
+                        await waitFor("today", () => titles() === "switch.today" && allDrawn());
 
-                // The web client logs the lost connection; every other error fails the test
-                const { send } = XMLHttpRequest.prototype;
-                const { error } = console;
-                console.error = (...args) => String(args).includes("ConnectionLostError") || error(...args);
-                let aborted = 0;
-                XMLHttpRequest.prototype.send = function (body) {
-                    if (String(body).includes("get_downsampled_history")) {
-                        aborted++;
-                        return setTimeout(() => this.dispatchEvent(new Event("error")));
-                    }
-                    return send.apply(this, arguments);
-                };
-                removeToday();
-                await waitFor("lost request", () => aborted);
-                await wait(300);
-                XMLHttpRequest.prototype.send = send;
-                console.error = error;
-                if (aborted !== 1 || titles() !== "switch.today" || facets().length !== 2) {
-                    throw new Error(`After the failure: ${aborted} / ${titles()} / ${facets().length} filters`);
-                }
+                        // The view logs the lost connection; every other error fails the test
+                        const { send } = XMLHttpRequest.prototype;
+                        const { error } = console;
+                        console.error = (...args) => String(args[0]).startsWith("HaHistory:") || error(...args);
+                        let aborted = 0;
+                        XMLHttpRequest.prototype.send = function (body) {
+                            if (String(body).includes("get_downsampled_history")) {
+                                aborted++;
+                                return setTimeout(() => this.dispatchEvent(new Event("error")));
+                            }
+                            return send.apply(this, arguments);
+                        };
+                        facets().find((facet) => facet.textContent.includes(%s)).querySelector(".o_facet_remove").click();
+                        await waitFor("notification", errors);
+                        await waitFor("filter in the search bar", () => facets().length === 1);
+                        if (titles() !== "switch.today" || !allDrawn()) {
+                            throw new Error(`After the failure: ${titles()}`);
+                        }
+                        const [card] = cards();
+                        toggle();
+                        await waitFor("combined", () => !document.contains(card) && titles() !== "switch.today" && allDrawn());
+                        toggle();
+                        await waitFor("separate", () => titles() === "switch.today" && allDrawn());
 
-                removeToday();
-                await waitFor("all days", () => titles() === "switch.old,switch.today" && allDrawn());
-                if (facets().length !== 1) {
-                    throw new Error(`${facets().length} filters`);
-                }
-                console.log("test successful");
-            })();
-        """ % HELPERS)
+                        // Still no network: tried again, one notification
+                        enter();
+                        await waitFor("second attempt", () => aborted === 2);
+                        await wait(300);
+                        if (errors() !== 1) {
+                            throw new Error(`${errors()} notifications`);
+                        }
+
+                        XMLHttpRequest.prototype.send = send;
+                        console.error = error;
+                        retry();
+                        await waitFor("all days", () => titles() === "switch.old,switch.today" && allDrawn());
+                        await waitFor("no notification", () => !errors());
+                        console.log("test successful");
+                    })();
+                """ % (HELPERS, json.dumps(title), enter, retry, json.dumps(today)))
+
+    def test_only_the_history_has_labels(self):
+        """
+        The plugin that writes the states into the bars does not reach the
+        graph views, and the history keeps it after a graph view was open
+        """
+        self._create_states({'switch.pump': [('on', 60), ('off', 30)]})
+        graph = self.env['ir.actions.act_window'].create({
+            'name': 'Graph', 'res_model': 'ha.entity', 'view_mode': 'graph',
+            'domain': [('ha_instance_id', '=', self.instance.id)],
+        })
+        # Whether the plugin leaked depended on which view had loaded Chart.js first
+        for first in (graph, self.env.ref('odoo_ha_addon.entity_history_action')):
+            with self.subTest(first=first.name):
+                self.browser_js(f'/odoo/action-{first.id}', """
+                    (async () => {
+                        %s
+                        const { action } = odoo.__WOWL_DEBUG__.root.env.services;
+                        const graph = () => {
+                            const canvas = document.querySelector(".o_graph_renderer canvas");
+                            return canvas && window.Chart?.getChart(canvas);
+                        };
+                        const checkGraph = async () => {
+                            const chart = await waitFor("graph", graph);
+                            if (chart.$datalabels) {
+                                throw new Error("The graph view has labels");
+                            }
+                        };
+                        const checkHistory = async () => {
+                            await waitFor("history", allDrawn);
+                            if (!chartOf(cards()[0]).$datalabels?._labels.some((label) => label.visible())) {
+                                throw new Error("The history has no labels");
+                            }
+                        };
+                        await waitFor("first view", () => graph() || allDrawn());
+                        for (let i = 0; i < 2; i++) {
+                            await action.doAction(%d, { clearBreadcrumbs: true });
+                            await checkGraph();
+                            await action.doAction("odoo_ha_addon.entity_history_action", { clearBreadcrumbs: true });
+                            await checkHistory();
+                        }
+                        console.log("test successful");
+                    })();
+                """ % (HELPERS, graph.id), login=LOGIN, ready="odoo.isReady === true")
 
     def test_charts_follow_the_states(self):
         """The type of chart, the names in the bars, the durations and the message without data"""
