@@ -14,7 +14,20 @@ and entity groups via the /my account page:
 
 from datetime import timedelta
 from odoo.tests import HttpCase, tagged
-from odoo import fields
+from odoo import Command, fields
+
+
+def _allow_english_portal(env):
+    """Let users whose language is en_US read the portal pages in English.
+
+    With ``website`` installed the page language is one of the website's
+    languages, not any active language: a website set up in another language
+    only would render the page in that language.
+    """
+    env['res.lang']._activate_lang('en_US')
+    if 'website' in env:
+        env['website'].search([]).write(
+            {'language_ids': [Command.link(env.ref('base.lang_en').id)]})
 
 
 @tagged('post_install', '-at_install')
@@ -47,7 +60,7 @@ class TestPortalMyHaRoutes(HttpCase):
         })
 
         # The texts asserted below are translated: read the pages in English
-        cls.env['res.lang']._activate_lang('en_US')
+        _allow_english_portal(cls.env)
         # Create another portal user with no shares
         cls.portal_user_no_shares = cls.env['res.users'].create({
             'name': 'Portal No Shares User',
@@ -363,7 +376,7 @@ class TestPortalMyHaExpiredShares(HttpCase):
         })
 
         # The texts asserted below are translated: read the pages in English
-        cls.env['res.lang']._activate_lang('en_US')
+        _allow_english_portal(cls.env)
         cls.portal_user = cls.env['res.users'].create({
             'name': 'Expired Share Test User',
             'login': 'expired_share_user',
