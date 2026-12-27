@@ -1,15 +1,43 @@
 # -*- coding: utf-8 -*-
 # Part of odoo_ha_addon. See LICENSE file for full copyright and licensing details.
 """Bilingual texts: English source, Traditional Chinese in i18n/zh_TW.po."""
+import asyncio
+import json
 import re
 from pathlib import Path
+from unittest.mock import patch
 
 import polib
+import websockets
+from websockets.exceptions import WebSocketException
 
+from odoo.exceptions import ValidationError
 from odoo.tests import HttpCase, TransactionCase, tagged
 from odoo.tools import file_path
 
 from odoo.addons.odoo_ha_addon.models.common.websocket_client import WebSocketClient
+
+class FakeWebSocket:
+    """Home Assistant's side of the connection: a list of answers, or an exception instead of one"""
+
+    def __init__(self, replies):
+        self.replies = list(replies)
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *_exc):
+        return False
+
+    async def send(self, _message):
+        pass
+
+    async def recv(self):
+        reply = self.replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return json.dumps(reply)
+
 
 CJK = re.compile('[\u3400-\u9fff]')
 
@@ -76,6 +104,56 @@ class TestI18n(TransactionCase):
             result = client.call_websocket_api('ping', {})
             self.assertFalse(result['success'])
             self.assertIn(text, result['error'])
+
+    def test_settings_validation_follows_the_language(self):
+        self.env['res.lang']._activate_lang('zh_TW')
+        instance = self.env['ha.instance'].create({
+            'name': 'Settings', 'api_url': 'http://127.0.0.1:9', 'api_token': 'token',
+        })
+        filled = {'ha_name': 'Settings', 'ha_api_url': 'http://127.0.0.1:9', 'ha_api_token': 'token'}
+        for values, text, text_zh in (
+            ({'ha_name': False}, 'Instance name is required', '實例名稱為必填'),
+            ({'ha_api_url': False}, 'API URL is required', 'API URL 為必填'),
+            ({'ha_api_token': False}, 'Access token is required', '存取令牌為必填'),
+            ({'ha_ws_heartbeat_interval': 61}, 'WebSocket heartbeat interval must be between 1 and 60 seconds.',
+             'WebSocket 心跳間隔必須介於 1 到 60 秒。'),
+        ):
+            for lang, expected in (('en_US', text), ('zh_TW', text_zh)):
+                settings = self.env['res.config.settings'].with_context(lang=lang).new({
+                    'ha_instance_id': instance.id, **filled, **values,
+                })
+                with self.subTest(lang=lang, text=text), self.assertRaises(ValidationError) as error:
+                    settings._check_required_fields()
+                    settings._check_heartbeat_interval()
+                self.assertEqual(error.exception.args[0], expected)
+
+    def test_connection_test_follows_the_language(self):
+        """Every answer of the connection test, as the notification shows it"""
+        self.env['res.lang']._activate_lang('zh_TW')
+        instance = self.env['ha.instance'].create({
+            'name': 'Connection', 'api_url': 'http://127.0.0.1:9', 'api_token': 'token',
+        })
+        hello = {'type': 'auth_required', 'ha_version': '2026.1.0'}
+        for replies, text, text_zh in (
+            ([hello, {'type': 'auth_ok'}], 'Connected to Home Assistant 2026.1.0', '已連線至 Home Assistant 2026.1.0'),
+            ([{'type': 'auth_required'}, {'type': 'auth_ok'}], 'Connected to Home Assistant Unknown', '已連線至 Home Assistant 未知'),
+            ([{'type': 'result'}], 'Expected auth_required, got result', '預期收到 auth_required，實際收到 result'),
+            ([hello, {'type': 'auth_invalid', 'message': 'Invalid password'}],
+             'Authentication failed: Invalid password', '驗證失敗：Invalid password'),
+            ([hello, {'type': 'auth_invalid'}], 'Authentication failed: Unknown error', '驗證失敗：未知錯誤'),
+            ([asyncio.TimeoutError()], 'Connection timed out: Home Assistant did not answer in time',
+             '連線逾時：Home Assistant 沒有及時回應'),
+            ([WebSocketException('broken')], 'WebSocket error: broken', 'WebSocket 錯誤：broken'),
+            ([OSError('refused')], 'Connection error: refused', '連線錯誤：refused'),
+        ):
+            for lang, expected in (('en_US', text), ('zh_TW', text_zh)):
+                with self.subTest(lang=lang, text=text), \
+                        patch.object(websockets, 'connect', return_value=FakeWebSocket(replies)):
+                    action = instance.with_context(lang=lang).action_test_connection()
+                    self.assertEqual(action['params']['message'], expected)
+                    self.assertEqual(action['params']['type'], 'success' if replies[-1] == {'type': 'auth_ok'} else 'danger')
+        draft = self.env['ha.instance'].new({'name': 'Draft', 'api_url': 'ftp://ha'})
+        self.assertEqual(draft.with_context(lang='zh_TW').test_connection()['message'], '無效的 API URL 格式：ftp://ha')
 
 
 @tagged('post_install', '-at_install')

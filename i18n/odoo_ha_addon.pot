@@ -350,6 +350,12 @@ msgstr ""
 
 #. module: odoo_ha_addon
 #. odoo-python
+#: code:addons/odoo_ha_addon/models/res_config_settings.py:0
+msgid "API URL is required"
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-python
 #: code:addons/odoo_ha_addon/models/ha_instance.py:0
 msgid ""
 "API URL is too long (%d characters). Maximum allowed is 2048 characters."
@@ -376,6 +382,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/odoo_ha_addon/controllers/portal.py:0
 msgid "Access denied"
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/res_config_settings.py:0
+msgid "Access token is required"
 msgstr ""
 
 #. module: odoo_ha_addon
@@ -721,6 +733,12 @@ msgstr ""
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__attributes_str
 msgid "Attributes (JSON)"
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "Authentication failed: %s"
 msgstr ""
 
 #. module: odoo_ha_addon
@@ -1116,6 +1134,12 @@ msgstr ""
 #. module: odoo_ha_addon
 #. odoo-python
 #: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "Connection error: %s"
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
 msgid ""
 "Connection successful!\n"
 "\n"
@@ -1130,6 +1154,12 @@ msgid ""
 "\n"
 "⚠️ Please click SAVE to confirm the URL change.\n"
 "Fingerprint will be updated automatically on save."
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "Connection timed out: Home Assistant did not answer in time"
 msgstr ""
 
 #. module: odoo_ha_addon
@@ -2039,6 +2069,12 @@ msgid "Existing Shares"
 msgstr ""
 
 #. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "Expected auth_required, got %s"
+msgstr ""
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_share__expiry_date
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_share_wizard__expiry_date
 msgid "Expiry Date"
@@ -2925,6 +2961,12 @@ msgstr ""
 
 #. module: odoo_ha_addon
 #. odoo-python
+#: code:addons/odoo_ha_addon/models/res_config_settings.py:0
+msgid "Instance name is required"
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-python
 #: code:addons/odoo_ha_addon/controllers/controllers.py:0
 msgid "Instance not found (ID: %s)"
 msgstr ""
@@ -2969,6 +3011,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/odoo_ha_addon/controllers/controllers.py:0
 msgid "Invalid %(field)s: must be a numeric ID"
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "Invalid API URL format: %s"
 msgstr ""
 
 #. module: odoo_ha_addon
@@ -3619,6 +3667,15 @@ msgstr ""
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_my_ha_instance
 msgid "No entities shared from this instance."
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid ""
+"No entities were received from %s. Please check that Home Assistant is "
+"running and that the API URL and the access token are correct. The server "
+"log has the details."
 msgstr ""
 
 #. module: odoo_ha_addon
@@ -5346,6 +5403,7 @@ msgstr ""
 #. odoo-javascript
 #. odoo-python
 #: code:addons/odoo_ha_addon/models/ha_entity_share.py:0
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
 #: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.js:0
 #: code:addons/odoo_ha_addon/wizard/ha_entity_share_wizard.py:0
 msgid "Unknown"
@@ -5361,6 +5419,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/odoo_ha_addon/models/ha_entity_share.py:0
 msgid "Unknown User"
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "Unknown error"
 msgstr ""
 
 #. module: odoo_ha_addon
@@ -5567,6 +5631,12 @@ msgid "WebSocket connection URL (computed from the API URL)"
 msgstr ""
 
 #. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "WebSocket connection and authentication successful"
+msgstr ""
+
+#. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
 msgid "WebSocket connection status"
@@ -5576,6 +5646,18 @@ msgstr ""
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_instance__websocket_status
 #: model:ir.model.fields,help:odoo_ha_addon.field_res_config_settings__ha_websocket_status
 msgid "WebSocket connection status (live heartbeat check)"
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "WebSocket error: %s"
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/res_config_settings.py:0
+msgid "WebSocket heartbeat interval must be between 1 and 60 seconds."
 msgstr ""
 
 #. module: odoo_ha_addon

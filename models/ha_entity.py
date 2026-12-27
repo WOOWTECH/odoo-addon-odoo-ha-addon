@@ -507,6 +507,10 @@ class HAEntity(models.Model):
         Args:
             instance_id: HA 實例 ID (Phase 3 & 3.1)，如果為 None 則使用 HAInstanceHelper
             sync_area_relations: 是否同步 entity 與 area 的關聯關係（預設 True）
+
+        Returns:
+            bool: 是否收到並處理了實體狀態（WebSocket 或 REST API 任一成功）。
+                失敗只寫日誌、不拋出例外，排程才不會因為連不上 HA 而被 Odoo 停用
         """
         ensure_ha_manager(self.env)
         _logger.info(f"=== Starting sync_entity_states_from_ha (instance_id={instance_id}) ===")
@@ -518,7 +522,7 @@ class HAEntity(models.Model):
                 instance_id = HAInstanceHelper.get_current_instance(self.env, logger=_logger)
                 if not instance_id:
                     _logger.error("No HA instance available")
-                    return
+                    return False
 
             # 創建 WebSocket client（傳入明確的 instance_id）
             from odoo.addons.odoo_ha_addon.models.common.websocket_client import get_websocket_client
@@ -531,7 +535,7 @@ class HAEntity(models.Model):
             if not entity_states or not isinstance(entity_states, list):
                 _logger.warning("No entity states received from Home Assistant or invalid format")
                 _logger.debug(f"Received result: {entity_states}")
-                return
+                return False
 
             _logger.info(f"Received {len(entity_states)} entities from Home Assistant (instance {instance_id})")
             _logger.debug(f"First few entities: {entity_states[:3] if len(entity_states) > 3 else entity_states}")
@@ -581,12 +585,13 @@ class HAEntity(models.Model):
                 _logger.error(f"Failed to clean up orphaned entities: {e}")
 
             _logger.info("=== sync_entity_states_from_ha completed successfully ===")
+            return True
 
         except Exception as e:
             _logger.error(f"Failed to sync entity states: {e}", exc_info=True)
             # Fallback 到 REST API
             _logger.info("Attempting fallback to REST API...")
-            self._fallback_to_rest_api(instance_id)
+            return self._fallback_to_rest_api(instance_id)
 
     def _sync_entity_registry_relations(self, instance_id):
         """
@@ -927,6 +932,9 @@ class HAEntity(models.Model):
 
         Args:
             instance_id: HA 實例 ID
+
+        Returns:
+            bool: 是否收到並處理了實體狀態
         """
         _logger.info(f"=== Starting REST API fallback (instance {instance_id}) ===")
         _logger.debug("Creating HassRestApi client...")
@@ -953,13 +961,16 @@ class HAEntity(models.Model):
                     _logger.warning(f"Failed to update last_sync_date: {e}")
 
                 _logger.info("=== REST API fallback completed successfully ===")
-            else:
-                _logger.warning("REST API returned no entities")
+                return True
+
+            _logger.warning("REST API returned no entities")
 
         except Exception as e:
             _logger.error(f"REST API fallback also failed: {e}")
             _logger.debug(f"REST API exception details: {str(e)}", exc_info=True)
             _logger.error("=== Both WebSocket and REST API failed ===")
+
+        return False
 
 
     @api.model

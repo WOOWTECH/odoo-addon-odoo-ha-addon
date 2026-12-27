@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [18.0.7.8] - 2026-12-28
+
+### Fixed
+
+- Entity history: the filters "Today", "Yesterday", "Last 7 Days" and "Last 30 Days" start at midnight in the user's time zone. They started at 00:00 UTC, which is 08:00 in Taipei and the evening before in New York. A favorite saved with one of these filters keeps the old start; save it again
+- Entity history chart: the time axis shows the user's time instead of UTC, the same as the list view. As everywhere in Odoo's web client, this is the time zone of the browser. Numeric entities are also correct when the PostgreSQL server itself does not run in UTC
+- "Sync Entities" (on an instance and on the settings page) reports a failure when Home Assistant sends no entities over WebSocket or the REST API, and leaves "Last Sync" alone; it said "Entities Synced" and updated the time. The scheduled synchronization still only logs a failure
+- The validation messages on the settings page and the detailed results of the connection test are translated; they were always English
+
 ## [18.0.7.7] - 2026-12-27
 
 ### Changed

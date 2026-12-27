@@ -1,6 +1,7 @@
 /** @odoo-module */
 
 import { Component, useState, onWillStart, onWillUpdateProps } from "@odoo/owl";
+import { deserializeDateTime } from "@web/core/l10n/dates";
 import { HaHistoryModel } from "./hahistory_model";
 import { UnifiedChart } from "../../components/charts/unified_chart/unified_chart";
 import { debug } from "../../util/debug";
@@ -199,16 +200,27 @@ function getStateLabels(domain) {
 }
 
 /**
- * 將 ISO 日期字串轉換為毫秒時間戳
- * @param {string} dateString - ISO 8601 時間字串
+ * 將伺服器的時間字串轉換為毫秒時間戳
+ * 伺服器一律給 UTC（"2026-01-15 04:30:00"），new Date() 會誤當成當地時間
+ * @param {string} dateString - Odoo 格式的 UTC 時間字串
  * @returns {number} 毫秒時間戳
  */
 function parseTimestamp(dateString) {
-  const date = new Date(dateString);
-  if (isNaN(date.getTime())) {
+  const date = deserializeDateTime(dateString);
+  if (!date.isValid) {
     throw new Error("Invalid date string");
   }
-  return date.getTime();
+  return date.toMillis();
+}
+
+/**
+ * 按時間排序用的比較函數；同為 UTC 且格式固定，直接比較字串即可
+ * @param {{last_changed: string}} a
+ * @param {{last_changed: string}} b
+ * @returns {number}
+ */
+function compareByTime(a, b) {
+  return (a.last_changed > b.last_changed) - (a.last_changed < b.last_changed);
 }
 
 /**
@@ -453,10 +465,7 @@ function stringToColor(str) {
  */
 function parseBinaryTimelineData(records, entityLabel) {
   // 1. 排序
-  records.sort(
-    (a, b) =>
-      new Date(a.last_changed).getTime() - new Date(b.last_changed).getTime()
-  );
+  records.sort(compareByTime);
 
   // 2. 轉換為區段
   const segments = recordsToTimelineSegments(records);
@@ -511,10 +520,7 @@ function parseBinaryTimelineData(records, entityLabel) {
  */
 function parseCategoricalTimelineData(records, entityLabel, domain) {
   // 1. 排序
-  records.sort(
-    (a, b) =>
-      new Date(a.last_changed).getTime() - new Date(b.last_changed).getTime()
-  );
+  records.sort(compareByTime);
 
   // 2. 轉換為區段
   const segments = recordsToTimelineSegments(records);
@@ -573,10 +579,7 @@ function parseCategoricalTimelineData(records, entityLabel, domain) {
  */
 function parseTextTimelineData(records, entityLabel) {
   // 1. 排序
-  records.sort(
-    (a, b) =>
-      new Date(a.last_changed).getTime() - new Date(b.last_changed).getTime()
-  );
+  records.sort(compareByTime);
 
   // 2. 轉換為區段
   const segments = recordsToTimelineSegments(records);
@@ -704,9 +707,7 @@ function parseCombinedTimelineData(records, stateType) {
 
   for (const [entityId, entityRecords] of Object.entries(entityGroups)) {
     // 排序
-    entityRecords.sort((a, b) =>
-      new Date(a.last_changed).getTime() - new Date(b.last_changed).getTime()
-    );
+    entityRecords.sort(compareByTime);
     const segments = recordsToTimelineSegments(entityRecords);
     entitySegmentsMap[entityId] = segments;
 
@@ -787,10 +788,7 @@ function parseCombinedChartData(records, stateType) {
 
   // Numeric 保持使用 Line Chart
   // 1. 按時間排序
-  records.sort(
-    (a, b) =>
-      new Date(a.last_changed).getTime() - new Date(b.last_changed).getTime()
-  );
+  records.sort(compareByTime);
 
   // 2. 按 entity 分組，收集每個 entity 的數據點
   const entityDataMap = {}; // { entityId: { domain, dataPoints: [{x, y}] } }
@@ -1028,10 +1026,7 @@ const DOMAIN_TITLES = {
  * @returns {object}
  */
 function parseNumericChartData(records, entityLabel) {
-  records.sort(
-    (a, b) =>
-      new Date(a.last_changed).getTime() - new Date(b.last_changed).getTime()
-  );
+  records.sort(compareByTime);
 
   // 使用 {x, y} 格式支援 Time Scale
   // unavailable 狀態會產生 null 值，造成線條斷開
@@ -1101,10 +1096,7 @@ function parseNumericChartData(records, entityLabel) {
  * @returns {object}
  */
 function parseBinaryChartData(records, entityLabel) {
-  records.sort(
-    (a, b) =>
-      new Date(a.last_changed).getTime() - new Date(b.last_changed).getTime()
-  );
+  records.sort(compareByTime);
 
   // 使用 {x, y} 格式支援 Time Scale，並處理 unavailable 狀態
   const rawDataPoints = records.map((record) => {
@@ -1205,10 +1197,7 @@ function parseBinaryChartData(records, entityLabel) {
  * @returns {object}
  */
 function parseCategoricalChartData(records, entityLabel, domain) {
-  records.sort(
-    (a, b) =>
-      new Date(a.last_changed).getTime() - new Date(b.last_changed).getTime()
-  );
+  records.sort(compareByTime);
 
   const stateMap = CATEGORICAL_STATE_MAPS[domain] || {};
   const colorMap = CATEGORICAL_COLOR_MAPS[domain] || {};
@@ -1401,7 +1390,9 @@ export class HaHistoryRenderer extends Component {
     this.renderRecords(this.props.model.records, newMode);
   }
 
-  renderRecords(records, displayModeOverride = null) {
+  renderRecords(allRecords, displayModeOverride = null) {
+    // 沒有時間的記錄無法畫在時間軸上
+    const records = allRecords.filter((record) => record.last_changed);
     const displayMode = displayModeOverride || this.props.displayMode || "separate";
     if (displayMode === "combined") {
       // 合併模式：按 domain 分組，同 domain 的 entity 合併到同一個圖表

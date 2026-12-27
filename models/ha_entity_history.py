@@ -137,9 +137,10 @@ class HAEntityHistory(models.Model):
                 e.name AS entity_name,
                 e.entity_id AS entity_id_string,
                 h.domain,
+                -- to_timestamp() 以資料庫連線的時區回傳，轉回與欄位相同的 UTC
                 to_timestamp(
                     floor(extract(epoch FROM h.last_changed) / er.bucket_sec) * er.bucket_sec
-                ) AS bucket_time,
+                ) AT TIME ZONE 'UTC' AS bucket_time,
                 AVG(h.num_state) AS avg_num_state,
                 (array_agg(h.entity_state ORDER BY h.last_changed DESC))[1] AS entity_state
             FROM ha_entity_history h

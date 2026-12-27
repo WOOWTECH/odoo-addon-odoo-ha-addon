@@ -466,7 +466,7 @@ class HAInstance(models.Model):
                 else:
                     return {
                         'success': False,
-                        'message': f'Invalid API URL format: {api_url}',
+                        'message': _('Invalid API URL format: %s', api_url),
                         'data': {}
                     }
 
@@ -484,11 +484,11 @@ class HAInstance(models.Model):
                         if auth_msg.get('type') != 'auth_required':
                             return {
                                 'success': False,
-                                'message': f"Expected auth_required, got {auth_msg.get('type')}",
+                                'message': _("Expected auth_required, got %s", auth_msg.get('type')),
                                 'data': {}
                             }
 
-                        ha_version = auth_msg.get('ha_version', 'Unknown')
+                        ha_version = auth_msg.get('ha_version') or _('Unknown')
 
                         # 2. 發送認證
                         auth_payload = {
@@ -506,7 +506,7 @@ class HAInstance(models.Model):
                         if auth_result.get('type') == 'auth_ok':
                             return {
                                 'success': True,
-                                'message': 'WebSocket connection and authentication successful',
+                                'message': _('WebSocket connection and authentication successful'),
                                 'data': {
                                     'version': ha_version,
                                     'websocket_url': ws_url
@@ -515,26 +515,26 @@ class HAInstance(models.Model):
                         else:
                             return {
                                 'success': False,
-                                'message': f"Authentication failed: {auth_result.get('message', 'Unknown error')}",
+                                'message': _("Authentication failed: %s", auth_result.get('message') or _('Unknown error')),
                                 'data': {}
                             }
 
                 except asyncio.TimeoutError:
                     return {
                         'success': False,
-                        'message': 'Connection timeout (10 seconds)',
+                        'message': _('Connection timed out: Home Assistant did not answer in time'),
                         'data': {}
                     }
                 except websockets.exceptions.WebSocketException as e:
                     return {
                         'success': False,
-                        'message': f'WebSocket error: {str(e)}',
+                        'message': _('WebSocket error: %s', e),
                         'data': {}
                     }
                 except Exception as e:
                     return {
                         'success': False,
-                        'message': f'Connection error: {str(e)}',
+                        'message': _('Connection error: %s', e),
                         'data': {}
                     }
 
@@ -572,7 +572,7 @@ class HAInstance(models.Model):
 
         if result['success']:
             # 取得版本資訊
-            version = result.get('data', {}).get('version', 'Unknown') if result.get('data') else 'Unknown'
+            version = result['data']['version']
 
             # 檢查 URL 是否改變（fingerprint 不同）
             url_changed = False
@@ -605,7 +605,7 @@ class HAInstance(models.Model):
                                    "If this is just a URL change (e.g., from HTTP to HTTPS), no need to clear data.\n\n"
                                    "⚠️ Please click SAVE to confirm the URL change.\n"
                                    "Fingerprint will be updated automatically on save.") % (
-                                       old_url or 'Unknown',
+                                       old_url or _('Unknown'),
                                        self.api_url
                                    ),
                         'type': 'warning',
@@ -727,13 +727,25 @@ class HAInstance(models.Model):
             # sync_area_relations=True 會自動同步 Entity-Area 關聯
             # Note: 不使用 cr.commit()，讓 Odoo ORM 自動管理 transaction
             # sudo: 系統層級同步，需要建立/更新所有用戶可見的 entities
-            self.env['ha.entity'].sudo().sync_entity_states_from_ha(
+            # 成功時 last_sync_date 由該方法更新；失敗時回傳 False，時間保持不變
+            synced = self.env['ha.entity'].sudo().sync_entity_states_from_ha(
                 instance_id=self.id,
                 sync_area_relations=True
             )
 
-            # 更新 last_sync_date
-            self.write({'last_sync_date': fields.Datetime.now()})
+            if not synced:
+                return {
+                    'type': 'ir.actions.client',
+                    'tag': 'display_notification',
+                    'params': {
+                        'title': _('Entity Sync Failed'),
+                        'message': _("No entities were received from %s. Please check that Home Assistant is running "
+                                     "and that the API URL and the access token are correct. "
+                                     "The server log has the details.", self.name),
+                        'type': 'danger',
+                        'sticky': True,
+                    }
+                }
 
             # 讀取同步後的 entities 數量
             # sudo: 統計所有 entities，不受用戶權限限制

@@ -380,6 +380,12 @@ msgstr "API URL"
 
 #. module: odoo_ha_addon
 #. odoo-python
+#: code:addons/odoo_ha_addon/models/res_config_settings.py:0
+msgid "API URL is required"
+msgstr "API URL 為必填"
+
+#. module: odoo_ha_addon
+#. odoo-python
 #: code:addons/odoo_ha_addon/models/ha_instance.py:0
 msgid ""
 "API URL is too long (%d characters). Maximum allowed is 2048 characters."
@@ -407,6 +413,12 @@ msgstr "存取令牌"
 #: code:addons/odoo_ha_addon/controllers/portal.py:0
 msgid "Access denied"
 msgstr "存取被拒"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/res_config_settings.py:0
+msgid "Access token is required"
+msgstr "存取令牌為必填"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device__access_warning
@@ -752,6 +764,12 @@ msgstr "屬性"
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__attributes_str
 msgid "Attributes (JSON)"
 msgstr "屬性 (JSON)"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "Authentication failed: %s"
+msgstr "驗證失敗：%s"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_res_users__ha_entity_group_ids
@@ -1150,6 +1168,12 @@ msgstr "連線網址"
 #. module: odoo_ha_addon
 #. odoo-python
 #: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "Connection error: %s"
+msgstr "連線錯誤：%s"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
 msgid ""
 "Connection successful!\n"
 "\n"
@@ -1178,6 +1202,12 @@ msgstr ""
 "\n"
 "⚠️ 請點擊「儲存」以確認 URL 變更。\n"
 "Fingerprint 將在儲存時自動更新。"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "Connection timed out: Home Assistant did not answer in time"
+msgstr "連線逾時：Home Assistant 沒有及時回應"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device__connections
@@ -2092,6 +2122,12 @@ msgid "Existing Shares"
 msgstr "現有共享"
 
 #. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "Expected auth_required, got %s"
+msgstr "預期收到 auth_required，實際收到 %s"
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_share__expiry_date
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_share_wizard__expiry_date
 msgid "Expiry Date"
@@ -2984,6 +3020,12 @@ msgstr "實例失效："
 
 #. module: odoo_ha_addon
 #. odoo-python
+#: code:addons/odoo_ha_addon/models/res_config_settings.py:0
+msgid "Instance name is required"
+msgstr "實例名稱為必填"
+
+#. module: odoo_ha_addon
+#. odoo-python
 #: code:addons/odoo_ha_addon/controllers/controllers.py:0
 msgid "Instance not found (ID: %s)"
 msgstr "找不到實例 (ID: %s)"
@@ -3029,6 +3071,12 @@ msgstr "此群組的內部備註"
 #: code:addons/odoo_ha_addon/controllers/controllers.py:0
 msgid "Invalid %(field)s: must be a numeric ID"
 msgstr "無效的 %(field)s：必須是數字 ID"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "Invalid API URL format: %s"
+msgstr "無效的 API URL 格式：%s"
 
 #. module: odoo_ha_addon
 #. odoo-python
@@ -3681,6 +3729,15 @@ msgstr "此群組無實體。"
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_my_ha_instance
 msgid "No entities shared from this instance."
 msgstr "此實例無共享實體。"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid ""
+"No entities were received from %s. Please check that Home Assistant is "
+"running and that the API URL and the access token are correct. The server "
+"log has the details."
+msgstr "沒有從 %s 收到任何實體。請確認 Home Assistant 正在執行，且 API URL 與存取令牌正確。詳細原因請見伺服器日誌。"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_my_ha_instance
@@ -5450,6 +5507,7 @@ msgstr "標籤在 HA 中最後修改的 Unix 時間戳記"
 #. odoo-javascript
 #. odoo-python
 #: code:addons/odoo_ha_addon/models/ha_entity_share.py:0
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
 #: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.js:0
 #: code:addons/odoo_ha_addon/wizard/ha_entity_share_wizard.py:0
 msgid "Unknown"
@@ -5466,6 +5524,12 @@ msgstr "未知裝置"
 #: code:addons/odoo_ha_addon/models/ha_entity_share.py:0
 msgid "Unknown User"
 msgstr "未知使用者"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "Unknown error"
+msgstr "未知錯誤"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -5671,6 +5735,12 @@ msgid "WebSocket connection URL (computed from the API URL)"
 msgstr "WebSocket 連接 URL（從 API URL 自動計算）"
 
 #. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "WebSocket connection and authentication successful"
+msgstr "WebSocket 連線與驗證成功"
+
+#. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
 msgid "WebSocket connection status"
@@ -5681,6 +5751,18 @@ msgstr "WebSocket 連線狀態"
 #: model:ir.model.fields,help:odoo_ha_addon.field_res_config_settings__ha_websocket_status
 msgid "WebSocket connection status (live heartbeat check)"
 msgstr "WebSocket 連接狀態（即時檢查心跳）"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "WebSocket error: %s"
+msgstr "WebSocket 錯誤：%s"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/res_config_settings.py:0
+msgid "WebSocket heartbeat interval must be between 1 and 60 seconds."
+msgstr "WebSocket 心跳間隔必須介於 1 到 60 秒。"
 
 #. module: odoo_ha_addon
 #. odoo-python

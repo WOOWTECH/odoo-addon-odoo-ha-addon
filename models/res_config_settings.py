@@ -201,14 +201,14 @@ class ResConfigSettings(models.TransientModel):
         for record in self:
             if record.ha_instance_id:
                 if not record.ha_name:
-                    raise ValidationError('Instance name is required')
+                    raise ValidationError(_('Instance name is required'))
                 if not record.ha_api_url:
-                    raise ValidationError('API URL is required')
+                    raise ValidationError(_('API URL is required'))
                 if not record.ha_api_token:
-                    raise ValidationError('Access token is required')
+                    raise ValidationError(_('Access token is required'))
 
     @api.constrains('ha_ws_heartbeat_interval')
     def _check_heartbeat_interval(self):
         for record in self:
             if record.ha_ws_heartbeat_interval and (record.ha_ws_heartbeat_interval < 1 or record.ha_ws_heartbeat_interval > 60):
-                raise ValidationError('WebSocket heartbeat interval must be between 1 and 60 seconds.')
+                raise ValidationError(_('WebSocket heartbeat interval must be between 1 and 60 seconds.'))
