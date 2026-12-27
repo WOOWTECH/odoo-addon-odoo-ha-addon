@@ -2,6 +2,7 @@
 
 import { Component, useState, onMounted, onWillUnmount } from "@odoo/owl";
 import { registry } from "@web/core/registry";
+import { stateLabel } from "../util/state_label";
 import { fetchState } from "./portal_entity_service";
 
 /**
@@ -79,6 +80,10 @@ export class PortalEntityInfo extends Component {
 
     get domain() {
         return this.props.entity.domain;
+    }
+
+    get entityStateLabel() {
+        return stateLabel(this.state.entityState, this.domain);
     }
 
     get area() {

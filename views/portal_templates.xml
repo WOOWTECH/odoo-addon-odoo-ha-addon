@@ -198,7 +198,7 @@
                             </td>
                             <td class="text-end">
                                 <span t-attf-class="badge rounded-pill text-bg-#{entity.entity_state in ('on', 'open', 'active', 'home') and 'success' or entity.entity_state in ('off', 'closed', 'inactive') and 'secondary' or 'info'}">
-                                    <t t-out="entity.entity_state"/>
+                                    <t t-out="entity._get_state_label()"/>
                                 </span>
                             </td>
                         </tr>
@@ -305,7 +305,7 @@
                             <div class="d-flex flex-column gap-1">
                                 <span class="text-muted small">Status</span>
                                 <span t-attf-class="badge rounded-pill text-bg-#{entity.entity_state in ('on', 'open', 'active', 'home') and 'success' or entity.entity_state in ('off', 'closed', 'inactive') and 'secondary' or 'info'}">
-                                    <t t-out="entity.entity_state"/>
+                                    <t t-out="entity._get_state_label()"/>
                                 </span>
                             </div>
                             <!-- Domain -->
@@ -534,7 +534,7 @@
                                                     </td>
                                                     <td class="text-end">
                                                         <span t-attf-class="badge rounded-pill text-bg-#{entity.entity_state in ('on', 'open', 'active', 'home') and 'success' or entity.entity_state in ('off', 'closed', 'inactive') and 'secondary' or 'info'}">
-                                                            <t t-out="entity.entity_state"/>
+                                                            <t t-out="entity._get_state_label()"/>
                                                         </span>
                                                     </td>
                                                 </tr>
@@ -687,7 +687,7 @@
                                                     </td>
                                                     <td class="text-end">
                                                         <span t-attf-class="badge rounded-pill text-bg-#{entity.entity_state in ('on', 'open', 'active', 'home') and 'success' or entity.entity_state in ('off', 'closed', 'inactive') and 'secondary' or 'info'}">
-                                                            <t t-out="entity.entity_state"/>
+                                                            <t t-out="entity._get_state_label()"/>
                                                         </span>
                                                     </td>
                                                 </tr>

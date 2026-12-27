@@ -14,3 +14,4 @@ from . import test_i18n
 from . import test_post_load_hook
 from . import test_history_time_zone
 from . import test_entity_sync_result
+from . import test_operation_results

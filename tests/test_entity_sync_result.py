@@ -78,12 +78,35 @@ class TestEntitySyncResult(TransactionCase):
         self.assertEqual(self._entity().entity_state, 'on')
         self.assertGreater(self.instance.last_sync_date, LAST_SYNC)
 
-    def test_success_over_rest(self):
+    def test_states_only_over_rest(self):
+        """The REST API has no entity registry: areas, labels and devices of the entities stay as they were"""
         self._home_assistant(ConnectionError('no WebSocket'), STATES)
-        with self.assertLogs(LOGGER, 'ERROR'):
-            self.assertEqual(self._sync()['type'], 'success')
+        for lang, title, text in (
+            ('en_US', 'Entities Partly Synced', '1 of 1 entities were synced from Sync.\nThe areas, labels and devices'),
+            ('zh_TW', '實體僅部分同步', '已從 Sync 同步 1／1 個實體。\n'),
+        ):
+            with self.subTest(lang=lang), self.assertLogs(LOGGER, 'ERROR'):
+                params = self._sync(lang)
+                self.assertEqual((params['type'], params['title'], params['sticky']), ('warning', title, True))
+                self.assertIn(text, params['message'])
         self.assertEqual(self._entity().entity_state, 'on')
         self.assertGreater(self.instance.last_sync_date, LAST_SYNC)
+
+    def test_some_entities_fail(self):
+        """A state without the required keys cannot be saved"""
+        self._home_assistant([*STATES, {'entity_id': 'switch.incomplete'}], ConnectionError('not asked'))
+        with self.assertLogs(LOGGER, 'ERROR'):
+            params = self._sync()
+        self.assertEqual(params['type'], 'warning')
+        self.assertIn('1 of 2 entities were synced from Sync.', params['message'])
+        self.assertNotIn('areas', params['message'])
+
+    def test_relations_fail(self):
+        self._home_assistant(STATES, ConnectionError('not asked'))
+        with patch.object(type(self.env['ha.entity']), '_sync_entity_registry_relations', return_value=False):
+            params = self._sync()
+        self.assertEqual(params['type'], 'warning')
+        self.assertIn('areas, labels and devices', params['message'])
 
     def test_scheduled_sync_survives_a_failure(self):
         """The scheduled action must not raise: Odoo switches off a job that keeps failing"""

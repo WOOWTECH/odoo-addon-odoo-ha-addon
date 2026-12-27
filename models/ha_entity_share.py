@@ -453,8 +453,10 @@ class HAEntityShare(models.Model):
         ])
 
         for share in expiring_shares:
-            self._send_expiry_notification(share)
-            share.notification_sent = True
+            # Only a reminder that was really created counts as sent; the
+            # next daily run retries the others.
+            if self._send_expiry_notification(share):
+                share.notification_sent = True
 
         # Shares that expired since the previous daily run: drop the portal
         # tokens of their targets so the embedded token cannot be reused.
@@ -478,12 +480,15 @@ class HAEntityShare(models.Model):
 
         Args:
             share: The ha.entity.share record to send notification for.
+
+        Returns:
+            bool: whether the reminder was created
         """
         # Get the shared target (entity, group, or device)
         target = share.entity_id or share.group_id or share.device_id
         if not target:
             _logger.warning(f"Cannot send notification for share {share.id}: no target")
-            return
+            return False
 
         # Determine target info
         if share.entity_id:
@@ -512,31 +517,34 @@ class HAEntityShare(models.Model):
 
         # Create mail.activity for the creator
         try:
-            self.env['mail.activity'].sudo().create({
-                'res_model_id': model_id,
-                'res_id': target.id,
-                'activity_type_id': self.env.ref('mail.mail_activity_data_todo').id,
-                'summary': _('Share Expiring Soon'),
-                'note': _(
-                    '%(target_type)s "%(target_name)s" shared with %(user_name)s '
-                    'will expire on %(expiry_date)s'
-                ) % {
-                    'target_type': target_type,
-                    'target_name': target_name,
-                    'user_name': share.user_id.name,
-                    'expiry_date': expiry_display,
-                },
-                'user_id': creator.id,
-                'date_deadline': share.expiry_date.date(),
-            })
+            with self.env.cr.savepoint():
+                self.env['mail.activity'].sudo().create({
+                    'res_model_id': model_id,
+                    'res_id': target.id,
+                    'activity_type_id': self.env.ref('mail.mail_activity_data_todo').id,
+                    'summary': _('Share Expiring Soon'),
+                    'note': _(
+                        '%(target_type)s "%(target_name)s" shared with %(user_name)s '
+                        'will expire on %(expiry_date)s'
+                    ) % {
+                        'target_type': target_type,
+                        'target_name': target_name,
+                        'user_name': share.user_id.name,
+                        'expiry_date': expiry_display,
+                    },
+                    'user_id': creator.id,
+                    'date_deadline': share.expiry_date.date(),
+                })
             _logger.info(
                 f"Sent expiry notification: share_id={share.id}, "
                 f"target={target_model}:{target.id}, creator={creator.login}"
             )
+            return True
         except Exception as e:
             _logger.error(
                 f"Failed to send expiry notification for share {share.id}: {e}"
             )
+            return False
 
     @api.model
     def _cron_cleanup_expired_shares(self):

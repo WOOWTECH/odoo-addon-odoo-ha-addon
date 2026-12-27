@@ -132,6 +132,64 @@ class TestHistoryInBrowser(HttpCase):
             })();
         """ % {'arch': json.dumps(arch), 'filters': json.dumps(filters), 'points': json.dumps(points)})
 
+    def test_texts_follow_the_language(self):
+        """Titles of the combined charts and names of the states; the records keep the raw state"""
+        for lang in ('en_US', 'zh_TW'):
+            self.env['res.lang']._activate_lang(lang)
+        user = self.env['res.users'].with_context(no_reset_password=True).create({
+            'name': LOGIN, 'login': LOGIN, 'password': LOGIN,
+            'groups_id': [(6, 0, [self.env.ref('odoo_ha_addon.group_ha_manager').id])],
+        })
+        self.env['ha.instance'].search([]).active = False
+        instance = _create_instance(self.env)
+        now = fields.Datetime.now()
+        for entity_id, state in (
+            ('switch.on', 'on'), ('light.off', 'off'), ('light.gone', 'unavailable'), ('light.odd', 'unknown'),
+            ('climate.auto', 'auto'), ('sensor.value', '21.5'),
+        ):
+            _create_history(self.env, instance, entity_id, state, now)
+        for lang, expected in (
+            ('en_US', {'Switches': ['On'], 'Lights': ['Not available', 'Off', 'Unknown'], 'Climate': ['Auto'],
+                       'Sensors': ['sensor.value(sensor.value)']}),
+            ('zh_TW', {'開關': ['開'], '燈光': ['不可用', '關', '未知'], '空調': ['自動'],
+                       '感測器': ['sensor.value(sensor.value)']}),
+        ):
+            user.lang = lang
+            with self.subTest(lang=lang):
+                self._browser_js('UTC', """
+                    (async () => {
+                        const wait = () => new Promise((resolve) => setTimeout(resolve, 200));
+                        const ready = () => [...document.querySelectorAll(".hahistory-chart-card canvas")]
+                            .filter((canvas) => window.Chart?.getChart(canvas)).length;
+                        for (let i = 0; i < 50 && !ready(); i++) {
+                            await wait();
+                        }
+                        // Without the filters, so that neither midnight nor "Available" hides a record
+                        while (document.querySelector(".o_facet_remove")) {
+                            document.querySelector(".o_facet_remove").click();
+                            await wait();
+                        }
+                        document.querySelector(".hahistory-toolbar button").click();
+                        const expected = %s;
+                        const sorted = (texts) => JSON.stringify(Object.entries(texts).sort());
+                        let texts;
+                        for (let i = 0; i < 50; i++) {
+                            texts = {};
+                            for (const card of document.querySelectorAll(".hahistory-chart-card")) {
+                                const chart = window.Chart?.getChart(card.querySelector("canvas"));
+                                texts[card.querySelector("h5").textContent] =
+                                    (chart?.data.datasets || []).map((dataset) => String(dataset.label)).sort();
+                            }
+                            if (sorted(texts) === sorted(expected)) {
+                                console.log("test successful");
+                                return;
+                            }
+                            await wait();
+                        }
+                        throw new Error(JSON.stringify(texts));
+                    })();
+                """ % json.dumps({title: sorted(labels) for title, labels in expected.items()}))
+
     def test_east_of_utc(self):
         self._check_time_zone('Asia/Taipei')
 

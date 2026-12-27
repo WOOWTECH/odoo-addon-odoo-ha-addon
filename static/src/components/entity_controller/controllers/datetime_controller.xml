@@ -38,7 +38,7 @@
                 />
             </t>
             <span class="text-muted small ms-1">
-                <t t-esc="state.entityState || 'Not set'"/>
+                <t t-if="state.entityState" t-esc="entityStateLabel"/><t t-else="">Not set</t>
             </span>
         </div>
     </t>

@@ -15,6 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Entity history chart: the time axis shows the user's time instead of UTC, the same as the list view. As everywhere in Odoo's web client, this is the time zone of the browser. Numeric entities are also correct when the PostgreSQL server itself does not run in UTC
 - "Sync Entities" (on an instance and on the settings page) reports a failure when Home Assistant sends no entities over WebSocket or the REST API, and leaves "Last Sync" alone; it said "Entities Synced" and updated the time. The scheduled synchronization still only logs a failure
 - The validation messages on the settings page and the detailed results of the connection test are translated; they were always English
+- "Sync Registry" reports what really happened. It said "Registry Synced" even when Home Assistant refused the labels, areas or devices, and showed the totals stored in Odoo. It now shows the numbers of this synchronization, a warning with the parts that failed when only some were synced, and a failure when nothing was. The reasons are only in the server log
+- "Sync Entities" and "Sync History" show a warning when only a part was synced (for example entities over the REST API, which has no areas, labels and devices) and a failure when nothing could be saved. One broken entry no longer stops the rest
+- Saving or deleting a label, area, device or entity in Odoo while Home Assistant cannot be reached shows a warning that Home Assistant was not updated; before, this was only in the server log
+- "Restart WebSocket" and starting the WebSocket service manually report a failure when an instance was not started because its URL or token is missing. A share is marked as notified about its expiry only if the notification was created
+- Areas that a synchronization creates in Odoo while it processes devices or entities are no longer created a second time in Home Assistant
+- The titles of the combined history charts and the names of the states (on, off, unavailable, unknown, heat and so on) on the charts, the controllers and the portal pages are translated. The stored values are unchanged; the fields in the backend lists and forms still show the value from Home Assistant
+- The title of the list of the entity history is "History" instead of "Hisotry"
 
 ## [18.0.7.7] - 2026-12-27
 

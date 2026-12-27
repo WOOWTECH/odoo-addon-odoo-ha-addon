@@ -4,6 +4,7 @@ import { Component, useState, onWillStart } from "@odoo/owl";
 import { Dialog } from "@web/core/dialog/dialog";
 import { useService } from "@web/core/utils/hooks";
 import { _t } from "@web/core/l10n/translation";
+import { stateLabel } from "../../util/state_label";
 
 /**
  * RelatedEntityDialog - 顯示 Entity 相關資訊的 Dialog
@@ -43,6 +44,10 @@ export class RelatedEntityDialog extends Component {
     onWillStart(async () => {
       await this.loadRelatedData();
     });
+  }
+
+  getStateLabel(state, domain) {
+    return stateLabel(state, domain);
   }
 
   async loadRelatedData() {

@@ -109,7 +109,7 @@ class WoowHaInfoDashboard extends Component {
         const result = await this.haDataService.getInstances();
         if (result.success) {
           const instance = result.data.instances.find(inst => inst.id === this.instanceId);
-          this.currentInstanceName = instance?.name || 'Unknown';
+          this.currentInstanceName = instance?.name || _t("Unknown");
           debug('[WoowHaInfoDashboard] Instance name:', this.currentInstanceName);
         }
       }

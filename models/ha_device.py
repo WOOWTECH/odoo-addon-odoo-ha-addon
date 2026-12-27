@@ -1,7 +1,7 @@
 from odoo import models, fields, api, _
 from odoo.exceptions import AccessError
 import logging
-from .common.utils import ensure_ha_manager
+from .common.utils import ensure_ha_manager, notify_ha_not_updated
 import json
 
 _logger = logging.getLogger(__name__)
@@ -252,11 +252,14 @@ class HADevice(models.Model):
 
         # Check if any syncable fields were updated (same as _USER_EDITABLE_FIELDS)
         if not self.env.context.get('from_ha_sync') and any(field in vals for field in self._USER_EDITABLE_FIELDS):
+            failed = []
             for record in self:
                 try:
                     record._update_device_in_ha()
                 except Exception as e:
+                    failed.append(record.name)
                     _logger.error(f"Failed to sync device update {record.name} to HA: {e}")
+            notify_ha_not_updated(self.env, failed)
 
         return result
 
@@ -351,7 +354,7 @@ class HADevice(models.Model):
                 # This ensures device sync doesn't lose area information
                 # The area name will be updated when area sync runs
                 _logger.info(f"Auto-creating area {ha_area_id} for device {device_id}")
-                area_record = self.env['ha.area'].sudo().create({
+                area_record = self.env['ha.area'].sudo().with_context(from_ha_sync=True).create({
                     'area_id': ha_area_id,
                     'name': ha_area_id,  # Temporary name, will be updated by area sync
                     'ha_instance_id': instance_id,
@@ -411,7 +414,8 @@ class HADevice(models.Model):
             instance_id: HA instance ID, if None uses HAInstanceHelper
 
         Returns:
-            dict: {'created': int, 'updated': int}
+            dict: {'success': bool, 'created': int, 'updated': int, 'failed': int}
+                success: the list was received; failed: entries that could not be saved
         """
         ensure_ha_manager(self.env)
         _logger.info(f"=== Starting sync_devices_from_ha (instance_id={instance_id}) ===")
@@ -422,7 +426,7 @@ class HADevice(models.Model):
                 instance_id = HAInstanceHelper.get_current_instance(self.env, logger=_logger)
                 if not instance_id:
                     _logger.error("No HA instance available")
-                    return {'created': 0, 'updated': 0}
+                    return {'success': False, 'created': 0, 'updated': 0, 'failed': 0}
 
             from odoo.addons.odoo_ha_addon.models.common.websocket_client import get_websocket_client
             client = get_websocket_client(self.env, instance_id=instance_id)
@@ -431,24 +435,34 @@ class HADevice(models.Model):
 
             if not result or not isinstance(result, list):
                 _logger.warning("No devices received from Home Assistant or invalid format")
-                return {'created': 0, 'updated': 0}
+                # An empty list is a normal answer (HA has no devices)
+                return {'success': isinstance(result, list), 'created': 0, 'updated': 0, 'failed': 0}
 
             _logger.info(f"Received {len(result)} devices from Home Assistant (instance {instance_id})")
 
             created_count = 0
             updated_count = 0
+            failed_count = 0
 
             for device_data in result:
                 try:
-                    action, _ = self._sync_device_from_ha_data(device_data, instance_id)
+                    # savepoint: one failing entry must not affect the others
+                    with self.env.cr.savepoint():
+                        action, _ = self._sync_device_from_ha_data(device_data, instance_id)
                     if action == 'created':
                         created_count += 1
                     elif action == 'updated':
                         updated_count += 1
+                    else:
+                        failed_count += 1
                 except Exception as e:
+                    failed_count += 1
                     _logger.error(f"Error processing device {device_data.get('id')}: {e}")
 
-            _logger.info(f"Device sync (instance {instance_id}): {created_count} created, {updated_count} updated")
+            _logger.info(
+                f"Device sync (instance {instance_id}): {created_count} created, "
+                f"{updated_count} updated, {failed_count} failed"
+            )
 
             # === 清理孤立設備 ===
             try:
@@ -471,11 +485,11 @@ class HADevice(models.Model):
 
             _logger.info("=== sync_devices_from_ha completed ===")
 
-            return {'created': created_count, 'updated': updated_count}
+            return {'success': True, 'created': created_count, 'updated': updated_count, 'failed': failed_count}
 
         except Exception as e:
             _logger.error(f"Failed to sync devices: {e}", exc_info=True)
-            return {'created': 0, 'updated': 0}
+            return {'success': False, 'created': 0, 'updated': 0, 'failed': 0}
 
     # ========== Action Methods ==========
 

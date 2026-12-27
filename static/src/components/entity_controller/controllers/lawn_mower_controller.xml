@@ -10,7 +10,7 @@
                     'text-warning': state.entityState === 'paused',
                     'text-muted': state.entityState === 'docked' || state.entityState === 'idle'
                 }"/>
-                <span class="badge bg-secondary"><t t-esc="state.entityState"/></span>
+                <span class="badge bg-secondary"><t t-esc="entityStateLabel"/></span>
             </div>
 
             <div class="btn-group" role="group">

@@ -2,10 +2,12 @@
 
 import { Component, useState, onWillStart, onWillUpdateProps } from "@odoo/owl";
 import { deserializeDateTime } from "@web/core/l10n/dates";
+import { _t } from "@web/core/l10n/translation";
 import { HaHistoryModel } from "./hahistory_model";
 import { UnifiedChart } from "../../components/charts/unified_chart/unified_chart";
 import { debug } from "../../util/debug";
 import { isLightColor } from "../../util/color";
+import { stateLabel } from "../../util/state_label";
 import {
   MIN_BAR_WIDTH_FOR_LABEL,
   TIMELINE_BAR_PERCENTAGE,
@@ -193,8 +195,8 @@ function stateToValue(state, domain, stateType) {
 function getStateLabels(domain) {
   const map = CATEGORICAL_STATE_MAPS[domain] || {};
   const reversed = {};
-  for (const [label, value] of Object.entries(map)) {
-    reversed[value] = label;
+  for (const [state, value] of Object.entries(map)) {
+    reversed[value] = stateLabel(state, domain);
   }
   return reversed;
 }
@@ -283,7 +285,7 @@ function expandStateDataPoints(dataPoints, extendToNow = true) {
  * 將狀態記錄轉換為時間區段
  * @param {Array} records - 按時間排序的狀態記錄
  * @param {number} endTime - 結束時間（預設為現在）
- * @returns {Array} 時間區段 [{state, start, end}]
+ * @returns {Array} 時間區段 [{state, domain, start, end}]
  */
 function recordsToTimelineSegments(records, endTime = Date.now()) {
   if (records.length === 0) return [];
@@ -295,6 +297,7 @@ function recordsToTimelineSegments(records, endTime = Date.now()) {
 
     segments.push({
       state: current.entity_state,
+      domain: current.domain,
       start: parseTimestamp(current.last_changed),
       end: next ? parseTimestamp(next.last_changed) : endTime,
     });
@@ -484,13 +487,13 @@ function parseBinaryTimelineData(records, entityLabel) {
     let color, label;
     if (isUnavailableState(state)) {
       color = BINARY_COLORS.unavailable;
-      label = 'Unavailable';
+      label = stateLabel(state);
     } else if (BINARY_ON_STATES.has(state)) {
       color = BINARY_COLORS.on;
-      label = 'On';
+      label = _t("On");
     } else {
       color = BINARY_COLORS.off;
-      label = 'Off';
+      label = _t("Off");
     }
 
     return {
@@ -536,7 +539,6 @@ function parseCategoricalTimelineData(records, entityLabel, domain) {
   // 4. 取得顏色映射
   const colorMap = CATEGORICAL_COLOR_MAPS[domain] || {};
   const stateMap = CATEGORICAL_STATE_MAPS[domain] || {};
-  const stateLabels = getStateLabels(domain);
 
   // 5. 每個 segment 創建一個 dataset
   const datasets = segments.map((seg) => {
@@ -546,12 +548,10 @@ function parseCategoricalTimelineData(records, entityLabel, domain) {
     let color, label;
     if (isUnavailableState(stateKey)) {
       color = UNAVAILABLE_COLOR;
-      label = 'Unavailable';
     } else {
-      const stateValue = stateMap[state];
-      color = colorMap[stateValue] || '#95a5a6';
-      label = stateLabels[stateValue] || state;
+      color = colorMap[stateMap[state]] || '#95a5a6';
     }
+    label = stateLabel(state, domain);
 
     return {
       label: label,
@@ -600,12 +600,11 @@ function parseTextTimelineData(records, entityLabel) {
     let color, label;
     if (isUnavailableState(stateKey)) {
       color = UNAVAILABLE_COLOR;
-      label = 'N/A';
     } else {
       // 使用狀態文字生成顏色
       color = stringToColor(state);
-      label = state || '';
     }
+    label = stateLabel(state, seg.domain);
 
     return {
       label: label,
@@ -732,23 +731,22 @@ function parseCombinedTimelineData(records, stateType) {
       let color, label;
       if (isUnavailableState(normalizedState)) {
         color = UNAVAILABLE_COLOR;
-        label = 'Unavailable';
+        label = stateLabel(state);
       } else if (stateType === 'binary') {
         if (BINARY_ON_STATES.has(normalizedState)) {
           color = BINARY_COLORS.on;
-          label = 'On';
+          label = _t("On");
         } else {
           color = BINARY_COLORS.off;
-          label = 'Off';
+          label = _t("Off");
         }
       } else {
         // categorical
         const colorMap = CATEGORICAL_COLOR_MAPS[domain] || {};
         const stateMap = CATEGORICAL_STATE_MAPS[domain] || {};
         const stateIndex = stateMap[state];
-        const stateLabels = getStateLabels(domain);
         color = colorMap[stateIndex] || '#95a5a6';
-        label = stateLabels[stateIndex] || state;
+        label = stateLabel(state, domain);
       }
 
       // 創建 data 陣列：每個 entity 對應一個位置，只有當前 entity 有值
@@ -795,7 +793,7 @@ function parseCombinedChartData(records, stateType) {
   let hasUnavailable = false;
 
   for (const record of records) {
-    const entityId = `${record.entity_name || "unknown"}(${record.entity_id_string})`;
+    const entityId = `${record.entity_name || _t("Unknown")}(${record.entity_id_string})`;
     const timestamp = parseTimestamp(record.last_changed);
 
     if (!entityDataMap[entityId]) {
@@ -911,9 +909,9 @@ function parseCombinedChartData(records, stateType) {
       ticks: {
         stepSize: 1,
         callback: (value) => {
-          if (value === 1) return "On";
-          if (value === 0) return "Off";
-          if (value <= UNAVAILABLE_VALUE || value === -1) return "N/A";
+          if (value === 1) return _t("On");
+          if (value === 0) return _t("Off");
+          if (value <= UNAVAILABLE_VALUE || value === -1) return _t("Not available");
           return "";
         },
       },
@@ -924,8 +922,8 @@ function parseCombinedChartData(records, stateType) {
         callbacks: {
           label: (context) => {
             const y = context.parsed.y;
-            if (y === UNAVAILABLE_VALUE || y <= -1) return `${context.dataset.label}: Unavailable`;
-            const state = y === 1 ? "On" : "Off";
+            if (y === UNAVAILABLE_VALUE || y <= -1) return `${context.dataset.label}: ${_t("Not available")}`;
+            const state = y === 1 ? _t("On") : _t("Off");
             return `${context.dataset.label}: ${state}`;
           },
         },
@@ -953,7 +951,7 @@ function parseCombinedChartData(records, stateType) {
       ticks: {
         stepSize: 1,
         callback: (value) => {
-          if (value === UNAVAILABLE_VALUE || value === -1) return "N/A";
+          if (value === UNAVAILABLE_VALUE || value === -1) return _t("Not available");
           return allStateLabels[value] || "";
         },
       },
@@ -964,7 +962,7 @@ function parseCombinedChartData(records, stateType) {
         callbacks: {
           label: (context) => {
             const y = context.parsed.y;
-            if (y === UNAVAILABLE_VALUE || y < 0) return `${context.dataset.label}: Unavailable`;
+            if (y === UNAVAILABLE_VALUE || y < 0) return `${context.dataset.label}: ${_t("Not available")}`;
             const stateName = allStateLabels[y] || y;
             return `${context.dataset.label}: ${stateName}`;
           },
@@ -979,7 +977,7 @@ function parseCombinedChartData(records, stateType) {
         callbacks: {
           label: (context) => {
             const y = context.parsed.y;
-            if (y === null) return `${context.dataset.label}: Unavailable`;
+            if (y === null) return `${context.dataset.label}: ${_t("Not available")}`;
             return `${context.dataset.label}: ${y}`;
           },
         },
@@ -997,27 +995,32 @@ function parseCombinedChartData(records, stateType) {
 }
 
 /**
- * Domain 的顯示標題
+ * Domain 的顯示標題（在呼叫時才取翻譯，這時語言檔已經載入）
+ * @param {string} domain
+ * @returns {string}
  */
-const DOMAIN_TITLES = {
-  sensor: "Sensors",
-  input_number: "Input Numbers",
-  number: "Numbers",
-  counter: "Counters",
-  binary_sensor: "Binary Sensors",
-  switch: "Switches",
-  light: "Lights",
-  input_boolean: "Input Booleans",
-  climate: "Climate",
-  fan: "Fans",
-  cover: "Covers",
-  lock: "Locks",
-  media_player: "Media Players",
-  vacuum: "Vacuums",
-  automation: "Automations",
-  script: "Scripts",
-  scene: "Scenes",
-};
+function getDomainTitle(domain) {
+  const titles = {
+    sensor: _t("Sensors"),
+    input_number: _t("Input numbers"),
+    number: _t("Number values"),
+    counter: _t("Counters"),
+    binary_sensor: _t("Binary sensors"),
+    switch: _t("Switches"),
+    light: _t("Lights"),
+    input_boolean: _t("Toggles"),
+    climate: _t("Climate"),
+    fan: _t("Fan devices"),
+    cover: _t("Covers and blinds"),
+    lock: _t("Door locks"),
+    media_player: _t("Media players"),
+    vacuum: _t("Vacuums"),
+    automation: _t("Automations"),
+    script: _t("Scripts"),
+    scene: _t("Scenes"),
+  };
+  return titles[domain] || domain;
+}
 
 /**
  * 將單一 entity 的 records 轉為數值型圖表資料 (Line Chart)
@@ -1069,7 +1072,7 @@ function parseNumericChartData(records, entityLabel) {
             label: function (context) {
               const y = context.parsed.y;
               if (y === null) {
-                return `${context.dataset.label}: Unavailable`;
+                return `${context.dataset.label}: ${_t("Not available")}`;
               }
               return `${context.dataset.label}: ${y}`;
             },
@@ -1133,9 +1136,9 @@ function parseBinaryChartData(records, entityLabel) {
           ticks: {
             stepSize: 1,
             callback: function (value) {
-              if (value === 1) return "On";
-              if (value === 0) return "Off";
-              if (value <= UNAVAILABLE_VALUE || value === -1) return "N/A";
+              if (value === 1) return _t("On");
+              if (value === 0) return _t("Off");
+              if (value <= UNAVAILABLE_VALUE || value === -1) return _t("Not available");
               return "";
             },
           },
@@ -1149,9 +1152,9 @@ function parseBinaryChartData(records, entityLabel) {
               const y = context.parsed.y;
               let state;
               if (y === UNAVAILABLE_VALUE || y <= -1) {
-                state = "Unavailable";
+                state = _t("Not available");
               } else {
-                state = y === 1 ? "On" : "Off";
+                state = y === 1 ? _t("On") : _t("Off");
               }
               return `${context.dataset.label}: ${state}`;
             },
@@ -1242,7 +1245,7 @@ function parseCategoricalChartData(records, entityLabel, domain) {
           ticks: {
             stepSize: 1,
             callback: function (value) {
-              if (value === UNAVAILABLE_VALUE || value === -1) return "N/A";
+              if (value === UNAVAILABLE_VALUE || value === -1) return _t("Not available");
               return stateLabels[value] || "";
             },
           },
@@ -1255,7 +1258,7 @@ function parseCategoricalChartData(records, entityLabel, domain) {
             label: function (context) {
               const stateValue = context.parsed.y;
               if (stateValue === UNAVAILABLE_VALUE || stateValue < 0) {
-                return `${context.dataset.label}: Unavailable`;
+                return `${context.dataset.label}: ${_t("Not available")}`;
               }
               const stateName = stateLabels[stateValue] || stateValue;
               return `${context.dataset.label}: ${stateName}`;
@@ -1345,7 +1348,7 @@ function parseRecordToSingleChartData(records, entityLabel) {
  */
 function groupRecordsByEntity(records) {
   return records.reduce((acc, record) => {
-    const entityId = `${record.entity_name || "unknown"}(${record.entity_id_string})`;
+    const entityId = `${record.entity_name || _t("Unknown")}(${record.entity_id_string})`;
     if (!acc[entityId]) {
       acc[entityId] = [];
     }
@@ -1404,7 +1407,7 @@ export class HaHistoryRenderer extends Component {
 
         const stateType = getStateType(domain);
         combinedCharts[domain] = {
-          title: DOMAIN_TITLES[domain] || domain,
+          title: getDomainTitle(domain),
           data: parseCombinedChartData(domainRecords, stateType),
         };
       }

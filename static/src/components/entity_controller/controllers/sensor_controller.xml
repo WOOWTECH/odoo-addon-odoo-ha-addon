@@ -6,7 +6,7 @@
             <i class="fa fa-tachometer fa-2x text-muted"/>
             <div class="sensor-value-block">
                 <span class="sensor-value fs-4 fw-bold">
-                    <t t-esc="state.entityState"/>
+                    <t t-esc="entityStateLabel"/>
                 </span>
                 <t t-if="state.attributes?.unit_of_measurement">
                     <span class="sensor-unit text-muted ms-1">

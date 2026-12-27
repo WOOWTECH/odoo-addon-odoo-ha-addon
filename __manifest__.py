@@ -54,6 +54,7 @@
             # 2. 共用工具
             'odoo_ha_addon/static/src/util/debug.js',
             'odoo_ha_addon/static/src/util/color.js',
+            'odoo_ha_addon/static/src/util/state_label.js',
 
             # 3. 共用 Hooks - Entity Control Core
             'odoo_ha_addon/static/src/hooks/entity_control/domain_config.js',
@@ -183,6 +184,7 @@
             # Utilities (shared with backend)
             'odoo_ha_addon/static/src/util/debug.js',
             'odoo_ha_addon/static/src/util/color.js',
+            'odoo_ha_addon/static/src/util/state_label.js',
 
             # Shared Hooks - Entity Control Core (shared with backend)
             'odoo_ha_addon/static/src/hooks/entity_control/domain_config.js',

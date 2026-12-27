@@ -2,6 +2,7 @@
 
 import { Component, useState, onMounted, onWillUnmount } from "@odoo/owl";
 import { registry } from "@web/core/registry";
+import { stateLabel } from "../util/state_label";
 import { fetchGroupState } from "./portal_entity_service";
 import { PortalEntityController } from "./portal_entity_controller";
 
@@ -105,6 +106,10 @@ export class PortalGroupInfo extends Component {
         return this.state.entities.filter(
             e => e.entity_state === "unavailable" || e.entity_state === "unknown"
         ).length;
+    }
+
+    getStateLabel(entity) {
+        return stateLabel(entity.entity_state, entity.domain);
     }
 
     get hasEntities() {

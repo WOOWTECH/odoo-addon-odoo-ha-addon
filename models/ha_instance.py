@@ -645,70 +645,87 @@ class HAInstance(models.Model):
         1. Labels（Area/Device 需要 Label 存在）
         2. Areas（Device 需要 Area 存在）
         3. Devices
+
+        三個部分各自回報結果，通知依實際結果顯示成功、部分成功或失敗。
+        錯誤原因可能含 HA 網址，只寫日誌、不放進通知。
         """
         ensure_ha_manager(self.env)
         self.ensure_one()
 
+        def notify(title, message, msg_type):
+            return {
+                'type': 'ir.actions.client',
+                'tag': 'display_notification',
+                'params': {
+                    'title': title,
+                    'message': message,
+                    'type': msg_type,
+                    'sticky': msg_type != 'success',
+                }
+            }
+
         try:
             _logger.info(f"=== Starting registry sync for instance: {self.name} (ID: {self.id}) ===")
-
-            # Step 1: Sync Labels
-            _logger.info("Step 1: Syncing Labels...")
-            self.env['ha.label'].sudo().sync_labels_from_ha(instance_id=self.id)
-            label_count = self.env['ha.label'].sudo().search_count([
-                ('ha_instance_id', '=', self.id)
-            ])
-
-            # Step 2: Sync Areas
-            _logger.info("Step 2: Syncing Areas...")
-            self.env['ha.area'].sudo().sync_areas_from_ha(instance_id=self.id)
-            area_count = self.env['ha.area'].sudo().search_count([
-                ('ha_instance_id', '=', self.id)
-            ])
-
-            # Step 3: Sync Devices
-            _logger.info("Step 3: Syncing Devices...")
-            self.env['ha.device'].sudo().sync_devices_from_ha(instance_id=self.id)
-            device_count = self.env['ha.device'].sudo().search_count([
-                ('ha_instance_id', '=', self.id)
-            ])
-
-            _logger.info(
-                f"Registry sync completed for instance '{self.name}': "
-                f"labels={label_count}, areas={area_count}, devices={device_count}"
-            )
-
-            return {
-                'type': 'ir.actions.client',
-                'tag': 'display_notification',
-                'params': {
-                    'title': _('Registry Synced'),
-                    'message': _("Successfully synced from %s:\n"
-                               "• Labels: %d\n"
-                               "• Areas: %d\n"
-                               "• Devices: %d") % (
-                                   self.name,
-                                   label_count,
-                                   area_count,
-                                   device_count
-                               ),
-                    'type': 'success',
-                    'sticky': False,
-                }
-            }
-
+            # sudo: 系統層級同步，需要寫入所有用戶可見的記錄
+            results = [
+                (_('Labels'), self.env['ha.label'].sudo().sync_labels_from_ha(instance_id=self.id)),
+                (_('Areas'), self.env['ha.area'].sudo().sync_areas_from_ha(instance_id=self.id)),
+                (_('Devices'), self.env['ha.device'].sudo().sync_devices_from_ha(instance_id=self.id)),
+            ]
         except Exception as e:
             _logger.error(f"Failed to sync registry for {self.name}: {str(e)}", exc_info=True)
-            return {
-                'type': 'ir.actions.client',
-                'tag': 'display_notification',
-                'params': {
-                    'title': _('Registry Sync Failed'),
-                    'message': _("Failed to sync registry: %s") % str(e),
-                    'type': 'danger',
-                    'sticky': True,
-                }
-            }
+            return notify(
+                _('Registry Sync Failed'),
+                _("The synchronization of %s stopped because of an unexpected error. "
+                  "The server log has the details.", self.name),
+                'danger')
+
+        _logger.info(f"Registry sync finished for instance '{self.name}': {[result for _part, result in results]}")
+
+        synced_count = sum(result['created'] + result['updated'] for _part, result in results)
+        has_failure = any(not result['success'] or result['failed'] for _part, result in results)
+
+        if has_failure and not synced_count:
+            return notify(
+                _('Registry Sync Failed'),
+                _("No labels, areas or devices were synced from %s. Please check that Home Assistant is running "
+                  "and that the WebSocket service is connected. The server log has the details.", self.name),
+                'danger')
+
+        if not has_failure and not synced_count:
+            return notify(
+                _('Nothing to Sync'),
+                _("Home Assistant returned no labels, areas or devices for %s.", self.name),
+                'warning')
+
+        if not has_failure:
+            return notify(
+                _('Registry Synced'),
+                _("Successfully synced from %s:\n"
+                  "• Labels: %d\n"
+                  "• Areas: %d\n"
+                  "• Devices: %d") % (
+                      self.name, *(result['created'] + result['updated'] for _part, result in results)),
+                'success')
+
+        lines = []
+        for part, result in results:
+            count = result['created'] + result['updated']
+            if not result['success']:
+                lines.append(_("• %s: not synced", part))
+            elif result['failed']:
+                lines.append(_("• %(part)s: %(count)s synced, %(failed)s failed",
+                               part=part, count=count, failed=result['failed']))
+            else:
+                lines.append(_("• %(part)s: %(count)s synced", part=part, count=count))
+        return notify(
+            _('Registry Partly Synced'),
+            '\n'.join([
+                _("Only a part was synced from %s:", self.name),
+                *lines,
+                _("The server log has the details."),
+            ]),
+            'warning')
 
     def action_sync_entities(self):
         """
@@ -727,7 +744,7 @@ class HAInstance(models.Model):
             # sync_area_relations=True 會自動同步 Entity-Area 關聯
             # Note: 不使用 cr.commit()，讓 Odoo ORM 自動管理 transaction
             # sudo: 系統層級同步，需要建立/更新所有用戶可見的 entities
-            # 成功時 last_sync_date 由該方法更新；失敗時回傳 False，時間保持不變
+            # 收到實體時 last_sync_date 由該方法更新；沒收到時回傳 False，時間保持不變
             synced = self.env['ha.entity'].sudo().sync_entity_states_from_ha(
                 instance_id=self.id,
                 sync_area_relations=True
@@ -743,6 +760,26 @@ class HAInstance(models.Model):
                                      "and that the API URL and the access token are correct. "
                                      "The server log has the details.", self.name),
                         'type': 'danger',
+                        'sticky': True,
+                    }
+                }
+
+            if synced['failed'] or not synced['relations']:
+                lines = [_("%(count)s of %(total)s entities were synced from %(instance)s.",
+                           count=synced['received'] - synced['failed'], total=synced['received'],
+                           instance=self.name)]
+                if not synced['relations']:
+                    lines.append(_("The areas, labels and devices of the entities were not fully updated. "
+                                   "Please check that the WebSocket service is connected."))
+                lines.append(_("The server log has the details."))
+                all_failed = synced['failed'] == synced['received']
+                return {
+                    'type': 'ir.actions.client',
+                    'tag': 'display_notification',
+                    'params': {
+                        'title': _('Entity Sync Failed') if all_failed else _('Entities Partly Synced'),
+                        'message': '\n'.join(lines),
+                        'type': 'danger' if all_failed else 'warning',
                         'sticky': True,
                     }
                 }
@@ -816,7 +853,26 @@ class HAInstance(models.Model):
             # Phase 4 完成：已支援 instance_id 參數，只同步該實例的實體
             # Note: 不使用 cr.commit()，讓 Odoo ORM 自動管理 transaction
             # sudo: 系統層級同步，需要寫入所有用戶可見的歷史記錄
-            self.env['ha.entity.history'].sudo().sync_entity_history_from_ha(instance_id=self.id)
+            result = self.env['ha.entity.history'].sudo().sync_entity_history_from_ha(instance_id=self.id)
+
+            if result['failed']:
+                all_failed = result['failed'] >= result['entities']
+                return {
+                    'type': 'ir.actions.client',
+                    'tag': 'display_notification',
+                    'params': {
+                        'title': _('History Sync Failed') if all_failed else _('History Partly Synced'),
+                        'message': '\n'.join([
+                            _("The history of %(failed)s of %(total)s entities from %(instance)s could not be fully synced. "
+                              "Please check that Home Assistant is running and that the API URL and the access token "
+                              "are correct.",
+                              failed=result['failed'], total=result['entities'], instance=self.name),
+                            _("The server log has the details."),
+                        ]),
+                        'type': 'danger' if all_failed else 'warning',
+                        'sticky': True,
+                    }
+                }
 
             # 讀取此實例的歷史記錄數量
             # sudo: 統計所有歷史記錄，不受用戶權限限制

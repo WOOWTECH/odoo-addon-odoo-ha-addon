@@ -5,7 +5,7 @@
         <div class="number-controller">
             <div class="d-flex align-items-center gap-2">
                 <i class="fa fa-sliders fa-lg text-muted"/>
-                <span class="fs-5 fw-bold"><t t-esc="state.entityState"/></span>
+                <span class="fs-5 fw-bold"><t t-esc="entityStateLabel"/></span>
                 <t t-if="state.attributes?.unit_of_measurement">
                     <span class="text-muted"><t t-esc="state.attributes.unit_of_measurement"/></span>
                 </t>

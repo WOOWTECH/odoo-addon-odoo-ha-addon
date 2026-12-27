@@ -1,6 +1,6 @@
 from odoo import models, fields, api
 import logging
-from .common.utils import ensure_ha_manager
+from .common.utils import ensure_ha_manager, notify_ha_not_updated
 import json
 
 _logger = logging.getLogger(__name__)
@@ -71,11 +71,14 @@ class HAArea(models.Model):
 
         # 若是從 HA 同步過來的，不再回傳給 HA（防止循環）
         if not self.env.context.get('from_ha_sync'):
+            failed = []
             for record in records:
                 try:
                     record._create_area_in_ha()
                 except Exception as e:
+                    failed.append(record.name)
                     _logger.error(f"Failed to sync area {record.name} to HA: {e}")
+            notify_ha_not_updated(self.env, failed)
 
         return records
 
@@ -89,11 +92,14 @@ class HAArea(models.Model):
 
         # 若是從 HA 同步過來的，不再回傳給 HA（防止循環）
         if not self.env.context.get('from_ha_sync'):
+            failed = []
             for record in self:
                 try:
                     record._update_area_in_ha()
                 except Exception as e:
+                    failed.append(record.name)
                     _logger.error(f"Failed to sync area update {record.name} to HA: {e}")
+            notify_ha_not_updated(self.env, failed)
 
         return result
 
@@ -110,6 +116,7 @@ class HAArea(models.Model):
 
         # 若是從 HA 同步過來的，不再回傳給 HA（防止循環）
         if not self.env.context.get('from_ha_sync'):
+            failed = []
             for area_id, instance_id, name in areas_to_delete:
                 if not area_id:
                     _logger.info(f"Skipping HA delete for area '{name}' - not synced to HA yet")
@@ -117,7 +124,9 @@ class HAArea(models.Model):
                 try:
                     self._delete_area_in_ha(area_id, instance_id)
                 except Exception as e:
+                    failed.append(name)
                     _logger.error(f"Failed to delete area {name} from HA: {e}")
+            notify_ha_not_updated(self.env, failed)
 
         return result
 
@@ -373,6 +382,10 @@ class HAArea(models.Model):
 
         Args:
             instance_id: HA 實例 ID (Phase 3 & 3.1)，如果為 None 則使用 HAInstanceHelper
+
+        Returns:
+            dict: {'success': bool, 'created': int, 'updated': int, 'failed': int}
+                success 表示有取得清單；failed 是取得後無法儲存的筆數
         """
         ensure_ha_manager(self.env)
         _logger.info(f"=== Starting sync_areas_from_ha (instance_id={instance_id}) ===")
@@ -384,7 +397,7 @@ class HAArea(models.Model):
                 instance_id = HAInstanceHelper.get_current_instance(self.env, logger=_logger)
                 if not instance_id:
                     _logger.error("No HA instance available")
-                    return
+                    return {'success': False, 'created': 0, 'updated': 0, 'failed': 0}
 
             # 創建 WebSocket client（傳入明確的 instance_id）
             from odoo.addons.odoo_ha_addon.models.common.websocket_client import get_websocket_client
@@ -396,17 +409,20 @@ class HAArea(models.Model):
             if not result or not isinstance(result, list):
                 _logger.warning("No areas received from Home Assistant or invalid format")
                 _logger.debug(f"Received result: {result}")
-                return
+                # 空清單是正常結果（HA 沒有建立任何 area）
+                return {'success': isinstance(result, list), 'created': 0, 'updated': 0, 'failed': 0}
 
             _logger.info(f"Received {len(result)} areas from Home Assistant (instance {instance_id})")
 
             # Phase 3: 批次處理 areas，傳入 instance_id
-            self._batch_update_areas(result, instance_id)
+            counts = self._batch_update_areas(result, instance_id)
 
             _logger.info("=== sync_areas_from_ha completed ===")
+            return dict(counts, success=True)
 
         except Exception as e:
             _logger.error(f"Failed to sync areas: {e}", exc_info=True)
+            return {'success': False, 'created': 0, 'updated': 0, 'failed': 0}
 
     def _batch_update_areas(self, areas_data, instance_id):
         """
@@ -417,19 +433,32 @@ class HAArea(models.Model):
         Args:
             areas_data: HA 回傳的 area 資料列表
             instance_id: HA 實例 ID (Phase 3)
+
+        Returns:
+            dict: {'created': int, 'updated': int, 'failed': int}
         """
         created_count = 0
         updated_count = 0
+        failed_count = 0
 
         for area_data in areas_data:
             try:
-                action, _ = self._sync_area_from_ha_data(area_data, instance_id)
+                # savepoint：單筆失敗不影響其他筆
+                with self.env.cr.savepoint():
+                    action, _ = self._sync_area_from_ha_data(area_data, instance_id)
                 if action == 'created':
                     created_count += 1
                 elif action == 'updated':
                     updated_count += 1
+                else:
+                    failed_count += 1
 
             except Exception as e:
+                failed_count += 1
                 _logger.error(f"Error processing area {area_data.get('area_id')}: {e}")
 
-        _logger.info(f"Area sync (instance {instance_id}): {created_count} created, {updated_count} updated")
+        _logger.info(
+            f"Area sync (instance {instance_id}): {created_count} created, "
+            f"{updated_count} updated, {failed_count} failed"
+        )
+        return {'created': created_count, 'updated': updated_count, 'failed': failed_count}

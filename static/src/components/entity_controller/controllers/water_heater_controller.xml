@@ -8,7 +8,7 @@
                 <span class="fs-5">
                     <t t-esc="state.attributes?.current_temperature || '--'"/>°C
                 </span>
-                <span class="badge bg-secondary"><t t-esc="state.entityState"/></span>
+                <span class="badge bg-secondary"><t t-esc="entityStateLabel"/></span>
             </div>
 
             <t t-if="state.attributes?.temperature !== undefined">

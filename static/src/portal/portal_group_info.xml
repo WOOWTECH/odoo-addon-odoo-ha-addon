@@ -70,7 +70,7 @@
                                 <!-- 狀態 Badge -->
                                 <div class="entity-state">
                                     <span class="toggle-state-badge" t-att-class="{'is-on': entity.entity_state === 'on', 'is-off': entity.entity_state !== 'on'}">
-                                        <t t-esc="entity.entity_state"/>
+                                        <t t-esc="getStateLabel(entity)"/>
                                     </span>
                                 </div>
 

@@ -2,6 +2,7 @@
 
 import { Component, useState, onMounted, onWillUnmount } from "@odoo/owl";
 import { registry } from "@web/core/registry";
+import { stateLabel } from "../util/state_label";
 import { fetchState } from "./portal_entity_service";
 
 /**
@@ -57,6 +58,10 @@ export class PortalLiveStatus extends Component {
             this.stopPolling();
             document.removeEventListener("visibilitychange", this.onVisibilityChange);
         });
+    }
+
+    get entityStateLabel() {
+        return stateLabel(this.state.entityState);
     }
 
     // ========================================

@@ -4,6 +4,7 @@
 import asyncio
 import json
 import re
+from collections import defaultdict
 from pathlib import Path
 from unittest.mock import patch
 
@@ -14,8 +15,10 @@ from websockets.exceptions import WebSocketException
 from odoo.exceptions import ValidationError
 from odoo.tests import HttpCase, TransactionCase, tagged
 from odoo.tools import file_path
+from odoo.tools.translate import code_translations
 
 from odoo.addons.odoo_ha_addon.models.common.websocket_client import WebSocketClient
+from odoo.addons.odoo_ha_addon.models.ha_entity import FREE_TEXT_DOMAINS
 
 class FakeWebSocket:
     """Home Assistant's side of the connection: a list of answers, or an exception instead of one"""
@@ -154,6 +157,59 @@ class TestI18n(TransactionCase):
                     self.assertEqual(action['params']['type'], 'success' if replies[-1] == {'type': 'auth_ok'} else 'danger')
         draft = self.env['ha.instance'].new({'name': 'Draft', 'api_url': 'ftp://ha'})
         self.assertEqual(draft.with_context(lang='zh_TW').test_connection()['message'], '無效的 API URL 格式：ftp://ha')
+
+
+    def test_web_terms_agree_with_the_other_modules(self):
+        """The web client keeps one dictionary for all modules: a term translated twice has to be translated alike"""
+        def terms(module):
+            messages = code_translations.get_web_translations(module, 'zh_TW')['messages']
+            return {message['id']: message['string'] for message in messages}
+
+        ours = terms('odoo_ha_addon')
+        self.assertIn('Not available', ours)
+        # The other modules do not always agree either ("Loading...")
+        theirs = defaultdict(set)
+        for module in self.env['ir.module.module'].search([('state', '=', 'installed'), ('name', '!=', 'odoo_ha_addon')]):
+            for term, text in terms(module.name).items():
+                theirs[term].add(text)
+        self.assertFalse({term: (text, theirs[term]) for term, text in ours.items()
+                          if term in theirs and text not in theirs[term]})
+
+    def test_state_names(self):
+        self.env['res.lang']._activate_lang('zh_TW')
+        entity = self.env['ha.entity'].new({'domain': 'light'})
+        for domain, state, name, name_zh in (
+            ('light', 'on', 'On', '開'),
+            ('light', 'off', 'Off', '關'),
+            ('light', 'unavailable', 'Not available', '不可用'),
+            ('sensor', 'unknown', 'Unknown', '未知'),
+            ('climate', 'heat_cool', 'Heat/Cool mode', '冷暖氣模式'),
+            ('device_tracker', 'not_home', 'Away from home', '外出'),
+            # What a user or a device wrote is shown as it is
+            ('sensor', 'on', 'on', 'on'),
+            ('input_select', 'home', 'home', 'home'),
+            ('sensor', '21.5', '21.5', '21.5'),
+            ('vacuum', 'some_new_state', 'some_new_state', 'some_new_state'),
+            ('light', False, '', ''),
+        ):
+            entity.update({'domain': domain, 'entity_state': state})
+            with self.subTest(domain=domain, state=state):
+                self.assertEqual(entity.with_context(lang='en_US')._get_state_label(), name)
+                self.assertEqual(entity.with_context(lang='zh_TW')._get_state_label(), name_zh)
+                self.assertEqual(entity.entity_state, state)
+
+    def test_state_names_are_the_same_in_python_and_javascript(self):
+        script = Path(file_path('odoo_ha_addon/static/src/util/state_label.js')).read_text(encoding='utf-8')
+        names = re.findall(r'^    (\w+): _t\("([^"]+)"\),$', script.split('export function repeatTitle')[0], re.M)
+        self.assertGreater(len(names), 25)
+        for state, name in names:
+            entity = self.env['ha.entity'].new({'domain': 'light', 'entity_state': state})
+            self.assertEqual(entity.with_context(lang='en_US')._get_state_label(), name)
+        source = Path(file_path('odoo_ha_addon/models/ha_entity.py')).read_text(encoding='utf-8')
+        body = source.split('def _get_state_label')[1].split('}.get(key, state)')[0]
+        self.assertEqual(set(re.findall(r"'(\w+)': _\(", body)), {state for state, _name in names})
+        free_text = re.search(r'FREE_TEXT_DOMAINS = new Set\(\[(.*?)\]\)', script, re.S).group(1)
+        self.assertEqual(set(re.findall(r'"(\w+)"', free_text)), FREE_TEXT_DOMAINS)
 
 
 @tagged('post_install', '-at_install')

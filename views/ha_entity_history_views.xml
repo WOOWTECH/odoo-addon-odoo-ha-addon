@@ -4,7 +4,7 @@
         <field name="name">ha.entity.history.list</field>
         <field name="model">ha.entity.history</field>
         <field name="arch" type="xml">
-            <list string="Hisotry">
+            <list string="History">
                 <field name="id"/>
                 <field name="domain"/>
                 <!-- <field name="entity_id" string="Entity Name"/> --> <!-- 會是關聯的 entity.name -->

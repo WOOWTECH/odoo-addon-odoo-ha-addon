@@ -77,7 +77,7 @@ export class AreaDashboard extends Component {
         const result = await this.haDataService.getInstances();
         if (result.success) {
           const instance = result.data.instances.find(inst => inst.id === this.instanceId);
-          this.currentInstanceName = instance?.name || 'Unknown';
+          this.currentInstanceName = instance?.name || _t("Unknown");
           debug('[AreaDashboard] Instance name:', this.currentInstanceName);
         }
       }
