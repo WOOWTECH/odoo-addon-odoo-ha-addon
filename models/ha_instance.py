@@ -856,7 +856,8 @@ class HAInstance(models.Model):
             result = self.env['ha.entity.history'].sudo().sync_entity_history_from_ha(instance_id=self.id)
 
             if result['failed']:
-                all_failed = result['failed'] >= result['entities']
+                # 每個實體都只有幾筆記錄失敗時仍是部分成功
+                all_failed = result['unsaved'] >= result['entities']
                 return {
                     'type': 'ir.actions.client',
                     'tag': 'display_notification',

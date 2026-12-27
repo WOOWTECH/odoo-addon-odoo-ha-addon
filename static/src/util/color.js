@@ -1,7 +1,7 @@
 /** @odoo-module */
 
 /**
- * 判斷顏色是否為淺色（用於決定文字顏色）
+ * 判斷顏色是否為淺色（用於決定文字顏色）；兩種格式都比較感知亮度，黃、綠色的亮度比同樣 lightness 的藍色高
  * 支援 Hex 和 HSL 格式
  * @param {string} color - Hex color string (e.g., "#ffffff") or HSL string (e.g., "hsl(180, 70%, 50%)")
  * @returns {boolean} - True if the color is light, false otherwise
@@ -12,9 +12,13 @@ export function isLightColor(color) {
   // Handle HSL format: hsl(hue, saturation%, lightness%)
   const hslMatch = color.match(/hsl\(\s*(\d+)\s*,\s*(\d+)%\s*,\s*(\d+)%\s*\)/i);
   if (hslMatch) {
-    const lightness = parseInt(hslMatch[3], 10);
-    // Lightness > 50% is considered light
-    return lightness > 50;
+    const [hue, saturation, lightness] = hslMatch.slice(1).map(Number);
+    const amplitude = (saturation / 100) * Math.min(lightness / 100, 1 - lightness / 100);
+    const channel = (n) => {
+      const k = (n + hue / 30) % 12;
+      return lightness / 100 - amplitude * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    };
+    return 0.299 * channel(0) + 0.587 * channel(8) + 0.114 * channel(4) > 0.5;
   }
 
   // Handle Hex format

@@ -77,9 +77,12 @@ def notify_ha_not_updated(env, names):
     The Odoo record is kept on purpose (HA may just be offline), so without
     this warning the saved form looks like a complete success, although the
     next synchronisation may undo the change. The reason is only logged.
+    The texts are in the user's language, also when the context has none.
     """
     if not names:
         return
+    if not env.context.get('lang'):
+        env = env(context={**env.context, 'lang': env.user.lang})
     env.user.partner_id._bus_send('simple_notification', {
         'type': 'warning',
         'title': env._('Home Assistant Not Updated'),

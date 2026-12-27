@@ -35,8 +35,7 @@ def _create_history(env, instance, entity_id, state, moment):
     })
 
 
-@tagged('post_install', '-at_install', 'ha_history')
-class TestHistoryInBrowser(HttpCase):
+class HistoryBrowserCase(HttpCase):
 
     def _browser_js(self, tz, code):
         navigate_to = ChromeBrowser.navigate_to
@@ -49,6 +48,10 @@ class TestHistoryInBrowser(HttpCase):
             self.browser_js(
                 '/odoo/action-odoo_ha_addon.entity_history_action', code, login=LOGIN,
                 ready="!!document.querySelector('.hahistory-toolbar')")
+
+
+@tagged('post_install', '-at_install', 'ha_history')
+class TestHistoryInBrowser(HistoryBrowserCase):
 
     def _check_time_zone(self, tz):
         self.env['res.users'].with_context(no_reset_password=True).create({

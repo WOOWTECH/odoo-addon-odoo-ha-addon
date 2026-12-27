@@ -34,10 +34,34 @@ msgid "%(count)s of %(total)s entities were synced from %(instance)s."
 msgstr "已從 %(instance)s 同步 %(count)s／%(total)s 個實體。"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.js:0
+msgid "%(days)sd %(hours)sh"
+msgstr "%(days)s 天 %(hours)s 小時"
+
+#. module: odoo_ha_addon
 #. odoo-python
 #: code:addons/odoo_ha_addon/controllers/controllers.py:0
 msgid "%(field)s is required"
 msgstr "%(field)s 為必填"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.js:0
+msgid "%(hours)sh %(minutes)sm"
+msgstr "%(hours)s 小時 %(minutes)s 分"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.js:0
+msgid "%(minutes)sm %(seconds)ss"
+msgstr "%(minutes)s 分 %(seconds)s 秒"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.js:0
+msgid "%(seconds)ss"
+msgstr "%(seconds)s 秒"
 
 #. module: odoo_ha_addon
 #. odoo-python
@@ -3899,6 +3923,12 @@ msgstr "沒有啟動任何 WebSocket 服務：沒有已填寫 API URL 與存取�
 #: code:addons/odoo_ha_addon/controllers/controllers.py:0
 msgid "No active HA instance available"
 msgstr "沒有可用的活躍 HA 實例"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.xml:0
+msgid "No chartable data"
+msgstr "沒有可繪製成圖表的資料"
 
 #. module: odoo_ha_addon
 #. odoo-javascript

@@ -7,6 +7,7 @@ from odoo import fields
 from odoo.tests import TransactionCase, tagged
 
 from odoo.addons.odoo_ha_addon.models.common import websocket_client, websocket_thread_manager
+from odoo.addons.odoo_ha_addon.models.common.utils import notify_ha_not_updated
 
 MODELS = 'odoo.addons.odoo_ha_addon.models'
 SECRET = 'http://secret.invalid:8123/api?token=abc123'
@@ -142,8 +143,11 @@ class TestRegistrySyncResult(OperationResultCase):
 @tagged('post_install', '-at_install', 'ha_sync_result')
 class TestHistorySyncResult(OperationResultCase):
 
-    def _sync(self, failing, lang='en_US'):
-        """Three entities are recorded; the history of ``failing`` of them cannot be fetched"""
+    def _sync(self, failing, lang='en_US', saved=(0, 0)):
+        """
+        Three entities are recorded; the history of ``failing`` of them has an
+        error, after ``saved`` records of each were created / already there
+        """
         Entity = self.env['ha.entity']
         Entity.search([('ha_instance_id', '=', self.instance.id)]).unlink()
         entities = Entity.create([{
@@ -154,7 +158,7 @@ class TestHistorySyncResult(OperationResultCase):
 
         def fetch(_records, entity_id, *_args):
             # The real method opens its own cursor in a thread
-            return (entity_id, 0, 0, SECRET) if entity_id in broken else (entity_id, 1, 0, None)
+            return (entity_id, *saved, SECRET) if entity_id in broken else (entity_id, 1, 0, None)
 
         with patch.object(type(self.env['ha.entity.history']), '_fetch_entity_history_threaded', fetch):
             return self.instance.with_context(lang=lang).action_sync_history()['params']
@@ -171,6 +175,17 @@ class TestHistorySyncResult(OperationResultCase):
                 self.assertEqual((params['type'], params['title'], params['sticky']), (msg_type, title, True))
                 self.assertIn(text, params['message'])
                 self.assertNotIn('secret', params['message'])
+
+    def test_one_bad_record_in_every_entity_is_a_partial_success(self):
+        for lang, title, text in (
+            ('en_US', 'History Partly Synced', 'The history of 3 of 3 entities from Result'),
+            ('zh_TW', '歷史記錄僅部分同步', 'Result 的 3 個實體中'),
+        ):
+            for saved in ((9, 0), (0, 9)):
+                with self.subTest(lang=lang, saved=saved), self.assertLogs(MODELS, 'ERROR'):
+                    params = self._sync(3, lang, saved)
+                    self.assertEqual((params['type'], params['title'], params['sticky']), ('warning', title, True))
+                    self.assertIn(text, params['message'])
 
     def test_a_record_that_cannot_be_saved_counts_as_failed(self):
         entity = self.env['ha.entity'].create({
@@ -212,6 +227,7 @@ class TestOtherResults(OperationResultCase):
 
     def test_change_that_does_not_reach_home_assistant(self):
         """The change stays in Odoo, and the user is told that Home Assistant does not have it"""
+        self.env.user.lang = 'en_US'
         values = {'ha_instance_id': self.instance.id}
         area, label, device = [
             self.env[model].with_context(from_ha_sync=True).create({**values, **vals}).with_context(from_ha_sync=False)
@@ -247,6 +263,17 @@ class TestOtherResults(OperationResultCase):
                 area.write({'name': 'Attic'})
                 bus_send.assert_not_called()
         self.assertEqual((area.name, device.name_by_user, entity.name), ('Attic', 'Big lamp', 'Small lamp'))
+
+    def test_the_warning_is_in_the_language_of_the_user(self):
+        """Also when the change comes from code or an API without a language in the context"""
+        self.env.user.lang = 'zh_TW'
+        for lang, title in ((None, 'Home Assistant 未更新'), ('en_US', 'Home Assistant Not Updated')):
+            context = {'lang': lang} if lang else {}
+            with self.subTest(lang=lang), patch.object(type(self.env['res.partner']), '_bus_send') as bus_send:
+                notify_ha_not_updated(self.env(context=context), ['Attic'])
+                message = bus_send.call_args.args[1]
+                self.assertEqual(message['title'], title)
+                self.assertIn('Attic', message['message'])
 
     def test_reminder_that_could_not_be_created_is_not_marked_as_sent(self):
         entity = self.env['ha.entity'].create({

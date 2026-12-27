@@ -1,6 +1,5 @@
 /** @odoo-module */
 
-import { KeepLast } from "@web/core/utils/concurrency";
 import { debug } from "../../util/debug";
 
 export class HaHistoryModel {
@@ -14,31 +13,41 @@ export class HaHistoryModel {
     this.limit = limit;
     this.maxPointsPerEntity = maxPointsPerEntity || 500;
 
-    this.keepLast = new KeepLast();
+    this.searchDomain = [];
+    this.lastRequest = null;
 
     this.records = [];
   }
 
   /**
+   * 載入歷史記錄；較早送出的請求可能較晚回來，只採用最後一次的結果
    *
-   * @param {array} domain 這裡的 domain 是指 search domain，https://learnopenerp.blogspot.com/2021/08/list-of-search-domain-operators-odoo.html
+   * @param {array} [domain] 這裡的 domain 是指 search domain，https://learnopenerp.blogspot.com/2021/08/list-of-search-domain-operators-odoo.html
+   *   省略時沿用上一次的 domain（資料更新時重新載入）
    */
-  async loadHistory(domain) {
-    const taskFun = async () => {
-      debug("get_downsampled_history HaHistory", {
-        domain: domain,
-        supported_domains: this.domains,
-        max_points: this.maxPointsPerEntity,
-      });
+  async loadHistory(domain = this.searchDomain) {
+    this.searchDomain = domain;
+    debug("get_downsampled_history HaHistory", {
+      domain: domain,
+      supported_domains: this.domains,
+      max_points: this.maxPointsPerEntity,
+    });
 
-      const records = await this.orm.call(
-        this.resModel,
-        "get_downsampled_history",
-        [domain, this.domains, this.maxPointsPerEntity]
-      );
-
-      this.records = records;
-    };
-    return this.keepLast.add(taskFun());
+    const request = this.orm.call(
+      this.resModel,
+      "get_downsampled_history",
+      [domain, this.domains, this.maxPointsPerEntity]
+    );
+    this.lastRequest = request;
+    try {
+      const records = await request;
+      if (request === this.lastRequest) {
+        this.records = records;
+      }
+    } catch (error) {
+      if (request === this.lastRequest) {
+        throw error;
+      }
+    }
   }
 }

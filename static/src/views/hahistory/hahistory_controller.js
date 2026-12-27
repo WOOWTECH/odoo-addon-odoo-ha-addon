@@ -52,7 +52,7 @@ export class HaHistoryController extends Component {
     // 訂閱歷史記錄更新（通過 Service callback）
     this.historyUpdateHandler = async () => {
       debug("HaHistory: Reloading history data");
-      await this.model.loadHistory(this.props.domain);
+      await this.model.loadHistory();
       this.state.updateKey++; // 強制 renderer 更新
     };
     this.haDataService.onGlobalState(
@@ -64,7 +64,7 @@ export class HaHistoryController extends Component {
     this.entityUpdateHandler = async () => {
       debug("HaHistory: Entity updated, clearing cache and reloading");
       this.haDataService.clearCache();
-      await this.model.loadHistory(this.props.domain);
+      await this.model.loadHistory();
       this.state.updateKey++; // 強制 renderer 更新
     };
     this.haDataService.onGlobalState(
@@ -76,7 +76,7 @@ export class HaHistoryController extends Component {
     this.instanceSwitchedHandler = async ({ instanceId, instanceName }) => {
       debug(`HaHistory: Instance switched to ${instanceName}, reloading history data`);
       this.haDataService.clearCache();
-      await this.model.loadHistory(this.props.domain);
+      await this.model.loadHistory();
       this.state.updateKey++; // 強制 renderer 更新
     };
     this.haDataService.onGlobalState(
@@ -90,9 +90,9 @@ export class HaHistoryController extends Component {
     });
 
     onWillUpdateProps(async (nextProps) => {
-      // 若 search domain 的過濾條件有變化
+      // 若 search domain 的過濾條件有變化（與最後一次載入的比較，載入中又改回來時才會重新載入）
       if (
-        JSON.stringify(nextProps.domain) !== JSON.stringify(this.props.domain)
+        JSON.stringify(nextProps.domain) !== JSON.stringify(this.model.searchDomain)
       ) {
         await this.model.loadHistory(nextProps.domain);
         this.state.updateKey++; // 強制 renderer 更新

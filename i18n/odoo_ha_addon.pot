@@ -33,9 +33,33 @@ msgid "%(count)s of %(total)s entities were synced from %(instance)s."
 msgstr ""
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.js:0
+msgid "%(days)sd %(hours)sh"
+msgstr ""
+
+#. module: odoo_ha_addon
 #. odoo-python
 #: code:addons/odoo_ha_addon/controllers/controllers.py:0
 msgid "%(field)s is required"
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.js:0
+msgid "%(hours)sh %(minutes)sm"
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.js:0
+msgid "%(minutes)sm %(seconds)ss"
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.js:0
+msgid "%(seconds)ss"
 msgstr ""
 
 #. module: odoo_ha_addon
@@ -3837,6 +3861,12 @@ msgstr ""
 #. odoo-python
 #: code:addons/odoo_ha_addon/controllers/controllers.py:0
 msgid "No active HA instance available"
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.xml:0
+msgid "No chartable data"
 msgstr ""
 
 #. module: odoo_ha_addon

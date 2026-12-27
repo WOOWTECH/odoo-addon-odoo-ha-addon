@@ -270,7 +270,8 @@ class HAEntityHistory(models.Model):
             instance_id: HA 實例 ID（可選，預設使用當前實例）
 
         Returns:
-            dict: {'entities': 啟用歷史記錄的實體數, 'failed': 其中同步失敗的實體數}
+            dict: {'entities': 啟用歷史記錄的實體數, 'failed': 其中沒有完整同步的實體數,
+                   'unsaved': failed 之中連一筆記錄都沒有的實體數}
                 失敗只寫日誌、不拋出例外，排程才不會因為連不上 HA 而被 Odoo 停用
         """
         ensure_ha_manager(self.env)
@@ -282,7 +283,7 @@ class HAEntityHistory(models.Model):
 
         if not instance_id:
             _logger.error("No HA instance available")
-            return {'entities': 0, 'failed': 0}
+            return {'entities': 0, 'failed': 0, 'unsaved': 0}
 
         instance = self.env['ha.instance'].browse(instance_id)
         _logger.info(f"Syncing history for instance: {instance.name} (ID: {instance_id})")
@@ -295,7 +296,7 @@ class HAEntityHistory(models.Model):
 
         if not entities:
             _logger.info(f"No entities with history recording enabled for instance {instance.name}")
-            return {'entities': 0, 'failed': 0}
+            return {'entities': 0, 'failed': 0, 'unsaved': 0}
 
         _logger.info(f"Found {len(entities)} entities with history recording enabled for instance {instance.name}")
 
@@ -306,6 +307,7 @@ class HAEntityHistory(models.Model):
         total_created = 0
         total_skipped = 0
         total_errors = 0
+        total_unsaved = 0
 
         # 使用 ThreadPoolExecutor 並行處理（從系統參數讀取 workers 數量，預設 5）
         config_max_workers = int(
@@ -341,12 +343,15 @@ class HAEntityHistory(models.Model):
                 # 等待結果，整體 timeout 90 秒（在 WorkerCron 120 秒限制內）
                 for future in as_completed(futures, timeout=90):
                     entity_id_str, created, skipped, error = future.result()
+                    total_created += created
+                    total_skipped += skipped
                     if error:
                         total_errors += 1
+                        # skipped 是先前已儲存的記錄，也算有資料
+                        if not created and not skipped:
+                            total_unsaved += 1
                         _logger.error(f"Failed to fetch history for {entity_id_str}: {error}")
                     else:
-                        total_created += created
-                        total_skipped += skipped
                         _logger.info(f"Completed {entity_id_str}: {created} created, {skipped} skipped")
 
             except FuturesTimeoutError:
@@ -360,6 +365,7 @@ class HAEntityHistory(models.Model):
                         # 已開始執行的 thread 會繼續運行直到完成（但結果不會被處理）
                         was_cancelled = future.cancel()
                         total_errors += 1
+                        total_unsaved += 1
                         if was_cancelled:
                             cancelled_count += 1
                             _logger.warning(f"Cancelled pending task for {entity_id_str}")
@@ -376,7 +382,7 @@ class HAEntityHistory(models.Model):
         _logger.info(f"=== sync_entity_history_from_ha completed ===")
         _logger.info(f"Summary: {total_created} created, {total_skipped} skipped, {total_errors} errors")
         _logger.info(f"Instance: {instance.name} (ID: {instance_id})")
-        return {'entities': len(entities), 'failed': total_errors}
+        return {'entities': len(entities), 'failed': total_errors, 'unsaved': total_unsaved}
 
     def fetch_and_store_history(self, instance_id=None):
         """
