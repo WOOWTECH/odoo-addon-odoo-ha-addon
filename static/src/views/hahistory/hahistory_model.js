@@ -22,13 +22,18 @@ export class HaHistoryModel {
     this.records = [];
   }
 
+  /** this.records 是否為目前篩選的結果 */
+  get isCurrent() {
+    return this.loadedDomain === this.searchDomain;
+  }
+
   /**
    * 是否需要載入這個篩選：與目前的篩選不同，或目前的篩選載入失敗（再套用一次就是重試）
    * @param {array} domain
    * @returns {boolean}
    */
   needsLoad(domain) {
-    const failed = !this.filterRequest && this.loadedDomain !== this.searchDomain;
+    const failed = !this.filterRequest && !this.isCurrent;
     return failed || JSON.stringify(domain) !== JSON.stringify(this.searchDomain);
   }
 

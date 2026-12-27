@@ -55,7 +55,7 @@ export class HaHistoryController extends Component {
     // 訂閱歷史記錄更新（通過 Service callback）
     this.historyUpdateHandler = async () => {
       debug("HaHistory: Reloading history data");
-      await this.reloadHistory();
+      await this.refreshHistory();
     };
     this.haDataService.onGlobalState(
       "history_update",
@@ -66,7 +66,7 @@ export class HaHistoryController extends Component {
     this.entityUpdateHandler = async () => {
       debug("HaHistory: Entity updated, clearing cache and reloading");
       this.haDataService.clearCache();
-      await this.reloadHistory();
+      await this.refreshHistory();
     };
     this.haDataService.onGlobalState(
       "entity_update_all",
@@ -77,7 +77,7 @@ export class HaHistoryController extends Component {
     this.instanceSwitchedHandler = async ({ instanceId, instanceName }) => {
       debug(`HaHistory: Instance switched to ${instanceName}, reloading history data`);
       this.haDataService.clearCache();
-      await this.reloadHistory();
+      await this.refreshHistory();
     };
     this.haDataService.onGlobalState(
       "instance_switched",
@@ -97,15 +97,7 @@ export class HaHistoryController extends Component {
         await this.reloadHistory(nextProps.domain);
       } catch (error) {
         // 不可拋出例外：OWL 會放棄這次更新，之後切換顯示方式與自動重畫都不會生效
-        console.error("HaHistory: Failed to load the filter:", error);
-        if (status(this) === "destroyed") {
-          return;
-        }
-        this.closeLoadError?.();
-        this.closeLoadError = this.notification.add(
-          _t("The charts still show the previous result. Press Enter in the search box to try again."),
-          { title: _t("The filter could not be loaded"), type: "danger", sticky: true }
-        );
+        this.showLoadError(error);
       }
     });
 
@@ -129,13 +121,42 @@ export class HaHistoryController extends Component {
   }
 
   /**
-   * 載入歷史記錄並更新圖表；成功後收起先前的載入失敗通知
+   * 載入歷史記錄並更新圖表；圖表已是目前篩選的結果時，收起先前的載入失敗通知
    * @param {array} [domain] 省略時沿用目前的篩選
    */
   async reloadHistory(domain) {
     await this.model.loadHistory(domain);
-    this.closeLoadError?.();
+    if (this.model.isCurrent) {
+      this.closeLoadError?.();
+    }
     this.state.updateKey++; // 強制 renderer 更新
+  }
+
+  /**
+   * 資料更新時自動重新載入。目前的篩選還沒載入成功過時，再次失敗只更新同一則通知，
+   * 不會每次都跳出錯誤視窗
+   */
+  async refreshHistory() {
+    try {
+      await this.reloadHistory();
+    } catch (error) {
+      if (this.model.isCurrent) {
+        throw error;
+      }
+      this.showLoadError(error);
+    }
+  }
+
+  showLoadError(error) {
+    console.error("HaHistory: Failed to load the filter:", error);
+    if (status(this) === "destroyed") {
+      return;
+    }
+    this.closeLoadError?.();
+    this.closeLoadError = this.notification.add(
+      _t("The charts still show the previous result. Press Enter in the search box to try again."),
+      { title: _t("The filter could not be loaded"), type: "danger", sticky: true }
+    );
   }
 
   /**

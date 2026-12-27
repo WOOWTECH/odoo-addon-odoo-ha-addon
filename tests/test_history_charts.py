@@ -205,6 +205,15 @@ class TestHistoryCharts(HistoryBrowserCase):
                 calls[4].reject(new Error("no network"));
                 check("late failed", await late, true);
                 check("after the late failure", [model.needsLoad(["third"]), model.records], [false, ["third"]]);
+
+                // The answer to an older filter arrives after the failure: the records are still not the filter's
+                const older = model.loadHistory();
+                const fourth = failed(model.loadHistory(["fourth"]));
+                calls[6].reject(new Error("no network"));
+                await fourth;
+                calls[5].resolve(["older"]);
+                await older;
+                check("after the older answer", [model.isCurrent, model.records], [false, ["third"]]);
         """)
 
     def test_the_view_survives_a_failed_filter(self):
@@ -269,6 +278,16 @@ class TestHistoryCharts(HistoryBrowserCase):
                             throw new Error(`${errors()} notifications`);
                         }
 
+                        // Automatic reloads of that filter: no error dialog, still one notification
+                        for (let i = 3; i <= 4; i++) {
+                            %s;
+                            await waitFor("automatic reload", () => aborted === i);
+                            await wait(300);
+                        }
+                        if (errors() !== 1 || document.querySelector(".o_error_dialog, .modal")) {
+                            throw new Error(`After the reloads: ${errors()} notifications`);
+                        }
+
                         XMLHttpRequest.prototype.send = send;
                         console.error = error;
                         retry();
@@ -276,7 +295,7 @@ class TestHistoryCharts(HistoryBrowserCase):
                         await waitFor("no notification", () => !errors());
                         console.log("test successful");
                     })();
-                """ % (HELPERS, json.dumps(title), enter, retry, json.dumps(today)))
+                """ % (HELPERS, json.dumps(title), enter, retry, json.dumps(today), data_changed))
 
     def test_only_the_history_has_labels(self):
         """
