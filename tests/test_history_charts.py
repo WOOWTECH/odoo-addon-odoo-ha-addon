@@ -221,6 +221,9 @@ class TestHistoryCharts(HistoryBrowserCase):
         Remove a filter while the network is down: the charts stay and still
         react, and the filter is loaded with Enter or when the data changes
         """
+        # The names of the filters are translated in the database, which may
+        # have been installed without Chinese
+        self.env['ir.module.module']._load_module_terms(['odoo_ha_addon'], ['zh_TW'], overwrite=True)
         self._create_states({'switch.today': [('on', 0)], 'switch.old': [('on', 3 * 24 * 60)]})
         self.env.ref('odoo_ha_addon.entity_history_action').context = {
             'search_default_available': 1, 'search_default_filter_today': 1,

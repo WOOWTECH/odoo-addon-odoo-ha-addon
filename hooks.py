@@ -89,9 +89,13 @@ def uninstall_hook(env):
     # 1. 停止 WebSocket 服務
     try:
         _logger.info("步驟 1/9: 停止所有 WebSocket 服務...")
-        from odoo.addons.odoo_ha_addon.models.common.websocket_thread_manager import stop_websocket_service
+        from odoo.addons.odoo_ha_addon.models.common.websocket_thread_manager import (
+            stop_websocket_service, wait_for_released_claims,
+        )
         # Phase 2: 不傳參數會停止所有資料庫的所有 HA 實例
         stop_websocket_service()
+        # Another process may have the connection; it must not write any more
+        wait_for_released_claims(env)
         _logger.info("✓ 所有 WebSocket 服務已停止")
     except Exception as e:
         _logger.error(f"✗ 停止 WebSocket 服務失敗: {e}")
@@ -100,10 +104,16 @@ def uninstall_hook(env):
     try:
         _logger.info("步驟 1.5/13: 關閉 ThreadPoolExecutor...")
         from odoo.addons.odoo_ha_addon.models.common.hass_websocket_service import shutdown_db_executor
-        shutdown_db_executor(wait=True)
+        # Do not wait: this thread holds the lock of the registry, and the threads
+        # of the executor may need it. They end once the uninstallation is done
+        shutdown_db_executor(wait=False)
         _logger.info("✓ ThreadPoolExecutor 已關閉")
     except Exception as e:
         _logger.warning(f"✗ 關閉 ThreadPoolExecutor 失敗: {e}")
+
+    # What the service has just written is not in the snapshot of this transaction,
+    # and PostgreSQL would refuse to delete it. Nothing was changed here so far
+    env.cr.commit()
 
     # 2. 清理 WebSocket 請求佇列
     try:

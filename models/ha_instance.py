@@ -2,12 +2,20 @@
 
 from odoo import models, fields, api, _
 from odoo.exceptions import ValidationError, AccessError
+from odoo.tools import format_datetime
 import logging
+from datetime import datetime
 from odoo.addons.odoo_ha_addon.models.common.hass_rest_api import HassRestApi
 from odoo.addons.odoo_ha_addon.models.common.utils import ensure_ha_manager
 from odoo.addons.odoo_ha_addon.models.common.ws_config import (
     WS_CLOSE_TIMEOUT,
     WS_AUTH_TIMEOUT,
+)
+from odoo.addons.odoo_ha_addon.models.common.websocket_state import (
+    DISCONNECTED,
+    ERROR,
+    get_connection_state,
+    parameter_keys,
 )
 
 _logger = logging.getLogger(__name__)
@@ -92,6 +100,13 @@ class HAInstance(models.Model):
         help='WebSocket connection status (live heartbeat check)'
     )
 
+    websocket_message = fields.Char(
+        string='WebSocket Status Details',
+        compute='_compute_websocket_status',
+        store=False,
+        help='Why there is no WebSocket connection, and when the next attempt is'
+    )
+
     last_sync_date = fields.Datetime(
         string='Last Sync',
         copy=False,
@@ -172,67 +187,42 @@ class HAInstance(models.Model):
             ])
 
     def _compute_websocket_status(self):
-        """
-        計算 WebSocket 連接狀態
-        Phase 2: 透過心跳機制檢查特定實例的 WebSocket 狀態
-
-        修復: 直接信任 is_websocket_service_running() 的結果
-        該方法已經檢查了 heartbeat（15秒閾值），避免 transaction isolation 問題
-
-        Phase 3: 加入 timeout 防止 API 阻塞
-        - 使用 threading 實現 timeout
-        - 預設 3 秒 timeout，避免阻塞整個 get_instances API
-        """
-        from .common.websocket_thread_manager import is_websocket_service_running
-        import os
-        import threading
-
-        # Timeout 設定（秒）
-        WS_STATUS_CHECK_TIMEOUT = 3
-
+        """The state as reported by the process that has the connection"""
         for record in self:
-            try:
-                # 使用 threading 實現 timeout
-                result = {'status': 'disconnected'}
+            record.websocket_status, record.websocket_message = record._get_websocket_status()
 
-                def check_status():
-                    try:
-                        is_running = is_websocket_service_running(
-                            env=self.env,
-                            instance_id=record.id
-                        )
-                        result['status'] = 'connected' if is_running else 'disconnected'
-                    except Exception as e:
-                        _logger.warning(f"WebSocket status check failed for instance {record.id}: {e}")
-                        result['status'] = 'disconnected'
+    def _get_websocket_status(self):
+        """
+        Returns:
+            tuple: (value of websocket_status, reason and next attempt in the user's language or False)
+        """
+        self.ensure_one()
+        if not self._origin.id:
+            return DISCONNECTED, False
+        try:
+            state = get_connection_state(self.env.cr.dbname, self._origin.id)
+        except Exception as e:
+            _logger.warning(f"WebSocket status check failed for instance {self.id}: {e}")
+            return ERROR, False
+        if state['status'] == DISCONNECTED:
+            message = _("The WebSocket service of this instance is not running. The scheduled job starts it "
+                        "within about a minute.") if self.active else False
+            return DISCONNECTED, message
 
-                # 在獨立線程中執行檢查
-                check_thread = threading.Thread(target=check_status)
-                check_thread.start()
-                check_thread.join(timeout=WS_STATUS_CHECK_TIMEOUT)
-
-                if check_thread.is_alive():
-                    # Timeout - 線程仍在運行，返回 disconnected 並記錄警告
-                    _logger.warning(
-                        f"[PID {os.getpid()}] ⏱️ WebSocket status check timed out for instance {record.id} "
-                        f"({record.name}) after {WS_STATUS_CHECK_TIMEOUT}s"
-                    )
-                    record.websocket_status = 'disconnected'
-                else:
-                    # 正常完成
-                    record.websocket_status = result['status']
-                    if result['status'] == 'connected':
-                        _logger.debug(
-                            f"[PID {os.getpid()}] ✅ Instance {record.id} ({record.name}): Connected"
-                        )
-                    else:
-                        _logger.debug(
-                            f"[PID {os.getpid()}] ❌ Instance {record.id} ({record.name}): Disconnected"
-                        )
-
-            except Exception as e:
-                _logger.error(f"Failed to compute WebSocket status for instance {record.id}: {e}")
-                record.websocket_status = 'error'
+        messages = {
+            'auth': _("Home Assistant rejected the access token. Enter a valid token: the connection is then tried again "
+                      "at once."),
+            'refused': _("Home Assistant refused the connection. It may have blocked the address of the Odoo server "
+                         "after failed logins."),
+            'unreachable': _("Home Assistant cannot be reached. Please check that it is running and that the API URL is "
+                             "correct."),
+            'retry': _("The connection to Home Assistant was interrupted."),
+        }
+        message = messages.get(state.get('reason'))
+        if message and state.get('next_attempt'):
+            next_attempt = datetime.utcfromtimestamp(state['next_attempt'])
+            message += ' ' + _("The next automatic attempt is at %s.", format_datetime(self.env, next_attempt))
+        return state['status'], message or False
 
     # ==================== Constraints ====================
 
@@ -289,12 +279,10 @@ class HAInstance(models.Model):
                         })
                         _logger.info(f"Updated fingerprint for instance {record.id} ({record.name}): {fingerprint[:16]}...")
 
-        # 如果修改了 API URL 或 Token，標記需要重新連接 WebSocket
+        # 修改 API URL 或 Token 後，執行中的 WebSocket 服務會自行重新連線
         if 'api_url' in vals or 'api_token' in vals:
             for record in self:
                 _logger.info(f"HA instance configuration changed: {record.name}")
-                # TODO: 觸發 WebSocket 重新連接
-                # record.restart_websocket_connection()
 
         return result
 
@@ -319,13 +307,12 @@ class HAInstance(models.Model):
 
         result = super(HAInstance, self).unlink()
 
-        # 清除已刪除實例的心跳參數
+        # 清除已刪除實例的心跳、狀態與重啟參數
         for instance_id in instance_ids_to_delete:
-            heartbeat_key = f'odoo_ha_addon.ws_heartbeat_{db_name}_instance_{instance_id}'
             self.env['ir.config_parameter'].sudo().search([
-                ('key', '=', heartbeat_key)
+                ('key', 'in', parameter_keys(db_name, instance_id))
             ]).unlink()
-            _logger.info(f"Cleared heartbeat parameter: {heartbeat_key}")
+            _logger.info(f"Cleared the WebSocket parameters of instance {instance_id}")
 
         return result
 

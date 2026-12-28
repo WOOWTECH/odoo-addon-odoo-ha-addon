@@ -1146,9 +1146,7 @@ msgstr ""
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
-msgid ""
-"Configuration changed; the service restarts automatically at the next cron "
-"run"
+msgid "Configuration changed; the service connects again automatically"
 msgstr ""
 
 #. module: odoo_ha_addon
@@ -1189,6 +1187,8 @@ msgstr ""
 
 #. module: odoo_ha_addon
 #. odoo-javascript
+#: code:addons/odoo_ha_addon/controllers/controllers.py:0
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
 #: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.js:0
 #: model:ir.model.fields.selection,name:odoo_ha_addon.selection__ha_instance__websocket_status__connecting
 msgid "Connecting"
@@ -2905,6 +2905,14 @@ msgid "Home Assistant WebSocket Service Monitor"
 msgstr ""
 
 #. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid ""
+"Home Assistant cannot be reached. Please check that it is running and that "
+"the API URL is correct."
+msgstr ""
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_device__device_id
 msgid "Home Assistant device ID"
 msgstr ""
@@ -2936,6 +2944,22 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
 msgid "Home Assistant network information"
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid ""
+"Home Assistant refused the connection. It may have blocked the address of "
+"the Odoo server after failed logins."
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid ""
+"Home Assistant rejected the access token. Enter a valid token: the "
+"connection is then tried again at once."
 msgstr ""
 
 #. module: odoo_ha_addon
@@ -5482,6 +5506,14 @@ msgid ""
 msgstr ""
 
 #. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid ""
+"The WebSocket service of this instance is not running. The scheduled job "
+"starts it within about a minute."
+msgstr ""
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_device__area_id
 msgid "The area this device belongs to (can be updated)"
 msgstr ""
@@ -5508,6 +5540,20 @@ msgstr ""
 msgid ""
 "The charts still show the previous result. Press Enter in the search box to "
 "try again."
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "The connection to Home Assistant was interrupted."
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/common/websocket_thread_manager.py:0
+msgid ""
+"The current connection did not end in time. It is replaced as soon as it "
+"ends."
 msgstr ""
 
 #. module: odoo_ha_addon
@@ -5596,7 +5642,8 @@ msgstr ""
 #. odoo-python
 #: code:addons/odoo_ha_addon/models/common/websocket_thread_manager.py:0
 msgid ""
-"The instance no longer exists, or its API URL or access token is missing"
+"The instance no longer exists or is archived, or its API URL or access token"
+" is missing"
 msgstr ""
 
 #. module: odoo_ha_addon
@@ -5606,6 +5653,12 @@ msgstr ""
 msgid ""
 "The instance you tried to open does not exist or is inactive; switched to "
 "the default instance"
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "The next automatic attempt is at %s."
 msgstr ""
 
 #. module: odoo_ha_addon
@@ -5629,6 +5682,7 @@ msgstr ""
 
 #. module: odoo_ha_addon
 #. odoo-python
+#: code:addons/odoo_ha_addon/models/common/websocket_thread_manager.py:0
 #: code:addons/odoo_ha_addon/models/ha_instance.py:0
 msgid "The server log has the details."
 msgstr ""
@@ -6105,6 +6159,11 @@ msgid "WebSocket Status"
 msgstr ""
 
 #. module: odoo_ha_addon
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_instance__websocket_message
+msgid "WebSocket Status Details"
+msgstr ""
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_instance__ws_url
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_res_config_settings__ha_ws_url
 msgid "WebSocket URL"
@@ -6254,6 +6313,11 @@ msgstr ""
 msgid ""
 "Who/what disabled this device (e.g., \"user\", \"integration\"). Managed by "
 "Home Assistant; use HA UI to disable/enable devices."
+msgstr ""
+
+#. module: odoo_ha_addon
+#: model:ir.model.fields,help:odoo_ha_addon.field_ha_instance__websocket_message
+msgid "Why there is no WebSocket connection, and when the next attempt is"
 msgstr ""
 
 #. module: odoo_ha_addon

@@ -865,6 +865,8 @@ class HAEntity(models.Model):
 
         已棄用: 此方法保留以維持向後兼容，請使用 sync_entity_states_from_ha()
         未來需要排程成刪除不存在的 entity。
+
+        由排程每分鐘執行：HA 拒絕令牌後不再重試，由 WebSocket 服務決定何時再連線
         """
         ensure_ha_manager(self.env)
         _logger.info("=== fetch_states called (delegating to sync_entity_states_from_ha) ===")
@@ -872,8 +874,14 @@ class HAEntity(models.Model):
         _logger.debug(f"Environment context: {self.env.context}")
 
         # 委派給新的標準方法（不同步 area 關聯以保持原有行為）
-        # Phase 3: instance_id=None 會使用預設實例
-        self.env['ha.entity'].sudo().sync_entity_states_from_ha(instance_id=None, sync_area_relations=False)
+        # Phase 3: 使用預設實例
+        from .common.instance_helper import HAInstanceHelper
+        from .common.websocket_thread_manager import is_rejected
+        instance_id = HAInstanceHelper.get_current_instance(self.env, logger=_logger)
+        if instance_id and is_rejected(self.env, instance_id):
+            _logger.info(f"Home Assistant rejected the access token of instance {instance_id}: states not fetched")
+            return
+        self.env['ha.entity'].sudo().sync_entity_states_from_ha(instance_id=instance_id, sync_area_relations=False)
 
     def _process_entity_states(self, entity_states, instance_id):
         """
@@ -1152,87 +1160,14 @@ class HAEntity(models.Model):
     @api.model
     def _cron_ensure_websocket_service(self):
         """
-        Cron Job: 確保 WebSocket 服務運行（Threading 版本 - Multi-Instance Support）
-        每分鐘執行一次，檢查並啟動 WebSocket 服務
-        如果組態變更，自動重啟服務
+        Cron Job: 確保每個活躍實例的 WebSocket 服務在運行，每分鐘執行一次
 
-        Phase 2 更新：支援多實例架構
-        - 遍歷所有活躍的 HA 實例
-        - 為每個配置完整的實例啟動/維護 WebSocket 服務
-        - 檢測並處理配置變更
+        只負責啟動沒有任何行程負責的實例。重新連線、設定變更與重啟要求由執行中的
+        服務自行處理（見 websocket_thread_manager）
         """
-        from .common.websocket_thread_manager import (
-            start_websocket_service,
-            is_websocket_service_running,
-            is_config_changed,
-            restart_websocket_service
-        )
+        from .common.websocket_thread_manager import start_websocket_service
 
-        _logger.info("Checking WebSocket service status (multi-instance)")
-
-        # Phase 2: 取得所有活躍的 HA 實例
-        instances = self.env['ha.instance'].sudo().search([('active', '=', True)])
-
-        if not instances:
-            _logger.warning("No active HA instances found, skipping WebSocket service check")
-            return
-
-        _logger.info(f"Found {len(instances)} active HA instance(s) to monitor")
-
-        # Phase 2: 為每個實例檢查和維護 WebSocket 服務
-        for instance in instances:
-            instance_id = instance.id
-            instance_name = instance.name
-
-            # 檢查該實例的配置是否完整
-            if not instance.api_url or not instance.api_token:
-                _logger.debug(
-                    f"Instance '{instance_name}' (ID: {instance_id}) configuration incomplete, "
-                    f"skipping WebSocket service"
-                )
-                continue
-
-            # 檢查該實例的 WebSocket 服務是否已在運行
-            if is_websocket_service_running(self.env, instance_id=instance_id):
-                # 檢查該實例的組態是否變更
-                if is_config_changed(self.env, instance_id=instance_id):
-                    _logger.info(
-                        f"Instance '{instance_name}' (ID: {instance_id}) configuration changed, "
-                        f"restarting WebSocket service..."
-                    )
-                    result = restart_websocket_service(self.env, instance_id=instance_id)
-                    if result['success']:
-                        _logger.info(
-                            f"WebSocket service restarted successfully for instance '{instance_name}'"
-                        )
-                    elif result.get('skipped'):
-                        _logger.warning(
-                            f"Restart skipped for instance '{instance_name}': {result['message']}"
-                        )
-                    else:
-                        _logger.error(
-                            f"Failed to restart WebSocket service for instance '{instance_name}': "
-                            f"{result['message']}"
-                        )
-                else:
-                    _logger.debug(
-                        f"Instance '{instance_name}' (ID: {instance_id}) WebSocket service "
-                        f"already running with current configuration"
-                    )
-            else:
-                # 該實例的 WebSocket 服務未運行，啟動它
-                _logger.info(
-                    f"Starting WebSocket service for instance '{instance_name}' (ID: {instance_id})"
-                )
-                try:
-                    start_websocket_service(self.env, instance_id=instance_id)
-                    _logger.info(
-                        f"WebSocket service started successfully for instance '{instance_name}'"
-                    )
-                except Exception as e:
-                    _logger.error(
-                        f"Failed to start WebSocket service for instance '{instance_name}': {e}"
-                    )
+        start_websocket_service(self.env)
 
     def _compute_access_url(self):
         """Compute the portal access URL for each entity."""

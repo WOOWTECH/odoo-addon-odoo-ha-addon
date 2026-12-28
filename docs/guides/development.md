@@ -93,6 +93,7 @@ When creating a new model with `ha_instance_id` foreign key:
 - **Many2many relationships**: Delete junction table data before either side
 - **`ha.instance` ALWAYS LAST**: It's the root dependency for all multi-instance tables
 - **WebSocket service ALWAYS FIRST**: Stop background threads before data cleanup
+- **Never wait for the database threads in the hook**: Odoo holds the lock of the registry there, and they may wait for it. `button_uninstall` (`models/ir_module_module.py`) stops the service before that
 
 ### Testing Uninstallation
 

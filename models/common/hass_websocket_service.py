@@ -3,11 +3,13 @@ import atexit
 import json
 import logging
 import random
+import threading
 import time
 from typing import List, Dict, Optional, Any
 # Note: websockets is imported lazily in connect_and_listen() to allow auto-installation
-from datetime import datetime
+from datetime import datetime, timezone
 from odoo import api
+from odoo.modules.registry import Registry
 from odoo.service import db
 import psycopg2
 from psycopg2 import errorcodes
@@ -19,7 +21,7 @@ _module_logger = logging.getLogger(__name__)
 # 全局執行緒池，限制最大執行緒數以避免資源耗盡
 # max_workers=10 足夠處理並行資料庫操作，同時避免執行緒爆炸
 _db_executor = None
-_db_executor_lock = __import__('threading').Lock()
+_db_executor_lock = threading.Lock()
 
 # PostgreSQL errors after which the whole transaction can simply be run again.
 # A savepoint would not help: under REPEATABLE READ the next attempt needs a
@@ -90,6 +92,19 @@ from odoo.addons.odoo_ha_addon.models.common.ws_config import (
     WS_POLL_DELAY_SHORT,
     WS_POLL_DELAY_STANDARD,
     WS_RETRY_SLEEP,
+    WS_CLOSE_TIMEOUT,
+    WS_GIVE_UP_COOLDOWN,
+    WS_MAX_MESSAGE_SIZE,
+    WS_REJECTED_RETRY_DELAYS,
+    WS_STATES_TIMEOUT,
+    WS_STATE_SYNC_WORKERS,
+)
+from odoo.addons.odoo_ha_addon.models.common.utils import parse_iso_datetime
+from odoo.addons.odoo_ha_addon.models.common.websocket_state import (
+    CONNECTED,
+    CONNECTING,
+    ERROR,
+    config_fingerprint,
 )
 
 
@@ -125,6 +140,29 @@ class HassCommandError(Exception):
         self.code = code
 
 
+class HassRejectedError(Exception):
+    """
+    Home Assistant answered, but does not let this server in. ``reason``:
+
+    - auth: the access token is invalid or was revoked
+    - refused: the connection itself is refused (HTTP 401 or 403), for example
+      because the address is blocked after failed logins
+    """
+
+    def __init__(self, message, reason):
+        super().__init__(message)
+        self.reason = reason
+
+
+def _parse_time(value):
+    """A time as Home Assistant sends it, None when it is missing or invalid"""
+    try:
+        time_value = datetime.fromisoformat(value)
+    except (TypeError, ValueError):
+        return None
+    return time_value if time_value.tzinfo else time_value.replace(tzinfo=timezone.utc)
+
+
 class HassWebSocketService:
     """
     Home Assistant WebSocket 服務
@@ -135,7 +173,8 @@ class HassWebSocketService:
     - 每個實例獨立管理 WebSocket 連接
     """
 
-    def __init__(self, env=None, db_name=None, ha_url=None, ha_token=None, instance_id=None):
+    def __init__(self, env=None, db_name=None, ha_url=None, ha_token=None, instance_id=None, claim=None,
+                 restart_request=None):
         """
         初始化 WebSocket 服務
 
@@ -149,8 +188,12 @@ class HassWebSocketService:
             ha_url: HA API URL (threading 模式必需)
             ha_token: HA Access Token (threading 模式必需)
             instance_id: HA Instance ID (必需，用於多實例支援)
+            claim: InstanceClaim，連線狀態寫在這裡讓其他行程看到 (threading 模式)
+            restart_request: 目前已處理的重啟要求 (threading 模式)
         """
         self.env = env
+        self._claim = claim
+        self._restart_request = restart_request
         self.instance_id = instance_id  # ← 新增：實例 ID
 
         if env is not None:
@@ -197,8 +240,31 @@ class HassWebSocketService:
         # Device sync timeout 常數 (from ws_config)
         self._device_list_timeout = WS_DEVICE_LIST_TIMEOUT
 
+        # Home Assistant rejected this server so many times in a row
+        self._rejections = 0
+
+        # Set by stop() and reconnect(): ends every wait of connect_and_listen()
+        self._wake = asyncio.Event()
+        self._attempt = None  # the task of the current connection
+
+        # Messages that are being handled; they outlive a reconnect
+        self._tasks: set = set()
+
+        # Database threads that work for this service at the moment
+        self._busy_threads: set = set()
+
         # One writer per entity at a time (see _run_sync_for_entity)
         self._entity_locks: dict = {}  # {entity_id: asyncio.Lock}
+
+        # {entity_id: time of its newest event on this connection}
+        self._last_events: dict = {}
+
+        # Registry changes that were announced but not written yet. A lost
+        # connection takes the answer of Home Assistant with it, so they are
+        # written after the next one (see _sync_unfinished_registry_changes)
+        self._unfinished_entities: set = set()
+        self._unfinished_devices: set = set()
+        self._initial_sync_lock = asyncio.Lock()
 
     async def _run_sync(self, func, *args):
         """
@@ -216,9 +282,28 @@ class HassWebSocketService:
         """
         loop = asyncio.get_event_loop()
         # 使用全局限制的執行緒池，避免 "can't start new thread" 錯誤
-        return await loop.run_in_executor(_get_db_executor(), func, *args)
+        return await loop.run_in_executor(_get_db_executor(), self._call_if_installed, func, *args)
 
-    async def _run_sync_for_entity(self, entity_id, func, *args):
+    def _call_if_installed(self, func, *args):
+        """
+        Drop calls that had to wait until this process uninstalled the module:
+        their tables are gone.
+        """
+        # .d: reading the LRU itself reorders it, on which the loop of Odoo's cron thread can fail
+        registries = Registry.registries.d
+        registry = registries.get(self.db_name)
+        if registry is not None and not registry.ready:
+            with Registry._lock:
+                registry = registries.get(self.db_name)
+        if registry is not None and 'ha.instance' not in registry:
+            return None
+        self._busy_threads.add(threading.get_ident())
+        try:
+            return func(*args)
+        finally:
+            self._busy_threads.discard(threading.get_ident())
+
+    async def _run_sync_for_entity(self, entity_id, func, *args, skip_if=None):
         """
         _run_sync for a write of one entity: calls for the same entity run one
         after the other, in the order they were made.
@@ -227,12 +312,24 @@ class HassWebSocketService:
         one entity are written by two threads at once: PostgreSQL rejects one
         ("could not serialize access due to concurrent update") and that state
         change is lost. Different entities are still written in parallel.
+
+        skip_if is evaluated when it is this call's turn; the call is dropped
+        when it returns true.
         """
         lock = self._entity_locks.get(entity_id)
         if lock is None:
             lock = self._entity_locks[entity_id] = asyncio.Lock()
         async with lock:
+            if skip_if and skip_if():
+                return None
             return await self._run_sync(func, *args)
+
+    def _create_task(self, coroutine):
+        """asyncio.create_task for work that reconnect() must not drop; see drain()"""
+        task = asyncio.create_task(coroutine)
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
+        return task
 
     def _run_in_transaction(self, work, description):
         """
@@ -255,6 +352,43 @@ class HassWebSocketService:
                     f"(PostgreSQL {e.pgcode}), retrying ({attempt}/{_DB_MAX_TRIES - 1})"
                 )
                 time.sleep(random.uniform(0.5, 1.5) * _DB_RETRY_DELAY * 2 ** (attempt - 1))
+
+    def _write_from_ha(self, work, description):
+        """_run_in_transaction for a change of a registry of Home Assistant; an error is only logged"""
+        try:
+            return self._run_in_transaction(work, description)
+        except Exception as e:
+            self._logger.error(
+                f"{description} failed for instance {self.instance_id}: {e}", exc_info=True
+            )
+            return None
+
+    def _lock_rows(self, env, table, condition, params, delete=False):
+        """
+        Lock rows of this instance before they are changed. When another
+        transaction has just changed them, PostgreSQL says so here, and the
+        retry leaves no "bad query" error in the log.
+        """
+        env.cr.execute(
+            f"SELECT id FROM {table} WHERE ha_instance_id = %s AND {condition} ORDER BY id "
+            f"FOR {'UPDATE' if delete else 'NO KEY UPDATE'}",
+            [self.instance_id, *params],
+            log_exceptions=False,
+        )
+
+    def _entity_to_update(self, env, entity_id):
+        """The locked ha.entity record, empty when Odoo does not have it"""
+        self._lock_rows(env, 'ha_entity', 'entity_id = %s', [entity_id])
+        entity = env['ha.entity'].sudo().search([
+            ('entity_id', '=', entity_id),
+            ('ha_instance_id', '=', self.instance_id)
+        ], limit=1)
+        if not entity:
+            self._logger.debug(
+                f"Entity {entity_id} not found in Odoo, skipping sync (instance {self.instance_id})"
+            )
+        # from_ha_sync: do not send the change back to Home Assistant
+        return entity.with_context(from_ha_sync=True)
 
     def get_websocket_url(self) -> Optional[str]:
         """
@@ -370,184 +504,248 @@ class HassWebSocketService:
 
     async def connect_and_listen(self) -> None:
         """
-        主要的 WebSocket 連線和監聽邏輯
-        包含重試機制：最多重試 5 次，連線成功後重置計數器
+        Keep the connection to Home Assistant until stop().
+
+        - The connection fails: try again after _retry_delays. After
+          _max_retries failures in a row wait WS_GIVE_UP_COOLDOWN, then start over.
+        - Home Assistant rejects the token or this server: wait
+          WS_REJECTED_RETRY_DELAYS, longer every time.
+
+        reconnect() ends every wait.
         """
-        # Lazy import: websockets is auto-installed by pre_init_hook
+        self._running = True
+        self._logger.info(f"Starting WebSocket service (instance {self.instance_id})...")
+        pause = await self._restore_rejection()
+
+        while self._running:
+            if not pause:
+                await self._report(CONNECTING)
+                error = await self._run_attempt()
+                if not self._running:
+                    break
+                if not self._wake.is_set():
+                    pause = await self._handle_disconnect(error)
+            if not self._wake.is_set():
+                self._logger.info(f"Next connection attempt in {pause:.0f} seconds (instance {self.instance_id})")
+                try:
+                    await asyncio.wait_for(self._wake.wait(), timeout=pause)
+                except asyncio.TimeoutError:
+                    pass
+            pause = 0
+            self._wake.clear()
+
+        self._logger.info(f"WebSocket service stopped (instance {self.instance_id})")
+
+    async def _run_attempt(self):
+        """One connection, from the start to its end. Returns the error that ended it, if any."""
+        self._attempt = asyncio.create_task(self._connect_once())
+        try:
+            await asyncio.wait({self._attempt})
+            return None if self._attempt.cancelled() else self._attempt.exception()
+        finally:
+            self._attempt.cancel()
+
+    async def _connect_once(self):
+        # Lazy import: websockets is an external dependency of the module
         import websockets
 
         ws_url = self.get_websocket_url()
         token = self.get_access_token()
-
         if not ws_url or not token:
-            self._logger.error("WebSocket configuration incomplete")
-            return
+            raise ValueError("The API URL or the access token is missing or invalid")
 
-        self._running = True
-        self._logger.info("Starting WebSocket service...")
+        self._logger.info(
+            f"Connecting to WebSocket: {ws_url} "
+            f"(attempt {self._consecutive_failures + 1}/{self._max_retries})"
+        )
+        try:
+            async with websockets.connect(
+                ws_url, max_size=WS_MAX_MESSAGE_SIZE, close_timeout=WS_CLOSE_TIMEOUT
+            ) as websocket:
+                await asyncio.wait_for(self._authenticate(websocket, token), timeout=WS_DEFAULT_TIMEOUT)
+                await self._use_connection(websocket)
+        except websockets.exceptions.InvalidHandshake as e:
+            # .response since websockets 13, .status_code before
+            status = getattr(getattr(e, 'response', None), 'status_code', None) or getattr(e, 'status_code', None)
+            if status in (401, 403):
+                raise HassRejectedError(f"HTTP {status}", 'refused') from e
+            raise
 
-        while self._running and self._consecutive_failures < self._max_retries:
-            try:
-                self._logger.info(
-                    f"Connecting to WebSocket: {ws_url} "
-                    f"(attempt {self._consecutive_failures + 1}/{self._max_retries})"
-                )
-                async with websockets.connect(ws_url) as websocket:
-                    self._websocket = websocket
+    async def _use_connection(self, websocket):
+        """Everything between the login and the end of a connection"""
+        self._websocket = websocket
+        self._last_events = {}
+        self._consecutive_failures = 0
+        self._rejections = 0
+        queue_task = heartbeat_task = None
+        try:
+            await self._run_sync(self._update_heartbeat)
+            await self._report(CONNECTED, bus_status='connected', message='WebSocket connected successfully')
+            await self._subscribe_to_events(websocket)
 
-                    # 執行 Home Assistant WebSocket 認證流程
-                    if await self._authenticate(websocket, token):
-                        self._logger.info("WebSocket authentication successful")
+            queue_task = asyncio.create_task(self._process_request_queue())
+            heartbeat_task = asyncio.create_task(self._heartbeat_loop())
+            self._create_task(self._initial_sync(websocket))
 
-                        # ✓ 連線成功，重置失敗計數器
-                        self._consecutive_failures = 0
+            await self._listen_messages(websocket)
+        finally:
+            self._websocket = None
+            self._subscriptions.clear()
+            # Nobody answers these any more: let their tasks go on at once
+            for future in self._pending_requests.values():
+                if not future.done():
+                    future.set_exception(ConnectionError("The connection to Home Assistant was lost"))
+            self._pending_requests.clear()
+            if heartbeat_task:
+                heartbeat_task.cancel()
+            if queue_task:
+                # It marks the requests it is working on as failed and ends
+                await asyncio.wait({queue_task}, timeout=WS_CLOSE_TIMEOUT)
+                queue_task.cancel()
 
-                        # 🔔 通知前端：WebSocket 連線成功
-                        await self._run_sync(
-                            self._notify_status_with_env,
-                            'connected',
-                            'WebSocket connected successfully'
-                        )
-
-                        # 訂閱狀態變更事件
-                        await self._subscribe_to_events(websocket)
-
-                        # 啟動背景任務
-                        queue_task = asyncio.create_task(self._process_request_queue())
-                        heartbeat_task = asyncio.create_task(self._heartbeat_loop())
-
-                        # 主要任務：監聽 WebSocket 訊息
-                        try:
-                            await self._listen_messages(websocket)
-                        finally:
-                            # WebSocket 斷線時取消背景任務
-                            queue_task.cancel()
-                            heartbeat_task.cancel()
-                            try:
-                                await queue_task
-                            except asyncio.CancelledError:
-                                pass
-                            try:
-                                await heartbeat_task
-                            except asyncio.CancelledError:
-                                pass
-                    else:
-                        self._logger.error("WebSocket authentication failed")
-                        self._consecutive_failures += 1
-
-                        # 🔔 通知前端：認證失敗
-                        await self._run_sync(
-                            self._notify_status_with_env,
-                            'disconnected',
-                            'WebSocket authentication failed'
-                        )
-
-            except websockets.exceptions.ConnectionClosed:
-                self._consecutive_failures += 1
-                self._logger.warning(
-                    f"WebSocket connection closed (failure {self._consecutive_failures}/{self._max_retries})"
-                )
-
-                # 🔔 通知前端：連線關閉
-                await self._run_sync(
-                    self._notify_status_with_env,
-                    'disconnected',
-                    f'Connection closed (attempt {self._consecutive_failures}/{self._max_retries})'
-                )
-
-            except Exception as e:
-                self._consecutive_failures += 1
-                self._logger.error(
-                    f"WebSocket error (failure {self._consecutive_failures}/{self._max_retries}): {e}"
-                )
-
-                # 🔔 通知前端：連線錯誤
-                await self._run_sync(
-                    self._notify_status_with_env,
-                    'error',
-                    f'Connection error: {str(e)}'
-                )
-            finally:
-                self._websocket = None
-
-                # 檢查是否達到重試上限
-                if self._consecutive_failures >= self._max_retries:
-                    error_msg = (
-                        f"WebSocket service stopped after {self._max_retries} consecutive failures. "
-                        f"Please check your Home Assistant configuration and restart the service."
-                    )
-                    self._logger.error(error_msg)
-
-                    # 🔔 通知前端：達到最大重試次數，服務停止
-                    await self._run_sync(
-                        self._notify_status_with_env,
-                        'error',
-                        f'Service stopped after {self._max_retries} failures'
-                    )
-
-                    self._running = False
-                    break
-
-                # 如果還在運行且未達上限，等待後重試
-                if self._running and self._consecutive_failures < self._max_retries:
-                    # 使用遞增的延遲時間
-                    delay_index = min(self._consecutive_failures - 1, len(self._retry_delays) - 1)
-                    retry_delay = self._retry_delays[delay_index]
-                    self._logger.info(f"Retrying in {retry_delay} seconds...")
-
-                    # 🔔 通知前端：重新連線中
-                    await self._run_sync(
-                        self._notify_status_with_env,
-                        'reconnecting',
-                        f'Reconnecting in {retry_delay} seconds (attempt {self._consecutive_failures + 1}/{self._max_retries})'
-                    )
-
-                    await asyncio.sleep(retry_delay)
-
-        if self._consecutive_failures >= self._max_retries:
-            self._logger.error(
-                f"WebSocket service permanently stopped due to {self._max_retries} consecutive failures"
-            )
+    async def _handle_disconnect(self, error):
+        """Report why there is no connection; returns the seconds until the next attempt"""
+        status, reason = CONNECTING, 'retry'
+        if isinstance(error, HassRejectedError):
+            self._rejections += 1
+            pause = WS_REJECTED_RETRY_DELAYS[min(self._rejections, len(WS_REJECTED_RETRY_DELAYS)) - 1]
+            status, reason = ERROR, error.reason
+            message = f"Home Assistant rejected the connection ({error}), next attempt in {pause} seconds"
+            self._logger.error(f"{message} or when the URL or the token changes (instance {self.instance_id})")
+        elif error is None:
+            # The connection worked and was closed
+            pause = self._retry_delays[-1]
+            message = f"Connection closed, reconnecting in {pause} seconds"
+            self._logger.warning(f"{message} (instance {self.instance_id})")
         else:
-            self._logger.info("WebSocket service stopped")
+            self._consecutive_failures += 1
+            failures = self._consecutive_failures
+            error_text = str(error) or type(error).__name__
+            if failures < self._max_retries:
+                pause = self._retry_delays[min(failures, len(self._retry_delays)) - 1]
+                message = f"Connection failed, reconnecting in {pause} seconds"
+                self._logger.warning(
+                    f"WebSocket error (failure {failures}/{self._max_retries}, instance {self.instance_id}): "
+                    f"{error_text}"
+                )
+            else:
+                self._consecutive_failures = 0
+                pause = WS_GIVE_UP_COOLDOWN
+                status, reason = ERROR, 'unreachable'
+                message = f"No connection after {failures} attempts, next attempt in {pause} seconds"
+                self._logger.error(f"{message} (instance {self.instance_id}): {error_text}")
+        await self._report(status, reason, next_attempt=time.time() + pause,
+                           bus_status='reconnecting' if status == CONNECTING else 'error', message=message)
+        return pause
+
+    async def _report(self, status, reason=None, next_attempt=None, bus_status=None, message=None):
+        """Store the state for all processes (see get_connection_state) and tell the browsers"""
+        if self._claim:
+            state = {
+                'status': status,
+                'reason': reason,
+                'next_attempt': next_attempt,
+                'rejections': self._rejections,
+                'config': config_fingerprint(self.ha_url, self.ha_token),
+                'restart': self._restart_request,
+            }
+            try:
+                await asyncio.get_running_loop().run_in_executor(
+                    self._claim.executor, self._claim.write_state, state)
+            except Exception as e:
+                self._logger.warning(f"Could not store the connection state of instance {self.instance_id}: {e}")
+        if bus_status:
+            await self._run_sync(self._notify_status_with_env, bus_status, message)
+
+    async def _restore_rejection(self):
+        """
+        Seconds left of the wait after a rejection when the service of another
+        process (or before a restart of Odoo) was rejected with the same
+        configuration: a new process alone is no reason to try again.
+        """
+        if not self._claim:
+            return 0
+        try:
+            state = await asyncio.get_running_loop().run_in_executor(
+                self._claim.executor, self._claim.read_state)
+            if (
+                state.get('status') != ERROR or not state.get('rejections')
+                or state.get('config') != config_fingerprint(self.ha_url, self.ha_token)
+                or state.get('restart') != self._restart_request
+            ):
+                return 0
+            self._rejections = int(state['rejections'])
+            return min(max(state['next_attempt'] - time.time(), 0), WS_REJECTED_RETRY_DELAYS[-1])
+        except Exception as e:
+            self._logger.warning(f"Could not read the connection state of instance {self.instance_id}: {e}")
+            return 0
+
+    def reconnect(self, ha_url, ha_token, restart_request=None):
+        """
+        Connect again now, with this configuration. What was already received
+        is still written, before anything from the new connection.
+        """
+        self.ha_url = ha_url
+        self.ha_token = ha_token
+        self._restart_request = restart_request
+        self._consecutive_failures = 0
+        self._rejections = 0
+        self._disconnect()
+
+    def _disconnect(self):
+        """End the current connection or wait; connect_and_listen() decides how to go on"""
+        # The next initial sync covers areas and devices that still wait
+        for pending in (self._pending_area_syncs, self._pending_device_syncs):
+            for task in pending.values():
+                task.cancel()
+            pending.clear()
+        self._wake.set()
+        if self._websocket:
+            self._create_task(self._websocket.close())
+        elif self._attempt:
+            self._attempt.cancel()
+
+    async def drain(self, timeout):
+        """
+        After stop(): let the events that were already received be written.
+        Whoever takes over must not start before the last write has ended, so
+        also wait for calls that are running although their task was cancelled.
+        """
+        if self._tasks:
+            await asyncio.wait(set(self._tasks), timeout=timeout)
+        if self._tasks:
+            self._logger.warning(
+                f"{len(self._tasks)} messages of instance {self.instance_id} were not written in time; "
+                f"the states are fetched again after the next connection"
+            )
+            for task in self._tasks:
+                task.cancel()
+        end = time.monotonic() + timeout
+        while self._busy_threads and time.monotonic() < end:
+            await asyncio.sleep(0.02)
 
     async def _authenticate(self, websocket, token):
         """
         Home Assistant WebSocket 認證流程
         參考: https://developers.home-assistant.io/docs/api/websocket/
+
+        Raises:
+            HassRejectedError: Home Assistant 不接受這個令牌
         """
-        try:
-            # 第一步：接收認證要求
-            auth_required = await websocket.recv()
-            auth_data = json.loads(auth_required)
+        # 第一步：接收認證要求
+        auth_data = json.loads(await websocket.recv())
+        if auth_data.get('type') != 'auth_required':
+            raise ValueError(f"Expected auth_required, got: {auth_data.get('type')}")
+        self._logger.info(f"HA Version: {auth_data.get('ha_version')}")
 
-            if auth_data.get('type') != 'auth_required':
-                self._logger.error(f"Expected auth_required, got: {auth_data}")
-                return False
+        # 第二步：發送認證訊息
+        await websocket.send(json.dumps({'type': 'auth', 'access_token': token}))
 
-            self._logger.info(f"HA Version: {auth_data.get('ha_version')}")
-
-            # 第二步：發送認證訊息
-            auth_message = {
-                'type': 'auth',
-                'access_token': token
-            }
-            await websocket.send(json.dumps(auth_message))
-
-            # 第三步：接收認證結果
-            auth_result = await websocket.recv()
-            result_data = json.loads(auth_result)
-
-            if result_data.get('type') == 'auth_ok':
-                self._logger.info("Authentication successful")
-                return True
-            else:
-                self._logger.error(f"Authentication failed: {result_data}")
-                return False
-
-        except Exception as e:
-            self._logger.error(f"Authentication error: {e}")
-            return False
+        # 第三步：接收認證結果
+        result_data = json.loads(await websocket.recv())
+        if result_data.get('type') != 'auth_ok':
+            raise HassRejectedError(result_data.get('message') or result_data.get('type'), 'auth')
+        self._logger.info("Authentication successful")
 
     async def _subscribe_to_events(self, websocket):
         """
@@ -599,9 +797,6 @@ class HassWebSocketService:
             await websocket.send(json.dumps(label_registry_message))
             self._logger.info("Subscribed to label_registry_updated events")
 
-            # 連線成功後，執行初始同步（Label → Area → Device）
-            asyncio.create_task(self._initial_label_area_and_device_sync())
-
         except Exception as e:
             self._logger.error(f"Failed to subscribe to events: {e}")
 
@@ -623,9 +818,9 @@ class HassWebSocketService:
                     if isinstance(data, list):
                         self._logger.debug(f"Received array response with {len(data)} messages")
                         for item in data:
-                            asyncio.create_task(self._handle_message(item))
+                            self._create_task(self._handle_message(item))
                     else:
-                        asyncio.create_task(self._handle_message(data))
+                        self._create_task(self._handle_message(data))
 
                 except json.JSONDecodeError:
                     self._logger.error(f"Invalid JSON message: {message}")
@@ -888,6 +1083,10 @@ class HassWebSocketService:
             new_state = state_data.get('new_state')
             old_state = state_data.get('old_state')
 
+            if entity_id:
+                # Before the first await, so in the order of the messages
+                self._last_events[entity_id] = _parse_time((new_state or {}).get('last_updated'))
+
             if not entity_id or not new_state:
                 return
 
@@ -929,6 +1128,7 @@ class HassWebSocketService:
 
             if action == 'remove':
                 # 刪除事件：直接在 Odoo 中刪除，然後立即通知前端
+                self._unfinished_devices.discard(device_id)
                 await self._run_sync(
                     self._sync_device_remove_from_ha,
                     device_id
@@ -1072,6 +1272,7 @@ class HassWebSocketService:
 
             # 處理 remove action - 從 Odoo 刪除對應的 entity
             if action == 'remove':
+                self._unfinished_entities.discard(entity_id)
                 self._logger.info(
                     f"Entity removed in HA: {entity_id} (instance {self.instance_id})"
                 )
@@ -1208,33 +1409,25 @@ class HassWebSocketService:
         Args:
             label_id: HA label_id
         """
-        try:
-            with db.db_connect(self.db_name).cursor() as cr:
-                env = api.Environment(cr, 1, {})
-
-                existing_label = env['ha.label'].sudo().search([
-                    ('label_id', '=', label_id),
-                    ('ha_instance_id', '=', self.instance_id)
-                ], limit=1)
-
-                if existing_label:
-                    label_name = existing_label.name
-                    # Use from_ha_sync to prevent sync loop
-                    existing_label.with_context(from_ha_sync=True).unlink()
-                    cr.commit()
-                    self._logger.info(
-                        f"Deleted label from Odoo: {label_name} (label_id={label_id}, instance {self.instance_id})"
-                    )
-                else:
-                    self._logger.debug(
-                        f"Label {label_id} not found in Odoo, skipping delete (instance {self.instance_id})"
-                    )
-
-        except Exception as e:
-            self._logger.error(
-                f"Failed to delete label from Odoo for instance {self.instance_id}: {e}",
-                exc_info=True
+        def remove(env):
+            self._lock_rows(env, 'ha_label', 'label_id = %s', [label_id], delete=True)
+            existing_label = env['ha.label'].sudo().search([
+                ('label_id', '=', label_id),
+                ('ha_instance_id', '=', self.instance_id)
+            ], limit=1)
+            if not existing_label:
+                self._logger.debug(
+                    f"Label {label_id} not found in Odoo, skipping delete (instance {self.instance_id})"
+                )
+                return
+            label_name = existing_label.name
+            # Use from_ha_sync to prevent sync loop
+            existing_label.with_context(from_ha_sync=True).unlink()
+            self._logger.info(
+                f"Deleting label from Odoo: {label_name} (label_id={label_id}, instance {self.instance_id})"
             )
+
+        self._write_from_ha(remove, f"Removal of label {label_id}")
 
     def _sync_entity_remove_from_ha(self, entity_id: str):
         """
@@ -1246,35 +1439,27 @@ class HassWebSocketService:
         Args:
             entity_id: HA entity_id (e.g., "scene.my_scene", "light.living_room")
         """
-        try:
-            with db.db_connect(self.db_name).cursor() as cr:
-                env = api.Environment(cr, 1, {})
-
-                existing_entity = env['ha.entity'].sudo().search([
-                    ('entity_id', '=', entity_id),
-                    ('ha_instance_id', '=', self.instance_id)
-                ], limit=1)
-
-                if existing_entity:
-                    entity_name = existing_entity.name
-                    entity_domain = existing_entity.domain
-                    # Use from_ha_sync to prevent sync loop
-                    existing_entity.with_context(from_ha_sync=True).unlink()
-                    cr.commit()
-                    self._logger.info(
-                        f"Deleted {entity_domain} entity from Odoo: {entity_name} "
-                        f"(entity_id={entity_id}, instance {self.instance_id})"
-                    )
-                else:
-                    self._logger.debug(
-                        f"Entity {entity_id} not found in Odoo, skipping delete (instance {self.instance_id})"
-                    )
-
-        except Exception as e:
-            self._logger.error(
-                f"Failed to delete entity from Odoo for instance {self.instance_id}: {e}",
-                exc_info=True
+        def remove(env):
+            self._lock_rows(env, 'ha_entity', 'entity_id = %s', [entity_id], delete=True)
+            existing_entity = env['ha.entity'].sudo().search([
+                ('entity_id', '=', entity_id),
+                ('ha_instance_id', '=', self.instance_id)
+            ], limit=1)
+            if not existing_entity:
+                self._logger.debug(
+                    f"Entity {entity_id} not found in Odoo, skipping delete (instance {self.instance_id})"
+                )
+                return
+            entity_name = existing_entity.name
+            entity_domain = existing_entity.domain
+            # Use from_ha_sync to prevent sync loop
+            existing_entity.with_context(from_ha_sync=True).unlink()
+            self._logger.info(
+                f"Deleting {entity_domain} entity from Odoo: {entity_name} "
+                f"(entity_id={entity_id}, instance {self.instance_id})"
             )
+
+        self._write_from_ha(remove, f"Removal of entity {entity_id}")
 
     def _sync_label_create_or_update_from_ha(self, label_data: dict):
         """
@@ -1285,29 +1470,20 @@ class HassWebSocketService:
         Args:
             label_data: Complete label data from HA
         """
-        try:
-            label_id = label_data.get('label_id')
-            if not label_id:
-                return
+        label_id = label_data.get('label_id')
+        if not label_id:
+            return
 
-            with db.db_connect(self.db_name).cursor() as cr:
-                env = api.Environment(cr, 1, {})
-                action, label = env['ha.label']._sync_label_from_ha_data(
-                    label_data, self.instance_id
+        def write(env):
+            self._lock_rows(env, 'ha_label', 'label_id = %s', [label_id])
+            action, label = env['ha.label']._sync_label_from_ha_data(label_data, self.instance_id)
+            if action and label:
+                self._logger.info(
+                    f"{action.capitalize()} label from HA: {label.name} "
+                    f"(label_id={label_id}, instance {self.instance_id})"
                 )
-                cr.commit()
 
-                if action and label:
-                    self._logger.info(
-                        f"{action.capitalize()} label from HA: {label.name} "
-                        f"(label_id={label_id}, instance {self.instance_id})"
-                    )
-
-        except Exception as e:
-            self._logger.error(
-                f"Failed to sync label to Odoo for instance {self.instance_id}: {e}",
-                exc_info=True
-            )
+        self._write_from_ha(write, f"Update of label {label_id}")
 
     async def _fetch_and_sync_entity_area(self, entity_id: str):
         """
@@ -1341,6 +1517,7 @@ class HassWebSocketService:
             )
             return
 
+        self._unfinished_entities.add(entity_id)
         try:
             # 使用 config/entity_registry/get 取得最新資料
             result = await self.send_request(
@@ -1396,6 +1573,7 @@ class HassWebSocketService:
                         ha_labels
                     )
 
+                self._unfinished_entities.discard(entity_id)
                 self._logger.debug(
                     f"Fetched entity {entity_id} from HA: {', '.join(fields_to_log)}"
                 )
@@ -1424,6 +1602,7 @@ class HassWebSocketService:
         Args:
             entity_id: HA 的 entity_id（如 "switch.test_switch"）
         """
+        self._unfinished_entities.add(entity_id)
         try:
             result = await self.send_request(
                 'config/entity_registry/get',
@@ -1432,26 +1611,8 @@ class HassWebSocketService:
             )
 
             if result and isinstance(result, dict):
-                ha_area_id = result.get('area_id')
-                ha_device_id = result.get('device_id')
-                ha_name = result.get('name') or result.get('original_name')
-                ha_labels = result.get('labels', [])
-
-                self._logger.debug(
-                    f"Full registry sync for {entity_id}: "
-                    f"area_id={ha_area_id}, device_id={ha_device_id}, "
-                    f"name={ha_name!r}, labels={ha_labels}"
-                )
-
-                await self._run_sync_for_entity(
-                    entity_id,
-                    self._sync_entity_registry_full_from_ha,
-                    entity_id,
-                    ha_area_id,
-                    ha_device_id,
-                    ha_name,
-                    ha_labels
-                )
+                await self._write_entity_registry_entry(entity_id, result)
+                self._unfinished_entities.discard(entity_id)
             else:
                 self._logger.warning(
                     f"Failed to get entity {entity_id} from HA: unexpected result {result}"
@@ -1464,6 +1625,19 @@ class HassWebSocketService:
                 f"Failed to fetch entity {entity_id} from HA: {e}",
                 exc_info=True
             )
+
+    async def _write_entity_registry_entry(self, entity_id, entry, skip_if=None):
+        """Write an entry of the entity registry of Home Assistant to its entity"""
+        await self._run_sync_for_entity(
+            entity_id,
+            self._sync_entity_registry_full_from_ha,
+            entity_id,
+            entry.get('area_id'),
+            entry.get('device_id'),
+            entry.get('name') or entry.get('original_name'),
+            entry.get('labels', []),
+            skip_if=skip_if,
+        )
 
     def _sync_entity_registry_full_from_ha(
         self, entity_id: str, ha_area_id, ha_device_id, ha_name, ha_labels
@@ -1479,102 +1653,85 @@ class HassWebSocketService:
             ha_name: HA 的顯示名稱
             ha_labels: HA 的 labels 列表
         """
-        try:
-            with db.db_connect(self.db_name).cursor() as cr:
-                env = api.Environment(cr, 1, {})
+        def write(env):
+            entity = self._entity_to_update(env, entity_id)
+            if not entity:
+                return
 
-                entity = env['ha.entity'].sudo().search([
-                    ('entity_id', '=', entity_id),
+            update_vals = {}
+
+            # 處理 area_id 和 follows_device_area
+            if ha_area_id:
+                # Entity 有自己的 area
+                area = env['ha.area'].sudo().search([
+                    ('area_id', '=', ha_area_id),
                     ('ha_instance_id', '=', self.instance_id)
                 ], limit=1)
+                if not area:
+                    area = env['ha.area'].sudo().with_context(from_ha_sync=True).create({
+                        'area_id': ha_area_id,
+                        'name': ha_area_id,
+                        'ha_instance_id': self.instance_id,
+                    })
+                if entity.area_id.id != area.id:
+                    update_vals['area_id'] = area.id
+                if entity.follows_device_area:
+                    update_vals['follows_device_area'] = False
+            elif not ha_area_id and ha_device_id:
+                # 沒有 area 但有 device -> 跟隨裝置分區
+                if entity.area_id:
+                    update_vals['area_id'] = False
+                if not entity.follows_device_area:
+                    update_vals['follows_device_area'] = True
+            elif not ha_area_id and not ha_device_id:
+                # 沒有 area 也沒有 device
+                if entity.area_id:
+                    update_vals['area_id'] = False
+                if entity.follows_device_area:
+                    update_vals['follows_device_area'] = False
 
-                if not entity:
-                    self._logger.debug(
-                        f"Entity {entity_id} not found in Odoo, skipping full registry sync "
-                        f"(instance {self.instance_id})"
+            # 處理 device_id
+            if ha_device_id:
+                device = env['ha.device'].sudo().search([
+                    ('device_id', '=', ha_device_id),
+                    ('ha_instance_id', '=', self.instance_id)
+                ], limit=1)
+                if device and entity.device_id.id != device.id:
+                    update_vals['device_id'] = device.id
+                elif not device:
+                    self._logger.warning(
+                        f"Device {ha_device_id} not found in Odoo for entity {entity_id}"
                     )
-                    return
+            elif not ha_device_id and entity.device_id:
+                update_vals['device_id'] = False
 
-                update_vals = {}
+            # 處理 name
+            if ha_name and entity.name != ha_name:
+                update_vals['name'] = ha_name
 
-                # 處理 area_id 和 follows_device_area
-                if ha_area_id:
-                    # Entity 有自己的 area
-                    area = env['ha.area'].sudo().search([
-                        ('area_id', '=', ha_area_id),
-                        ('ha_instance_id', '=', self.instance_id)
-                    ], limit=1)
-                    if not area:
-                        area = env['ha.area'].sudo().with_context(from_ha_sync=True).create({
-                            'area_id': ha_area_id,
-                            'name': ha_area_id,
-                            'ha_instance_id': self.instance_id,
-                        })
-                    if entity.area_id.id != area.id:
-                        update_vals['area_id'] = area.id
-                    if entity.follows_device_area:
-                        update_vals['follows_device_area'] = False
-                elif not ha_area_id and ha_device_id:
-                    # 沒有 area 但有 device -> 跟隨裝置分區
-                    if entity.area_id:
-                        update_vals['area_id'] = False
-                    if not entity.follows_device_area:
-                        update_vals['follows_device_area'] = True
-                elif not ha_area_id and not ha_device_id:
-                    # 沒有 area 也沒有 device
-                    if entity.area_id:
-                        update_vals['area_id'] = False
-                    if entity.follows_device_area:
-                        update_vals['follows_device_area'] = False
+            # 處理 labels
+            if ha_labels:
+                label_records = env['ha.label']._get_or_create_labels(
+                    ha_labels, self.instance_id
+                )
+                if set(entity.label_ids.ids) != set(label_records.ids):
+                    update_vals['label_ids'] = [(6, 0, label_records.ids)]
+            elif entity.label_ids:
+                update_vals['label_ids'] = [(5, 0, 0)]
 
-                # 處理 device_id
-                if ha_device_id:
-                    device = env['ha.device'].sudo().search([
-                        ('device_id', '=', ha_device_id),
-                        ('ha_instance_id', '=', self.instance_id)
-                    ], limit=1)
-                    if device and entity.device_id.id != device.id:
-                        update_vals['device_id'] = device.id
-                    elif not device:
-                        self._logger.warning(
-                            f"Device {ha_device_id} not found in Odoo for entity {entity_id}"
-                        )
-                elif not ha_device_id and entity.device_id:
-                    update_vals['device_id'] = False
+            if update_vals:
+                entity.write(update_vals)
+                self._logger.info(
+                    f"Full registry sync for {entity_id}: updating {list(update_vals.keys())} "
+                    f"(instance {self.instance_id})"
+                )
+            else:
+                self._logger.debug(
+                    f"Full registry sync for {entity_id}: no changes needed "
+                    f"(instance {self.instance_id})"
+                )
 
-                # 處理 name
-                if ha_name and entity.name != ha_name:
-                    update_vals['name'] = ha_name
-
-                # 處理 labels
-                if ha_labels:
-                    label_records = env['ha.label']._get_or_create_labels(
-                        ha_labels, self.instance_id
-                    )
-                    if set(entity.label_ids.ids) != set(label_records.ids):
-                        update_vals['label_ids'] = [(6, 0, label_records.ids)]
-                elif entity.label_ids:
-                    update_vals['label_ids'] = [(5, 0, 0)]
-
-                if update_vals:
-                    entity.with_context(from_ha_sync=True).write(update_vals)
-                    cr.commit()
-                    self._logger.info(
-                        f"Full registry sync for {entity_id}: updated {list(update_vals.keys())} "
-                        f"(instance {self.instance_id})"
-                    )
-                else:
-                    self._logger.debug(
-                        f"Full registry sync for {entity_id}: no changes needed "
-                        f"(instance {self.instance_id})"
-                    )
-
-        except Exception as e:
-            self._logger.error(
-                f"Failed to sync full entity registry for {entity_id} "
-                f"(instance {self.instance_id}): {e}",
-                exc_info=True
-            )
+        self._write_from_ha(write, f"Registry update of entity {entity_id}")
 
     def _sync_entity_area_from_ha(self, entity_id: str, ha_area_id: str):
         """
@@ -1584,58 +1741,21 @@ class HassWebSocketService:
             entity_id: HA 的 entity_id（如 "switch.test_switch"）
             ha_area_id: HA 的 area_id 字串（可能為 None，表示取消區域關聯）
         """
-        try:
-            with db.db_connect(self.db_name).cursor() as cr:
-                env = api.Environment(cr, 1, {})
+        def write(env):
+            entity = self._entity_to_update(env, entity_id)
+            # 根據 ha_area_id 查找對應的 Odoo area record
+            area = env['ha.area'].sudo().search([
+                ('area_id', '=', ha_area_id),
+                ('ha_instance_id', '=', self.instance_id)
+            ], limit=1) if ha_area_id else env['ha.area']
+            if entity and entity.area_id != area:
+                entity.area_id = area
+                self._logger.info(
+                    f"Updating entity area from HA: {entity_id} -> {area.name or None} "
+                    f"(instance {self.instance_id})"
+                )
 
-                # 查找 Odoo 中的 entity
-                entity = env['ha.entity'].sudo().search([
-                    ('entity_id', '=', entity_id),
-                    ('ha_instance_id', '=', self.instance_id)
-                ], limit=1)
-
-                if not entity:
-                    self._logger.debug(
-                        f"Entity {entity_id} not found in Odoo, skipping area sync "
-                        f"(instance {self.instance_id})"
-                    )
-                    return
-
-                # 根據 ha_area_id 查找對應的 Odoo area record
-                if ha_area_id:
-                    area = env['ha.area'].sudo().search([
-                        ('area_id', '=', ha_area_id),
-                        ('ha_instance_id', '=', self.instance_id)
-                    ], limit=1)
-                    odoo_area_id = area.id if area else False
-                else:
-                    odoo_area_id = False
-
-                # 檢查是否需要更新
-                current_area_id = entity.area_id.id if entity.area_id else False
-                if current_area_id != odoo_area_id:
-                    # 使用 from_ha_sync 防止循環同步
-                    entity.with_context(from_ha_sync=True).write({
-                        'area_id': odoo_area_id
-                    })
-                    cr.commit()
-
-                    area_name = area.name if ha_area_id and area else 'None'
-                    self._logger.info(
-                        f"Updated entity area from HA: {entity_id} -> {area_name} "
-                        f"(instance {self.instance_id})"
-                    )
-                else:
-                    self._logger.debug(
-                        f"Entity {entity_id} area unchanged, skipping update "
-                        f"(instance {self.instance_id})"
-                    )
-
-        except Exception as e:
-            self._logger.error(
-                f"Failed to sync entity area from HA for instance {self.instance_id}: {e}",
-                exc_info=True
-            )
+        self._write_from_ha(write, f"Area update of entity {entity_id}")
 
     def _sync_entity_name_from_ha(self, entity_id: str, ha_name: str):
         """
@@ -1654,50 +1774,17 @@ class HassWebSocketService:
         - 我們在 Odoo 中存儲的是使用者可辨識的名稱（優先順序：name > original_name）
         - 這與 _process_entity_states 中使用 attributes.friendly_name 的行為保持一致
         """
-        try:
-            with db.db_connect(self.db_name).cursor() as cr:
-                env = api.Environment(cr, 1, {})
+        def write(env):
+            entity = self._entity_to_update(env, entity_id)
+            # 空值：None 和空字串都視為 False
+            if entity and (entity.name or False) != (ha_name or False):
+                entity.name = ha_name or False
+                self._logger.info(
+                    f"Updating entity name from HA: {entity_id} -> {ha_name!r} "
+                    f"(instance {self.instance_id})"
+                )
 
-                # 查找 Odoo 中的 entity
-                entity = env['ha.entity'].sudo().search([
-                    ('entity_id', '=', entity_id),
-                    ('ha_instance_id', '=', self.instance_id)
-                ], limit=1)
-
-                if not entity:
-                    self._logger.debug(
-                        f"Entity {entity_id} not found in Odoo, skipping name sync "
-                        f"(instance {self.instance_id})"
-                    )
-                    return
-
-                # 正規化空值（None 和空字串都視為 False）
-                new_name = ha_name if ha_name else False
-                current_name = entity.name if entity.name else False
-
-                # 檢查是否需要更新
-                if current_name != new_name:
-                    # 使用 from_ha_sync 防止循環同步
-                    entity.with_context(from_ha_sync=True).write({
-                        'name': new_name
-                    })
-                    cr.commit()
-
-                    self._logger.info(
-                        f"Updated entity name from HA: {entity_id} -> {new_name!r} "
-                        f"(instance {self.instance_id})"
-                    )
-                else:
-                    self._logger.debug(
-                        f"Entity {entity_id} name unchanged, skipping update "
-                        f"(instance {self.instance_id})"
-                    )
-
-        except Exception as e:
-            self._logger.error(
-                f"Failed to sync entity name from HA for instance {self.instance_id}: {e}",
-                exc_info=True
-            )
+        self._write_from_ha(write, f"Name update of entity {entity_id}")
 
     def _sync_entity_labels_from_ha(self, entity_id: str, ha_label_ids: list):
         """
@@ -1707,78 +1794,126 @@ class HassWebSocketService:
             entity_id: HA 的 entity_id（如 "switch.test_switch"）
             ha_label_ids: HA 的 label_id 列表（如 ["label_1", "label_2"]）
         """
-        try:
-            with db.db_connect(self.db_name).cursor() as cr:
-                env = api.Environment(cr, 1, {})
-
-                # 查找 Odoo 中的 entity
-                entity = env['ha.entity'].sudo().search([
-                    ('entity_id', '=', entity_id),
-                    ('ha_instance_id', '=', self.instance_id)
-                ], limit=1)
-
-                if not entity:
-                    self._logger.debug(
-                        f"Entity {entity_id} not found in Odoo, skipping labels sync "
-                        f"(instance {self.instance_id})"
-                    )
-                    return
-
-                # 使用 ha.label 的 _get_or_create_labels 取得對應的 label records
-                labels = env['ha.label']._get_or_create_labels(
-                    ha_label_ids,
-                    self.instance_id
+        def write(env):
+            entity = self._entity_to_update(env, entity_id)
+            labels = env['ha.label']._get_or_create_labels(ha_label_ids, self.instance_id)
+            if entity and entity.label_ids != labels:
+                entity.label_ids = [(6, 0, labels.ids)]
+                self._logger.info(
+                    f"Updating entity labels from HA: {entity_id} -> {ha_label_ids} "
+                    f"(instance {self.instance_id})"
                 )
-                new_label_ids = set(labels.ids)
-                current_label_ids = set(entity.label_ids.ids)
 
-                # 檢查是否需要更新
-                if current_label_ids != new_label_ids:
-                    # 使用 from_ha_sync 防止循環同步
-                    entity.with_context(from_ha_sync=True).write({
-                        'label_ids': [(6, 0, list(new_label_ids))]
-                    })
-                    cr.commit()
+        self._write_from_ha(write, f"Label update of entity {entity_id}")
 
-                    self._logger.info(
-                        f"Updated entity labels from HA: {entity_id} -> {ha_label_ids} "
-                        f"(instance {self.instance_id})"
-                    )
-                else:
-                    self._logger.debug(
-                        f"Entity {entity_id} labels unchanged, skipping update "
-                        f"(instance {self.instance_id})"
-                    )
-
-        except Exception as e:
-            self._logger.error(
-                f"Failed to sync entity labels from HA for instance {self.instance_id}: {e}",
-                exc_info=True
-            )
-
-    async def _initial_label_area_and_device_sync(self):
+    async def _initial_sync(self, websocket):
         """
-        WebSocket connection successful, perform initial Label, Area and Device sync
+        After every (re)connect: what Home Assistant changed in the meantime
+        was announced to nobody.
 
-        Execution order:
-        1. Sync Labels first (labels must exist before areas/devices can reference them)
-        2. Sync Areas (areas must exist before devices can reference them)
-        3. Then sync Devices
+        States come first. Then the registries in the order of their
+        references: labels, areas (have labels), devices (have areas), entities.
         """
-        self._logger.info(f"Starting initial label, area and device sync for instance {self.instance_id}")
+        # The sync of the previous connection ends soon, its requests fail
+        async with self._initial_sync_lock:
+            created = set()
+            for step in (
+                lambda: self._sync_states(websocket, created),
+                self._initial_label_sync,
+                self._initial_area_sync,
+                self._initial_device_sync,
+                lambda: self._sync_unfinished_registry_changes(websocket, created),
+            ):
+                if self._websocket is not websocket:
+                    return
+                try:
+                    await step()
+                except Exception as e:
+                    self._logger.error(
+                        f"Initial sync failed for instance {self.instance_id}: {e}", exc_info=True
+                    )
 
-        try:
-            # Step 1: Sync Labels first (required for area/device label references)
-            await self._initial_label_sync()
+    async def _sync_states(self, websocket, created):
+        """
+        Fetch all states once and write those that Odoo does not have. An
+        event that arrived later than the answer is newer and wins; an event
+        of the previous connection that still waits is written first.
 
-            # Step 2: Sync Areas (required for device area references)
-            await self._initial_area_sync()
+        Args:
+            created: set, receives the entity IDs that are new in Odoo
+        """
+        for retry in range(3):
+            try:
+                states = await self.send_request('get_states', timeout=WS_STATES_TIMEOUT)
+                break
+            except (asyncio.TimeoutError, HassCommandError):
+                if retry == 2 or self._websocket is not websocket:
+                    raise
+                await asyncio.sleep(self._retry_delays[0])
+        states = {
+            state['entity_id']: state for state in states or []
+            if isinstance(state, dict) and is_valid_entity_id(state.get('entity_id'))
+        }
 
-            # Step 3: Sync Devices (after labels and areas are synced)
-            await self._initial_device_sync()
+        # Entities without a write that still waits have their final state in
+        # the database, so most of them need no transaction of their own
+        waiting = {entity_id for entity_id, lock in self._entity_locks.items() if lock.locked()}
+        known = await self._run_sync(self._run_in_transaction, self._read_entity_states, "Reading the states")
+        changed = {
+            entity_id: state for entity_id, state in states.items()
+            if entity_id in waiting
+            or known.get(entity_id) != (state.get('state'), state.get('attributes') or {})
+        }
+        limit = asyncio.Semaphore(WS_STATE_SYNC_WORKERS)
 
-        except Exception as e:
-            self._logger.error(f"Failed to perform initial sync: {e}", exc_info=True)
+        def outdated(entity_id, state):
+            if self._websocket is not websocket:
+                return True
+            if entity_id not in self._last_events:
+                return False
+            event_time, state_time = self._last_events[entity_id], _parse_time(state.get('last_updated'))
+            return not event_time or not state_time or event_time >= state_time
+
+        async def write(entity_id, state):
+            async with limit:
+                if await self._run_sync_for_entity(
+                    entity_id, self._sync_update_entity, entity_id, state, None, True,
+                    skip_if=lambda: outdated(entity_id, state)
+                ):
+                    created.add(entity_id)
+
+        await asyncio.gather(*[write(entity_id, state) for entity_id, state in changed.items()])
+        self._logger.info(
+            f"Fetched {len(states)} states (instance {self.instance_id}): "
+            f"{len(changed)} differed, {len(created)} entities created"
+        )
+
+    def _read_entity_states(self, env):
+        env.cr.execute(
+            "SELECT entity_id, entity_state, attributes FROM ha_entity WHERE ha_instance_id = %s",
+            [self.instance_id]
+        )
+        return {entity_id: (state, attributes or {}) for entity_id, state, attributes in env.cr.fetchall()}
+
+    async def _sync_unfinished_registry_changes(self, websocket, created):
+        """
+        Name, area, labels and device of entities that are new, or whose
+        change was announced but not written before the connection was lost
+        """
+        entity_ids = self._unfinished_entities | created
+        device_ids = set(self._unfinished_devices)
+        if not entity_ids and not device_ids:
+            return
+        entries = await self.send_request('config/entity_registry/list', timeout=WS_DEVICE_LIST_TIMEOUT)
+        for entry in entries or []:
+            entity_id = entry.get('entity_id')
+            if entity_id in entity_ids or entry.get('device_id') in device_ids:
+                await self._write_entity_registry_entry(
+                    entity_id, entry, skip_if=lambda: self._websocket is not websocket)
+        if self._websocket is websocket:
+            # Entities without a registry entry have nothing to write
+            self._unfinished_entities -= entity_ids
+            self._unfinished_devices -= device_ids
 
     async def _initial_label_sync(self):
         """
@@ -1814,58 +1949,53 @@ class HassWebSocketService:
         except Exception as e:
             self._logger.error(f"Failed to perform initial label sync: {e}", exc_info=True)
 
-    def _batch_sync_labels_from_ha(self, labels_data):
+    def _batch_sync_from_ha(self, kind, id_key, column, items, sync_one, sync_alone):
         """
-        Batch sync all labels from HA to Odoo (executed in background thread)
-
-        Uses ha.label._sync_label_from_ha_data unified method
+        Write a whole registry of Home Assistant in one transaction. An item
+        that fails does not stop the others. One that PostgreSQL rejects
+        because of another transaction is written again alone, with retries.
 
         Args:
-            labels_data: List of label data from HA
+            kind: 'label', 'area' or 'device'
+            id_key: key of the ID in the data of Home Assistant
+            column: field of the ID in Odoo
+            sync_one: function(env, item) returning (action, record)
+            sync_alone: method that writes one item in its own transaction
         """
-        try:
-            with db.db_connect(self.db_name).cursor() as cr:
-                env = api.Environment(cr, 1, {})
-                created_count = 0
-                updated_count = 0
-                failed_count = 0
+        counts, rejected = {}, []
 
-                for label_data in labels_data:
-                    label_id = label_data.get('label_id', 'unknown')
-                    safe_id = ''.join(c if c.isalnum() else '_' for c in str(label_id))
-                    savepoint = f"label_sync_{safe_id}"
+        def write(env):
+            counts.update(created=0, updated=0, failed=0)
+            rejected.clear()
+            self._lock_rows(env, f'ha_{kind}', f'{column} = ANY(%s)', [[item.get(id_key) for item in items]])
+            for item in items:
+                try:
+                    with env.cr.savepoint():
+                        action, _record = sync_one(env, item)
+                    if action:
+                        counts[action] += 1
+                except Exception as e:
+                    if isinstance(e, psycopg2.Error) and e.pgcode in _DB_RETRY_PGCODES:
+                        rejected.append(item)
+                        continue
+                    counts['failed'] += 1
+                    self._logger.warning(f"Failed to sync {kind} {item.get(id_key, 'unknown')}: {e}")
 
-                    try:
-                        cr.execute(f"SAVEPOINT {savepoint}")
+        self._write_from_ha(write, f"Initial {kind} sync")
+        for item in list(rejected):
+            sync_alone(item)
+        self._logger.info(
+            f"Initial {kind} sync (instance {self.instance_id}): {counts.get('created')} created, "
+            f"{counts.get('updated')} updated, {counts.get('failed')} failed, {len(rejected)} written again"
+        )
 
-                        action, _ = env['ha.label']._sync_label_from_ha_data(
-                            label_data, self.instance_id
-                        )
-                        if action == 'created':
-                            created_count += 1
-                        elif action == 'updated':
-                            updated_count += 1
-
-                        cr.execute(f"RELEASE SAVEPOINT {savepoint}")
-
-                    except Exception as e:
-                        cr.execute(f"ROLLBACK TO SAVEPOINT {savepoint}")
-                        failed_count += 1
-                        self._logger.warning(
-                            f"Failed to sync label {label_id}: {e}"
-                        )
-
-                cr.commit()
-                self._logger.info(
-                    f"Initial label sync (instance {self.instance_id}): "
-                    f"{created_count} created, {updated_count} updated, {failed_count} failed"
-                )
-
-        except Exception as e:
-            self._logger.error(
-                f"Failed to batch sync labels for instance {self.instance_id}: {e}",
-                exc_info=True
-            )
+    def _batch_sync_labels_from_ha(self, items):
+        """Sync all labels from HA to Odoo (executed in a background thread)"""
+        self._batch_sync_from_ha(
+            'label', 'label_id', 'label_id', items,
+            lambda env, item: env['ha.label']._sync_label_from_ha_data(item, self.instance_id),
+            self._sync_label_create_or_update_from_ha,
+        )
 
     async def _initial_area_sync(self):
         """
@@ -1944,117 +2074,21 @@ class HassWebSocketService:
         except Exception as e:
             self._logger.error(f"Failed to perform initial device sync: {e}", exc_info=True)
 
-    def _batch_sync_devices_from_ha(self, devices_data):
-        """
-        Batch sync all devices from HA to Odoo (executed in background thread)
+    def _batch_sync_devices_from_ha(self, items):
+        """Sync all devices from HA to Odoo (executed in a background thread)"""
+        self._batch_sync_from_ha(
+            'device', 'id', 'device_id', items,
+            lambda env, item: env['ha.device']._sync_device_from_ha_data(item, self.instance_id),
+            self._sync_device_create_or_update_from_ha,
+        )
 
-        Uses ha.device._sync_device_from_ha_data unified method
-        Uses Savepoint to ensure partial success: single device failure doesn't affect others
-
-        Args:
-            devices_data: List of device data from HA
-        """
-        try:
-            with db.db_connect(self.db_name).cursor() as cr:
-                env = api.Environment(cr, 1, {})
-                created_count = 0
-                updated_count = 0
-                failed_count = 0
-
-                for device_data in devices_data:
-                    device_id = device_data.get('id', 'unknown')
-                    # Use safe savepoint name (alphanumeric and underscore only)
-                    safe_id = ''.join(c if c.isalnum() else '_' for c in str(device_id))
-                    savepoint = f"device_sync_{safe_id}"
-
-                    try:
-                        cr.execute(f"SAVEPOINT {savepoint}")
-
-                        action, _ = env['ha.device']._sync_device_from_ha_data(
-                            device_data, self.instance_id
-                        )
-                        if action == 'created':
-                            created_count += 1
-                        elif action == 'updated':
-                            updated_count += 1
-
-                        cr.execute(f"RELEASE SAVEPOINT {savepoint}")
-
-                    except Exception as e:
-                        # Rollback to savepoint, continue with next device
-                        cr.execute(f"ROLLBACK TO SAVEPOINT {savepoint}")
-                        failed_count += 1
-                        self._logger.warning(
-                            f"Failed to sync device {device_id}: {e}"
-                        )
-
-                cr.commit()
-                self._logger.info(
-                    f"Initial device sync (instance {self.instance_id}): "
-                    f"{created_count} created, {updated_count} updated, {failed_count} failed"
-                )
-
-        except Exception as e:
-            self._logger.error(
-                f"Failed to batch sync devices for instance {self.instance_id}: {e}",
-                exc_info=True
-            )
-
-    def _batch_sync_areas_from_ha(self, areas_data):
-        """
-        批次同步所有 areas 從 HA 到 Odoo（在背景執行緒中執行）
-
-        使用 ha.area._sync_area_from_ha_data 統一方法
-        使用 Savepoint 確保部分成功：單一 area 失敗不影響其他 areas
-
-        Args:
-            areas_data: HA 回傳的 area 資料列表
-        """
-        try:
-            with db.db_connect(self.db_name).cursor() as cr:
-                env = api.Environment(cr, 1, {})
-                created_count = 0
-                updated_count = 0
-                failed_count = 0
-
-                for area_data in areas_data:
-                    area_id = area_data.get('area_id', 'unknown')
-                    # 使用安全的 savepoint 名稱（只保留英數字和底線）
-                    safe_id = ''.join(c if c.isalnum() else '_' for c in str(area_id))
-                    savepoint = f"area_sync_{safe_id}"
-
-                    try:
-                        cr.execute(f"SAVEPOINT {savepoint}")
-
-                        action, _ = env['ha.area']._sync_area_from_ha_data(
-                            area_data, self.instance_id
-                        )
-                        if action == 'created':
-                            created_count += 1
-                        elif action == 'updated':
-                            updated_count += 1
-
-                        cr.execute(f"RELEASE SAVEPOINT {savepoint}")
-
-                    except Exception as e:
-                        # 回滾到 savepoint，繼續處理下一個 area
-                        cr.execute(f"ROLLBACK TO SAVEPOINT {savepoint}")
-                        failed_count += 1
-                        self._logger.warning(
-                            f"Failed to sync area {area_id}: {e}"
-                        )
-
-                cr.commit()
-                self._logger.info(
-                    f"Initial area sync (instance {self.instance_id}): "
-                    f"{created_count} created, {updated_count} updated, {failed_count} failed"
-                )
-
-        except Exception as e:
-            self._logger.error(
-                f"Failed to batch sync areas for instance {self.instance_id}: {e}",
-                exc_info=True
-            )
+    def _batch_sync_areas_from_ha(self, items):
+        """Sync all areas from HA to Odoo (executed in a background thread)"""
+        self._batch_sync_from_ha(
+            'area', 'area_id', 'area_id', items,
+            lambda env, item: env['ha.area']._sync_area_from_ha_data(item, self.instance_id),
+            self._sync_area_create_or_update_from_ha,
+        )
 
     async def _sync_odoo_areas_to_ha(self, ha_areas: List[Dict[str, Any]]) -> None:
         """
@@ -2193,31 +2227,20 @@ class HassWebSocketService:
         Returns:
             bool: 是否成功更新
         """
-        try:
-            with db.db_connect(self.db_name).cursor() as cr:
-                env = api.Environment(cr, 1, {})
-                area = env['ha.area'].sudo().browse(odoo_area_id)
-                if area.exists():
-                    # 使用 from_ha_sync 避免觸發 Odoo→HA 同步
-                    area.with_context(from_ha_sync=True).write({
-                        'area_id': ha_area_id
-                    })
-                    cr.commit()
-                    self._logger.debug(
-                        f"Updated Odoo area_id: {odoo_area_id} -> {ha_area_id}"
-                    )
-                    return True
-                else:
-                    self._logger.warning(
-                        f"Area {odoo_area_id} not found in Odoo, skipping update"
-                    )
-                    return False
-        except Exception as e:
-            self._logger.error(
-                f"Failed to update Odoo area_id for area {odoo_area_id}: {e}",
-                exc_info=True
-            )
-            return False
+        def write(env):
+            self._lock_rows(env, 'ha_area', 'id = %s', [odoo_area_id])
+            area = env['ha.area'].sudo().browse(odoo_area_id)
+            if not area.exists():
+                self._logger.warning(
+                    f"Area {odoo_area_id} not found in Odoo, skipping update"
+                )
+                return False
+            # 使用 from_ha_sync 避免觸發 Odoo→HA 同步
+            area.with_context(from_ha_sync=True).write({'area_id': ha_area_id})
+            self._logger.debug(f"Updating Odoo area_id: {odoo_area_id} -> {ha_area_id}")
+            return True
+
+        return bool(self._write_from_ha(write, f"Update of the area ID of area {odoo_area_id}"))
 
     async def _debounced_fetch_and_sync_area(self, area_id: str, action: str = 'update'):
         """
@@ -2255,7 +2278,7 @@ class HassWebSocketService:
                 # 被新事件取消，正常情況
                 self._logger.debug(f"Debounced sync for area {area_id} was cancelled")
 
-        task = asyncio.create_task(delayed_sync())
+        task = self._create_task(delayed_sync())
         self._pending_area_syncs[area_id] = task
 
     async def _fetch_and_sync_area(self, area_id):
@@ -2300,33 +2323,30 @@ class HassWebSocketService:
         Args:
             area_id: HA 的 area_id
         """
-        try:
-            with db.db_connect(self.db_name).cursor() as cr:
-                env = api.Environment(cr, 1, {})
-
-                existing_area = env['ha.area'].sudo().search([
-                    ('area_id', '=', area_id),
-                    ('ha_instance_id', '=', self.instance_id)
-                ], limit=1)
-
-                if existing_area:
-                    area_name = existing_area.name
-                    # 使用 from_ha_sync 防止循環同步
-                    existing_area.with_context(from_ha_sync=True).unlink()
-                    cr.commit()
-                    self._logger.info(
-                        f"Deleted area from Odoo: {area_name} (area_id={area_id}, instance {self.instance_id})"
-                    )
-                else:
-                    self._logger.debug(
-                        f"Area {area_id} not found in Odoo, skipping delete (instance {self.instance_id})"
-                    )
-
-        except Exception as e:
-            self._logger.error(
-                f"Failed to delete area from Odoo for instance {self.instance_id}: {e}",
-                exc_info=True
+        def remove(env):
+            # The entities of the area are changed as well
+            self._lock_rows(env, 'ha_entity', """
+                (area_id IN (SELECT id FROM ha_area WHERE area_id = %s AND ha_instance_id = %s)
+                 OR display_area_id IN (SELECT id FROM ha_area WHERE area_id = %s AND ha_instance_id = %s))
+            """, [area_id, self.instance_id] * 2)
+            self._lock_rows(env, 'ha_area', 'area_id = %s', [area_id], delete=True)
+            existing_area = env['ha.area'].sudo().search([
+                ('area_id', '=', area_id),
+                ('ha_instance_id', '=', self.instance_id)
+            ], limit=1)
+            if not existing_area:
+                self._logger.debug(
+                    f"Area {area_id} not found in Odoo, skipping delete (instance {self.instance_id})"
+                )
+                return
+            area_name = existing_area.name
+            # 使用 from_ha_sync 防止循環同步
+            existing_area.with_context(from_ha_sync=True).unlink()
+            self._logger.info(
+                f"Deleting area from Odoo: {area_name} (area_id={area_id}, instance {self.instance_id})"
             )
+
+        self._write_from_ha(remove, f"Removal of area {area_id}")
 
     def _sync_area_create_or_update_from_ha(self, area_data):
         """
@@ -2337,29 +2357,20 @@ class HassWebSocketService:
         Args:
             area_data: HA 回傳的完整 area 資料
         """
-        try:
-            area_id = area_data.get('area_id')
-            if not area_id:
-                return
+        area_id = area_data.get('area_id')
+        if not area_id:
+            return
 
-            with db.db_connect(self.db_name).cursor() as cr:
-                env = api.Environment(cr, 1, {})
-                action, area = env['ha.area']._sync_area_from_ha_data(
-                    area_data, self.instance_id
+        def write(env):
+            self._lock_rows(env, 'ha_area', 'area_id = %s', [area_id])
+            action, area = env['ha.area']._sync_area_from_ha_data(area_data, self.instance_id)
+            if action and area:
+                self._logger.info(
+                    f"{action.capitalize()} area from HA: {area.name} "
+                    f"(area_id={area_id}, instance {self.instance_id})"
                 )
-                cr.commit()
 
-                if action and area:
-                    self._logger.info(
-                        f"{action.capitalize()} area from HA: {area.name} "
-                        f"(area_id={area_id}, instance {self.instance_id})"
-                    )
-
-        except Exception as e:
-            self._logger.error(
-                f"Failed to sync area to Odoo for instance {self.instance_id}: {e}",
-                exc_info=True
-            )
+        self._write_from_ha(write, f"Update of area {area_id}")
 
     # ========== Device Sync Methods (HA → Odoo) ==========
 
@@ -2402,7 +2413,8 @@ class HassWebSocketService:
                 # Cancelled by new event, normal situation
                 self._logger.debug(f"Debounced sync for device {device_id} was cancelled")
 
-        task = asyncio.create_task(delayed_sync())
+        self._unfinished_devices.add(device_id)
+        task = self._create_task(delayed_sync())
         self._pending_device_syncs[device_id] = task
 
     async def _fetch_and_sync_device(self, device_id):
@@ -2470,6 +2482,7 @@ class HassWebSocketService:
             ]
 
             if not device_entities:
+                self._unfinished_devices.discard(device_id)
                 self._logger.debug(
                     f"No entities found for device {device_id}"
                 )
@@ -2485,6 +2498,7 @@ class HassWebSocketService:
                 device_id,
                 [e.get('entity_id') for e in device_entities]
             )
+            self._unfinished_devices.discard(device_id)
 
         except asyncio.TimeoutError:
             self._logger.error(
@@ -2504,106 +2518,66 @@ class HassWebSocketService:
             ha_device_id: HA 的 device_id
             entity_ids: 要更新的 entity_id 列表
         """
-        try:
-            with db.db_connect(self.db_name).cursor() as cr:
-                env = api.Environment(cr, 1, {})
+        def write(env):
+            # 查找 Odoo 中的 device
+            odoo_device = env['ha.device'].sudo().search([
+                ('device_id', '=', ha_device_id),
+                ('ha_instance_id', '=', self.instance_id)
+            ], limit=1)
+            if not odoo_device:
+                self._logger.warning(
+                    f"Device {ha_device_id} not found in Odoo, "
+                    f"cannot update entity relationships"
+                )
+                return
 
-                # 查找 Odoo 中的 device
-                odoo_device = env['ha.device'].sudo().search([
-                    ('device_id', '=', ha_device_id),
-                    ('ha_instance_id', '=', self.instance_id)
-                ], limit=1)
+            # 只更新關聯不同的 entities
+            self._lock_rows(env, 'ha_entity', 'entity_id = ANY(%s) AND device_id IS DISTINCT FROM %s',
+                            [entity_ids, odoo_device.id])
+            entities = env['ha.entity'].sudo().search([
+                ('entity_id', 'in', entity_ids),
+                ('ha_instance_id', '=', self.instance_id)
+            ]).filtered(lambda entity: entity.device_id != odoo_device)
+            if entities:
+                entities.with_context(from_ha_sync=True).write({'device_id': odoo_device.id})
+                self._logger.info(
+                    f"Updating {len(entities)} entities' device_id to {odoo_device.name} "
+                    f"(device_id={ha_device_id}, instance {self.instance_id})"
+                )
 
-                if not odoo_device:
-                    self._logger.warning(
-                        f"Device {ha_device_id} not found in Odoo, "
-                        f"cannot update entity relationships"
-                    )
-                    return
-
-                # 查找需要更新的 entities
-                entities = env['ha.entity'].sudo().search([
-                    ('entity_id', 'in', entity_ids),
-                    ('ha_instance_id', '=', self.instance_id)
-                ])
-
-                updated_count = 0
-                for entity in entities:
-                    if entity.device_id.id != odoo_device.id:
-                        entity.with_context(from_ha_sync=True).write({
-                            'device_id': odoo_device.id
-                        })
-                        updated_count += 1
-
-                if updated_count > 0:
-                    cr.commit()
-                    self._logger.info(
-                        f"Updated {updated_count} entities' device_id to {odoo_device.name} "
-                        f"(device_id={ha_device_id}, instance {self.instance_id})"
-                    )
-
-        except Exception as e:
-            self._logger.error(
-                f"Failed to update entities device relationship: {e}",
-                exc_info=True
-            )
+        self._write_from_ha(write, f"Update of the entities of device {ha_device_id}")
 
     def _sync_device_remove_from_ha(self, device_id):
         """
         Sync method: Delete device from Odoo (executed in background thread)
 
-        使用重試機制處理 PostgreSQL serialization conflict。
-        當 CASCADE 刪除 entity 時，若有其他 transaction 正在更新同一 entity，
-        會發生 serialization conflict，需要重試。
+        Its entities are deleted with it (CASCADE).
 
         Args:
             device_id: HA device_id
         """
-        max_retries = 3
-        retry_delay = 0.5  # 500ms
+        def remove(env):
+            self._lock_rows(env, 'ha_entity', """
+                device_id IN (SELECT id FROM ha_device WHERE device_id = %s AND ha_instance_id = %s)
+            """, [device_id, self.instance_id], delete=True)
+            self._lock_rows(env, 'ha_device', 'device_id = %s', [device_id], delete=True)
+            existing_device = env['ha.device'].sudo().search([
+                ('device_id', '=', device_id),
+                ('ha_instance_id', '=', self.instance_id)
+            ], limit=1)
+            if not existing_device:
+                self._logger.debug(
+                    f"Device {device_id} not found in Odoo, skipping delete (instance {self.instance_id})"
+                )
+                return
+            device_name = existing_device.name
+            # Use from_ha_sync to prevent sync loop
+            existing_device.with_context(from_ha_sync=True).unlink()
+            self._logger.info(
+                f"Deleting device from Odoo: {device_name} (device_id={device_id}, instance {self.instance_id})"
+            )
 
-        for attempt in range(max_retries):
-            try:
-                with db.db_connect(self.db_name).cursor() as cr:
-                    env = api.Environment(cr, 1, {})
-
-                    existing_device = env['ha.device'].sudo().search([
-                        ('device_id', '=', device_id),
-                        ('ha_instance_id', '=', self.instance_id)
-                    ], limit=1)
-
-                    if existing_device:
-                        device_name = existing_device.name
-                        # Use from_ha_sync to prevent sync loop
-                        existing_device.with_context(from_ha_sync=True).unlink()
-                        cr.commit()
-                        self._logger.info(
-                            f"Deleted device from Odoo: {device_name} (device_id={device_id}, instance {self.instance_id})"
-                        )
-                    else:
-                        self._logger.debug(
-                            f"Device {device_id} not found in Odoo, skipping delete (instance {self.instance_id})"
-                        )
-                    # 成功，跳出重試迴圈
-                    return
-
-            except Exception as e:
-                error_msg = str(e)
-                is_serialization_error = 'serialize' in error_msg.lower() or 'concurrent' in error_msg.lower()
-
-                if is_serialization_error and attempt < max_retries - 1:
-                    self._logger.warning(
-                        f"Serialization conflict deleting device {device_id}, "
-                        f"retrying ({attempt + 1}/{max_retries})..."
-                    )
-                    time.sleep(retry_delay * (attempt + 1))  # Exponential backoff
-                    continue
-                else:
-                    self._logger.error(
-                        f"Failed to delete device from Odoo for instance {self.instance_id}: {e}",
-                        exc_info=True
-                    )
-                    return
+        self._write_from_ha(remove, f"Removal of device {device_id}")
 
     def _sync_device_create_or_update_from_ha(self, device_data):
         """
@@ -2614,29 +2588,20 @@ class HassWebSocketService:
         Args:
             device_data: Complete device data from HA
         """
-        try:
-            device_id = device_data.get('id')
-            if not device_id:
-                return
+        device_id = device_data.get('id')
+        if not device_id:
+            return
 
-            with db.db_connect(self.db_name).cursor() as cr:
-                env = api.Environment(cr, 1, {})
-                action, device = env['ha.device']._sync_device_from_ha_data(
-                    device_data, self.instance_id
+        def write(env):
+            self._lock_rows(env, 'ha_device', 'device_id = %s', [device_id])
+            action, device = env['ha.device']._sync_device_from_ha_data(device_data, self.instance_id)
+            if action and device:
+                self._logger.info(
+                    f"{action.capitalize()} device from HA: {device.name} "
+                    f"(device_id={device_id}, instance {self.instance_id})"
                 )
-                cr.commit()
 
-                if action and device:
-                    self._logger.info(
-                        f"{action.capitalize()} device from HA: {device.name} "
-                        f"(device_id={device_id}, instance {self.instance_id})"
-                    )
-
-        except Exception as e:
-            self._logger.error(
-                f"Failed to sync device to Odoo for instance {self.instance_id}: {e}",
-                exc_info=True
-            )
+        self._write_from_ha(write, f"Update of device {device_id}")
 
     async def _update_entity_in_odoo(
         self,
@@ -2671,36 +2636,33 @@ class HassWebSocketService:
         except Exception as e:
             self._logger.error(f"Failed to update entity in Odoo: {e}")
 
-    def _sync_update_entity(self, entity_id, new_state_data, old_state_data=None):
+    def _sync_update_entity(self, entity_id, new_state_data, old_state_data=None, fetched=False):
         """
         同步版本的實體更新（在背景執行緒中執行）
         Phase 2: 加入 ha_instance_id 過濾和設定
+
+        Args:
+            fetched: 狀態是連線後一次取得的，不是即時事件：時間以 HA 記錄的為準
 
         Returns:
             bool: True if a new entity was created, False if existing entity was updated
         """
         try:
             return self._run_in_transaction(
-                lambda env: self._write_entity_state(env, entity_id, new_state_data, old_state_data),
+                lambda env: self._write_entity_state(env, entity_id, new_state_data, old_state_data, fetched),
                 f"State update of {entity_id}"
             )
         except Exception as e:
             self._logger.error(f"Error in sync entity update for instance {self.instance_id}: {e}")
             return False
 
-    def _write_entity_state(self, env, entity_id, new_state_data, old_state_data=None):
+    def _write_entity_state(self, env, entity_id, new_state_data, old_state_data=None, fetched=False):
         """One attempt of _sync_update_entity; returns True for a new entity"""
         is_new = False
 
-        # Lock the row first: when another transaction has just changed it,
-        # PostgreSQL says so here, before anything is written, and the retry
-        # leaves no "bad query" error in the log. A failure later on could also
-        # be swallowed by the notification below.
-        env.cr.execute(
-            "SELECT id FROM ha_entity WHERE entity_id = %s AND ha_instance_id = %s FOR NO KEY UPDATE",
-            (entity_id, self.instance_id),
-            log_exceptions=False,
-        )
+        # Lock the row before anything is written: a failure later on could be
+        # swallowed by the notification below
+        self._lock_rows(env, 'ha_entity', 'entity_id = %s', [entity_id])
 
         # Phase 2: 查找實體時加上 ha_instance_id 過濾
         entity = env['ha.entity'].search([
@@ -2712,12 +2674,18 @@ class HassWebSocketService:
         attributes = new_state_data.get('attributes', {})
         friendly_name = attributes.get('friendly_name')
 
+        last_changed = last_updated = datetime.now()
+        if fetched and new_state_data.get('last_changed'):
+            # The same times as in the history that is fetched from Home Assistant
+            last_changed = parse_iso_datetime(new_state_data['last_changed'])
+            last_updated = parse_iso_datetime(new_state_data.get('last_updated') or new_state_data['last_changed'])
+
         entity_values = {
             'entity_id': entity_id,
             'domain': entity_id.split('.')[0],
             'name': friendly_name,  # 使用 friendly_name 作為顯示名稱
             'entity_state': new_state_data.get('state'),
-            'last_changed': datetime.now(),
+            'last_changed': last_changed,
             'attributes': attributes,
             'ha_instance_id': self.instance_id  # Phase 2: 新增實例 ID
         }
@@ -2749,7 +2717,7 @@ class HassWebSocketService:
                     'domain': entity_values['domain'],
                     'entity_state': entity_values['entity_state'],
                     'last_changed': entity_values['last_changed'],
-                    'last_updated': entity_values['last_changed'],
+                    'last_updated': last_updated,
                     'attributes': entity_values['attributes']
                 })
             else:
@@ -2782,28 +2750,7 @@ class HassWebSocketService:
     def stop(self) -> None:
         """停止 WebSocket 服務"""
         self._running = False
-
-        # 取消所有 pending area sync tasks
-        for task in self._pending_area_syncs.values():
-            task.cancel()
-        self._pending_area_syncs.clear()
-
-        # 取消所有 pending device sync tasks
-        for task in self._pending_device_syncs.values():
-            task.cancel()
-        self._pending_device_syncs.clear()
-
-        # 清理 pending requests
-        for future in self._pending_requests.values():
-            if not future.done():
-                future.cancel()
-        self._pending_requests.clear()
-
-        # 清理 subscriptions
-        self._subscriptions.clear()
-
-        if self._websocket:
-            asyncio.create_task(self._websocket.close())
+        self._disconnect()
 
     def is_running(self) -> bool:
         """檢查服務是否運行中"""
@@ -2930,7 +2877,8 @@ class HassWebSocketService:
         """
         self._logger.info("Starting request queue processor")
 
-        while self._running:
+        websocket = self._websocket
+        while self._running and self._websocket is websocket:
             try:
                 # 使用 run_in_executor 在背景執行同步的資料庫操作
                 pending_requests = await self._run_sync(self._get_pending_requests)
@@ -3030,7 +2978,7 @@ class HassWebSocketService:
         while self._running:
             try:
                 # 每次循環都重新讀取配置的心跳間隔（動態生效）
-                heartbeat_interval = self.get_heartbeat_interval()
+                heartbeat_interval = await self._run_sync(self.get_heartbeat_interval)
 
                 # 使用 run_in_executor 在背景執行同步的資料庫操作
                 await self._run_sync(self._update_heartbeat)

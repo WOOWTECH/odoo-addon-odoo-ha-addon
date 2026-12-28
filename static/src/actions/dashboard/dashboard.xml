@@ -35,6 +35,7 @@
                   <div class="status-indicator" t-att-class="state.websocket.connected ? 'connected' : 'disconnected'">
                     <span class="status-dot"></span>
                     <span t-if="state.websocket.connected">Connected</span>
+                    <span t-elif="state.websocket.connecting">Connecting</span>
                     <span t-else="">Disconnected</span>
                   </div>
                   <div class="status-details mt-2">
@@ -46,10 +47,9 @@
                       <span t-esc="state.websocket.lastUpdate"/></p>
                     <p t-if="!state.websocket.configSynced and state.websocket.connected" class="text-warning">
                       <i class="fa fa-exclamation-triangle"/>
-                      Configuration changed; the service restarts automatically at the next cron run
+                      Configuration changed; the service connects again automatically
                     </p>
                     <p t-if="state.websocket.error" class="text-danger">
-                      <strong>Error:</strong>
                       <span t-esc="state.websocket.error"/>
                     </p>
                   </div>

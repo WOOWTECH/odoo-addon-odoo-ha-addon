@@ -20,6 +20,11 @@ WS_AUTH_TIMEOUT = 5
 # Initial connection timeout for service startup (seconds)
 WS_CONNECT_TIMEOUT = 5
 
+# Largest message accepted from Home Assistant (bytes). The websockets library
+# closes the connection above 1 MiB by default, but the list of all states or
+# devices of a large installation is bigger.
+WS_MAX_MESSAGE_SIZE = 64 * 1024 * 1024
+
 
 # ============================================================================
 # API Request Timeouts
@@ -57,6 +62,9 @@ WS_LABEL_LIST_TIMEOUT = 10
 # Entity registry timeout (seconds)
 WS_ENTITY_REGISTRY_TIMEOUT = 10
 
+# All states of an installation (seconds)
+WS_STATES_TIMEOUT = 60
+
 
 # ============================================================================
 # Service Call Timeouts
@@ -93,9 +101,35 @@ WS_THREAD_JOIN_TIMEOUT = 10
 # Sleep interval for retry loops (seconds)
 WS_RETRY_SLEEP = 1
 
-# After a service gave up (too many failed attempts in a row), its thread waits
-# this long before it ends and the cron monitor starts a new one (seconds)
+# After too many failed attempts in a row, wait this long before the next ones
+# (seconds)
 WS_GIVE_UP_COOLDOWN = 300
+
+# After Home Assistant rejected the token or refused this server, wait longer
+# every time (seconds): the token does not get better by itself, and Home
+# Assistant can block an address after failed logins. A new URL or token and a
+# restart by the user end the wait.
+WS_REJECTED_RETRY_DELAYS = (300, 900, 3600, 3 * 3600, 6 * 3600)
+
+# How long a restart waits for the process that has the connection (seconds)
+WS_RESTART_TIMEOUT = 10
+
+# When the service stops: time for the writes that still wait (seconds)
+WS_DRAIN_TIMEOUT = 5
+
+# After another process ended without handing its connection over (killed, or
+# its database connection was lost), wait before connecting (seconds)
+WS_TAKE_OVER_DELAY = 3
+
+# A started thread waits this long until its instance is committed (seconds)
+WS_CONFIG_TIMEOUT = 60
+
+# Queries for the shared state of a connection (seconds)
+WS_STATE_QUERY_TIMEOUT = 2
+
+# Entities written at the same time when all states are fetched after a
+# (re)connect; the other database threads stay free for live events
+WS_STATE_SYNC_WORKERS = 4
 
 # Brief delay for HA to process operations (seconds)
 WS_PROCESS_DELAY = 0.5
@@ -132,7 +166,7 @@ REST_API_FUTURE_EXTENDED_TIMEOUT = 35
 # After timeout, HTTP sessions may reset, causing [Errno 104] errors.
 #
 # Known behavior:
-# - WebSocket retry handles reconnection automatically (5 attempts, backoff)
+# - WebSocket retry handles reconnection automatically (backoff)
 # - HTTP session needs re-authentication after cron worker restart
 # - This is infrastructure-level, not a code bug
 #
