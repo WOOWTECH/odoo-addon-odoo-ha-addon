@@ -114,6 +114,9 @@ def start_websocket_service(env, instance_id=None):
         instance_id: 特定實例 ID (可選)
             - 如果提供，只啟動該實例
             - 如果為 None，啟動所有活躍實例
+
+    Returns:
+        list: 已啟動（或原本就在運行）的實例 ID；設定不完整而沒有啟動的不在內
     """
     db_name = env.cr.dbname
 
@@ -123,14 +126,16 @@ def start_websocket_service(env, instance_id=None):
         instances = env['ha.instance'].sudo().browse(instance_id)
         if not instances.exists():
             _logger.warning(f"HA instance {instance_id} not found")
-            return
+            return []
     else:
         # 啟動所有活躍實例
         instances = env['ha.instance'].sudo().search([('active', '=', True)])
 
     if not instances:
         _logger.warning(f"No active HA instances found for database {db_name}")
-        return
+        return []
+
+    running_ids = []
 
     # Phase 2: 為每個實例啟動 WebSocket 服務
     with _connections_lock:
@@ -144,6 +149,7 @@ def start_websocket_service(env, instance_id=None):
                 conn = _websocket_connections[db_name][instance.id]
                 if conn['thread'].is_alive():
                     _logger.info(f"WebSocket service already running for {db_name} instance {instance.id} ({instance.name})")
+                    running_ids.append(instance.id)
                     continue
 
             # 取得實例配置
@@ -180,10 +186,13 @@ def start_websocket_service(env, instance_id=None):
             }
 
             thread.start()
+            running_ids.append(instance.id)
             _logger.info(
                 f"WebSocket service thread started for {db_name} "
                 f"instance {instance.id} ({instance.name}) with config: {ha_url}"
             )
+
+    return running_ids
 
 
 def stop_websocket_service(db_name=None, instance_id=None):
@@ -578,7 +587,13 @@ def restart_websocket_service(env, instance_id=None, force=False):
             time.sleep(WS_RETRY_SLEEP)  # 等待執行緒完全停止
 
             # 啟動服務
-            start_websocket_service(env, instance_id)
+            if instance_id not in start_websocket_service(env, instance_id):
+                return {
+                    'success': False,
+                    'message': env._('The instance no longer exists, or its API URL or access token is missing'),
+                    'skipped': False,
+                    'restarted_count': 0
+                }
 
             # 更新最後重啟時間
             with _connections_lock:

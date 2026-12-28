@@ -1444,7 +1444,7 @@ class HassWebSocketService:
                         ('ha_instance_id', '=', self.instance_id)
                     ], limit=1)
                     if not area:
-                        area = env['ha.area'].sudo().create({
+                        area = env['ha.area'].sudo().with_context(from_ha_sync=True).create({
                             'area_id': ha_area_id,
                             'name': ha_area_id,
                             'ha_instance_id': self.instance_id,

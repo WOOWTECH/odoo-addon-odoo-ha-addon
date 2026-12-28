@@ -29,9 +29,39 @@ msgstr "（還有 %d 個）"
 
 #. module: odoo_ha_addon
 #. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "%(count)s of %(total)s entities were synced from %(instance)s."
+msgstr "已從 %(instance)s 同步 %(count)s／%(total)s 個實體。"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.js:0
+msgid "%(days)sd %(hours)sh"
+msgstr "%(days)s 天 %(hours)s 小時"
+
+#. module: odoo_ha_addon
+#. odoo-python
 #: code:addons/odoo_ha_addon/controllers/controllers.py:0
 msgid "%(field)s is required"
 msgstr "%(field)s 為必填"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.js:0
+msgid "%(hours)sh %(minutes)sm"
+msgstr "%(hours)s 小時 %(minutes)s 分"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.js:0
+msgid "%(minutes)sm %(seconds)ss"
+msgstr "%(minutes)s 分 %(seconds)s 秒"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.js:0
+msgid "%(seconds)ss"
+msgstr "%(seconds)s 秒"
 
 #. module: odoo_ha_addon
 #. odoo-python
@@ -380,6 +410,12 @@ msgstr "API URL"
 
 #. module: odoo_ha_addon
 #. odoo-python
+#: code:addons/odoo_ha_addon/models/res_config_settings.py:0
+msgid "API URL is required"
+msgstr "API URL 為必填"
+
+#. module: odoo_ha_addon
+#. odoo-python
 #: code:addons/odoo_ha_addon/models/ha_instance.py:0
 msgid ""
 "API URL is too long (%d characters). Maximum allowed is 2048 characters."
@@ -407,6 +443,12 @@ msgstr "存取令牌"
 #: code:addons/odoo_ha_addon/controllers/portal.py:0
 msgid "Access denied"
 msgstr "存取被拒"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/res_config_settings.py:0
+msgid "Access token is required"
+msgstr "存取令牌為必填"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device__access_warning
@@ -679,6 +721,8 @@ msgstr "找不到區域 (ID: %s)"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
 #: code:addons/odoo_ha_addon/static/src/actions/area_dashboard/area_dashboard.xml:0
 #: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_instance_clear_wizard__area_count
@@ -722,8 +766,11 @@ msgstr "夜間佈防"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_entity.py:0
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/tracker_controller.xml:0
 #: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/util/state_label.js:0
 msgid "At home"
 msgstr "在家"
 
@@ -754,6 +801,12 @@ msgid "Attributes (JSON)"
 msgstr "屬性 (JSON)"
 
 #. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "Authentication failed: %s"
+msgstr "驗證失敗：%s"
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_res_users__ha_entity_group_ids
 msgid "Authorized Entity Groups"
 msgstr "授權實體群組"
@@ -769,6 +822,14 @@ msgstr "授權使用者"
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_group_view_form
 msgid "Authorized users can view all entities and data in this group"
 msgstr "已授權的使用者可以查看此群組中的所有實體和數據"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_entity.py:0
+#: code:addons/odoo_ha_addon/static/src/util/state_label.js:0
+msgid "Auto"
+msgstr "自動"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_area__area_id
@@ -812,6 +873,8 @@ msgid "Automation Triggered"
 msgstr "自動化已觸發"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.js:0
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_view_form
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_view_search
 msgid "Automations"
@@ -837,8 +900,11 @@ msgstr "可用版本:"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_entity.py:0
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/tracker_controller.xml:0
 #: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/util/state_label.js:0
 msgid "Away from home"
 msgstr "外出"
 
@@ -868,6 +934,12 @@ msgstr "電池"
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_history_view_search
 msgid "Binary Sensor"
+msgstr "二元感測器"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.js:0
+msgid "Binary sensors"
 msgstr "二元感測器"
 
 #. module: odoo_ha_addon
@@ -953,6 +1025,14 @@ msgid "Choose light color"
 msgstr "選擇燈光顏色"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_entity.py:0
+#: code:addons/odoo_ha_addon/static/src/util/state_label.js:0
+msgid "Cleaning"
+msgstr "清掃中"
+
+#. module: odoo_ha_addon
 #: model:ir.actions.server,name:odoo_ha_addon.cron_cleanup_expired_shares_ir_actions_server
 msgid "Cleanup Expired Entity Shares"
 msgstr "清理已過期的實體共享"
@@ -978,6 +1058,8 @@ msgid "Click to add authorized users"
 msgstr "點擊新增授權使用者"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.js:0
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_history_view_search
 msgid "Climate"
 msgstr "空調"
@@ -998,6 +1080,22 @@ msgstr "關閉"
 #: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "Close Tilt"
 msgstr "關閉傾斜"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_entity.py:0
+#: code:addons/odoo_ha_addon/static/src/util/state_label.js:0
+msgid "Closed"
+msgstr "已關閉"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_entity.py:0
+#: code:addons/odoo_ha_addon/static/src/util/state_label.js:0
+msgid "Closing now"
+msgstr "關閉中"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -1150,6 +1248,12 @@ msgstr "連線網址"
 #. module: odoo_ha_addon
 #. odoo-python
 #: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "Connection error: %s"
+msgstr "連線錯誤：%s"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
 msgid ""
 "Connection successful!\n"
 "\n"
@@ -1180,6 +1284,12 @@ msgstr ""
 "Fingerprint 將在儲存時自動更新。"
 
 #. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "Connection timed out: Home Assistant did not answer in time"
+msgstr "連線逾時：Home Assistant 沒有及時回應"
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device__connections
 msgid "Connections"
 msgstr "連線"
@@ -1198,15 +1308,35 @@ msgstr "需要控制權限"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_entity.py:0
+#: code:addons/odoo_ha_addon/static/src/util/state_label.js:0
+msgid "Cool mode"
+msgstr "冷氣模式"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/light_controller.xml:0
 #: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "Cool white"
 msgstr "冷色"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.js:0
+msgid "Counters"
+msgstr "計數器"
+
+#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_history_view_search
 msgid "Cover"
 msgstr "窗簾"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.js:0
+msgid "Covers and blinds"
+msgstr "窗簾與門窗"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.actions.act_window,help:odoo_ha_addon.ha_device_tag_action
@@ -1538,6 +1668,8 @@ msgstr "查無裝置"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
 #: code:addons/odoo_ha_addon/static/src/actions/area_dashboard/area_dashboard.xml:0
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device_tag__device_ids
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_instance_clear_wizard__device_count
@@ -1644,6 +1776,14 @@ msgid "Dock"
 msgstr "返回基座"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_entity.py:0
+#: code:addons/odoo_ha_addon/static/src/util/state_label.js:0
+msgid "Docked"
+msgstr "已回充電座"
+
+#. module: odoo_ha_addon
 #. odoo-python
 #: code:addons/odoo_ha_addon/controllers/portal.py:0
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__domain
@@ -1672,6 +1812,20 @@ msgstr "不允許的類型：%s"
 #: model:ir.model.fields.selection,name:odoo_ha_addon.selection__ha_ws_request_queue__state__done
 msgid "Done"
 msgstr "完成"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.js:0
+msgid "Door locks"
+msgstr "門鎖"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_entity.py:0
+#: code:addons/odoo_ha_addon/static/src/util/state_label.js:0
+msgid "Dry mode"
+msgstr "除濕模式"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_view_form
@@ -1728,6 +1882,12 @@ msgstr "輸入您的存取令牌"
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_instance_form
 msgid "Entities"
 msgstr "實體"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "Entities Partly Synced"
+msgstr "實體僅部分同步"
 
 #. module: odoo_ha_addon
 #. odoo-python
@@ -1988,8 +2148,10 @@ msgstr "項目類型"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_entity.py:0
 #: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.js:0
 #: code:addons/odoo_ha_addon/static/src/components/ha_instance_systray/ha_instance_systray.xml:0
+#: code:addons/odoo_ha_addon/static/src/util/state_label.js:0
 #: code:addons/odoo_ha_addon/wizard/ha_instance_clear_wizard.py:0
 #: model:ir.model.fields.selection,name:odoo_ha_addon.selection__ha_instance__websocket_status__error
 msgid "Error"
@@ -2090,6 +2252,12 @@ msgstr "執行"
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_share_wizard__existing_share_count
 msgid "Existing Shares"
 msgstr "現有共享"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "Expected auth_required, got %s"
+msgstr "預期收到 auth_required，實際收到 %s"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_share__expiry_date
@@ -2237,12 +2405,6 @@ msgstr "歷史記錄同步失敗：%s"
 
 #. module: odoo_ha_addon
 #. odoo-python
-#: code:addons/odoo_ha_addon/models/ha_instance.py:0
-msgid "Failed to sync registry: %s"
-msgstr "同步註冊表失敗：%s"
-
-#. module: odoo_ha_addon
-#. odoo-python
 #: code:addons/odoo_ha_addon/models/ha_entity.py:0
 msgid "Failed to toggle automation: %s"
 msgstr "切換自動化失敗：%s"
@@ -2271,6 +2433,20 @@ msgstr "風扇"
 #: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "Fan Mode"
 msgstr "風扇模式"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.js:0
+msgid "Fan devices"
+msgstr "風扇"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_entity.py:0
+#: code:addons/odoo_ha_addon/static/src/util/state_label.js:0
+msgid "Fan only"
+msgstr "僅送風"
 
 #. module: odoo_ha_addon
 #: model:ir.actions.server,name:odoo_ha_addon.ir_cron_fetch_enable_entity_history_action_ir_actions_server
@@ -2588,15 +2764,41 @@ msgid "Heartbeat Interval"
 msgstr "心跳間隔"
 
 #. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_history_view_list
-msgid "Hisotry"
-msgstr "歷史"
+#. odoo-javascript
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_entity.py:0
+#: code:addons/odoo_ha_addon/static/src/util/state_label.js:0
+msgid "Heat mode"
+msgstr "暖氣模式"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_entity.py:0
+#: code:addons/odoo_ha_addon/static/src/util/state_label.js:0
+msgid "Heat/Cool mode"
+msgstr "冷暖氣模式"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_entity.py:0
+#: code:addons/odoo_ha_addon/static/src/util/state_label.js:0
+msgid "High speed"
+msgstr "高速"
 
 #. module: odoo_ha_addon
 #: model:ir.ui.menu,name:odoo_ha_addon.model_entity_history_menu
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_history_view_list
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_view_form
 msgid "History"
 msgstr "歷史"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "History Partly Synced"
+msgstr "歷史記錄僅部分同步"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__history_ids
@@ -2730,6 +2932,12 @@ msgid "Home Assistant Manager permission required"
 msgstr "需要 Home Assistant 管理員權限"
 
 #. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/common/utils.py:0
+msgid "Home Assistant Not Updated"
+msgstr "Home Assistant 未更新"
+
+#. module: odoo_ha_addon
 #: model:ir.model,name:odoo_ha_addon.model_ha_realtime_update
 msgid "Home Assistant Realtime Update Handler"
 msgstr "Home Assistant 即時更新處理器"
@@ -2788,6 +2996,12 @@ msgstr "Home Assistant 標籤 ID（由 HA 產生）"
 #: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
 msgid "Home Assistant network information"
 msgstr "Home Assistant 網路資訊"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "Home Assistant returned no labels, areas or devices for %s."
+msgstr "Home Assistant 沒有回傳 %s 的任何標籤、區域或裝置。"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -2861,6 +3075,14 @@ msgid "Identifiers"
 msgstr "識別碼"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_entity.py:0
+#: code:addons/odoo_ha_addon/static/src/util/state_label.js:0
+msgid "Idle"
+msgstr "閒置"
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity__follows_device_area
 msgid "If checked, entity area follows its device area (synced from HA)"
 msgstr "若勾選，實體分區將跟隨其裝置分區（從 HA 同步）"
@@ -2900,6 +3122,12 @@ msgstr "未啟用"
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.odoo_ha_addon_settings_view
 msgid "Inactive instances are hidden from users"
 msgstr "未啟用的實例對使用者隱藏"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.js:0
+msgid "Input numbers"
+msgstr "數值輸入"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -2984,6 +3212,12 @@ msgstr "實例失效："
 
 #. module: odoo_ha_addon
 #. odoo-python
+#: code:addons/odoo_ha_addon/models/res_config_settings.py:0
+msgid "Instance name is required"
+msgstr "實例名稱為必填"
+
+#. module: odoo_ha_addon
+#. odoo-python
 #: code:addons/odoo_ha_addon/controllers/controllers.py:0
 msgid "Instance not found (ID: %s)"
 msgstr "找不到實例 (ID: %s)"
@@ -3029,6 +3263,12 @@ msgstr "此群組的內部備註"
 #: code:addons/odoo_ha_addon/controllers/controllers.py:0
 msgid "Invalid %(field)s: must be a numeric ID"
 msgstr "無效的 %(field)s：必須是數字 ID"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "Invalid API URL format: %s"
+msgstr "無效的 API URL 格式：%s"
 
 #. module: odoo_ha_addon
 #. odoo-python
@@ -3138,6 +3378,8 @@ msgid "Label name..."
 msgstr "標籤名稱..."
 
 #. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_area__label_ids
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device__label_ids
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__label_ids
@@ -3252,6 +3494,12 @@ msgid "Light"
 msgstr "燈光"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.js:0
+msgid "Lights"
+msgstr "燈光"
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_device__config_entries
 msgid "List of config entry IDs"
 msgstr "設定項目 ID 清單"
@@ -3317,6 +3565,22 @@ msgid "Lock"
 msgstr "鎖定"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_entity.py:0
+#: code:addons/odoo_ha_addon/static/src/util/state_label.js:0
+msgid "Locked"
+msgstr "已上鎖"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_entity.py:0
+#: code:addons/odoo_ha_addon/static/src/util/state_label.js:0
+msgid "Locking"
+msgstr "上鎖中"
+
+#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_instance_form_modal
 msgid "Long-lived access token"
 msgstr "長效存取令牌"
@@ -3325,6 +3589,14 @@ msgstr "長效存取令牌"
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.odoo_ha_addon_settings_view
 msgid "Long-lived access token from Home Assistant"
 msgstr "來自 Home Assistant 的長效存取令牌"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_entity.py:0
+#: code:addons/odoo_ha_addon/static/src/util/state_label.js:0
+msgid "Low speed"
+msgstr "低速"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.odoo_ha_addon_settings_view
@@ -3368,6 +3640,20 @@ msgid ""
 "Maximum number of parallel workers for history sync. Higher values may "
 "improve speed but increase system load."
 msgstr "歷史同步的最大並行工作數。較高的值可能提升速度但增加系統負載。"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.js:0
+msgid "Media players"
+msgstr "媒體播放器"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_entity.py:0
+#: code:addons/odoo_ha_addon/static/src/util/state_label.js:0
+msgid "Medium speed"
+msgstr "中速"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -3626,9 +3912,23 @@ msgstr "無 URL 資訊"
 
 #. module: odoo_ha_addon
 #. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_entity.py:0
+msgid ""
+"No WebSocket service was started: there is no active HA instance with an API"
+" URL and an access token."
+msgstr "沒有啟動任何 WebSocket 服務：沒有已填寫 API URL 與存取令牌的啟用中 HA 實例。"
+
+#. module: odoo_ha_addon
+#. odoo-python
 #: code:addons/odoo_ha_addon/controllers/controllers.py:0
 msgid "No active HA instance available"
 msgstr "沒有可用的活躍 HA 實例"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.xml:0
+msgid "No chartable data"
+msgstr "沒有可繪製成圖表的資料"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -3683,6 +3983,15 @@ msgid "No entities shared from this instance."
 msgstr "此實例無共享實體。"
 
 #. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid ""
+"No entities were received from %s. Please check that Home Assistant is "
+"running and that the API URL and the access token are correct. The server "
+"log has the details."
+msgstr "沒有從 %s 收到任何實體。請確認 Home Assistant 正在執行，且 API URL 與存取令牌正確。詳細原因請見伺服器日誌。"
+
+#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_my_ha_instance
 msgid "No groups shared from this instance."
 msgstr "此實例無共享群組。"
@@ -3698,6 +4007,16 @@ msgstr "無硬體資訊"
 #: code:addons/odoo_ha_addon/static/src/components/instance_selector/instance_selector.xml:0
 msgid "No instances available"
 msgstr "無可用的實例"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid ""
+"No labels, areas or devices were synced from %s. Please check that Home "
+"Assistant is running and that the WebSocket service is connected. The server"
+" log has the details."
+msgstr ""
+"沒有從 %s 同步任何標籤、區域或裝置。請確認 Home Assistant 正在執行，且 WebSocket 服務已連線。詳細原因請見伺服器日誌。"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -3737,6 +4056,16 @@ msgstr "未指派"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_entity.py:0
+#: code:addons/odoo_ha_addon/static/src/actions/glances_device_dashboard/glances_device_dashboard.js:0
+#: code:addons/odoo_ha_addon/static/src/util/state_label.js:0
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.js:0
+msgid "Not available"
+msgstr "不可用"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/area_dashboard/area_dashboard.js:0
 msgid "Not in any area"
 msgstr "未分區"
@@ -3744,6 +4073,7 @@ msgstr "未分區"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.js:0
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/datetime_controller.xml:0
 msgid "Not set"
 msgstr "未設定"
 
@@ -3771,6 +4101,12 @@ msgstr "備註"
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.odoo_ha_addon_settings_view
 msgid "Notes"
 msgstr "備註"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "Nothing to Sync"
+msgstr "沒有可同步的資料"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device__message_needaction_counter
@@ -3847,9 +4183,33 @@ msgid "Number of tags assigned to this device"
 msgstr "分配給此裝置的標記數量"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.js:0
+msgid "Number values"
+msgstr "數值"
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_history__num_state
 msgid "Numeric State"
 msgstr "數值狀態"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_entity.py:0
+#: code:addons/odoo_ha_addon/static/src/util/state_label.js:0
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.js:0
+msgid "Off"
+msgstr "關"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_entity.py:0
+#: code:addons/odoo_ha_addon/static/src/util/state_label.js:0
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.js:0
+msgid "On"
+msgstr "開"
 
 #. module: odoo_ha_addon
 #. odoo-python
@@ -3870,12 +4230,21 @@ msgid "Only Home Assistant managers can create a new instance"
 msgstr "只有 Home Assistant 管理者可以建立新實例"
 
 #. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "Only a part was synced from %s:"
+msgstr "從 %s 只同步了一部分："
+
+#. module: odoo_ha_addon
 #. odoo-javascript
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_entity.py:0
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/cover_controller.xml:0
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/lock_controller.xml:0
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/valve_controller.xml:0
 #: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 #: code:addons/odoo_ha_addon/static/src/services/ha_data_service.js:0
+#: code:addons/odoo_ha_addon/static/src/util/state_label.js:0
 msgid "Open"
 msgstr "開啟"
 
@@ -3885,6 +4254,14 @@ msgstr "開啟"
 #: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "Open Tilt"
 msgstr "開啟傾斜"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_entity.py:0
+#: code:addons/odoo_ha_addon/static/src/util/state_label.js:0
+msgid "Opening now"
+msgstr "開啟中"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -3951,6 +4328,14 @@ msgid "Pause"
 msgstr "暫停"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_entity.py:0
+#: code:addons/odoo_ha_addon/static/src/util/state_label.js:0
+msgid "Paused"
+msgstr "已暫停"
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_ws_request_queue__payload
 msgid "Payload"
 msgstr "資料負載"
@@ -3998,6 +4383,14 @@ msgstr "圖片"
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/media_player_controller.xml:0
 msgid "Play"
 msgstr "播放"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_entity.py:0
+#: code:addons/odoo_ha_addon/static/src/util/state_label.js:0
+msgid "Playing"
+msgstr "播放中"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -4123,6 +4516,12 @@ msgstr "啟用紀錄"
 #. module: odoo_ha_addon
 #. odoo-python
 #: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "Registry Partly Synced"
+msgstr "註冊表僅部分同步"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
 msgid "Registry Sync Failed"
 msgstr "註冊表同步失敗"
 
@@ -4158,9 +4557,27 @@ msgstr "移除此分享"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.js:0
+#: code:addons/odoo_ha_addon/static/src/util/state_label.js:0
 msgid "Repeat: %s"
-msgstr "重複: %s"
+msgstr "重複：%s"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/util/state_label.js:0
+msgid "Repeat: all"
+msgstr "重複：全部"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/util/state_label.js:0
+msgid "Repeat: off"
+msgstr "重複：關"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/util/state_label.js:0
+msgid "Repeat: one"
+msgstr "重複：單曲"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_ws_request_queue__request_id
@@ -4244,6 +4661,14 @@ msgstr "返回基座"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_entity.py:0
+#: code:addons/odoo_ha_addon/static/src/util/state_label.js:0
+msgid "Returning to dock"
+msgstr "返回充電座中"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/fan_controller.xml:0
 #: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "Reverse direction"
@@ -4283,6 +4708,8 @@ msgid "Scene Activated"
 msgstr "場景已啟用"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.js:0
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_view_form
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_view_search
 msgid "Scenes"
@@ -4325,6 +4752,8 @@ msgid "Script Toggled"
 msgstr "腳本已切換"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.js:0
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_view_form
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_view_search
 msgid "Scripts"
@@ -4407,6 +4836,12 @@ msgstr "已選擇的使用者類型"
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_history_view_search
 msgid "Sensor"
+msgstr "感測器"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.js:0
+msgid "Sensors"
 msgstr "感測器"
 
 #. module: odoo_ha_addon
@@ -4659,6 +5094,14 @@ msgstr "獨立實體"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_entity.py:0
+#: code:addons/odoo_ha_addon/static/src/util/state_label.js:0
+msgid "Standby"
+msgstr "待機"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/lawn_mower_controller.xml:0
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/vacuum_controller.xml:0
 #: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
@@ -4861,6 +5304,12 @@ msgstr "已切換到 %s"
 #: code:addons/odoo_ha_addon/static/src/services/ha_data_service.js:0
 msgid "Switched to instance: "
 msgstr "已切換到實例："
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.js:0
+msgid "Switches"
+msgstr "開關"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.odoo_ha_addon_settings_view
@@ -5138,6 +5587,30 @@ msgid "The area this device belongs to (can be updated)"
 msgstr "此裝置所屬的區域（可更新）"
 
 #. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid ""
+"The areas, labels and devices of the entities were not fully updated. Please"
+" check that the WebSocket service is connected."
+msgstr "實體的區域、標籤與裝置沒有完全更新，請確認 WebSocket 服務已連線。"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/common/utils.py:0
+msgid ""
+"The change was saved in Odoo, but Home Assistant could not be updated: %s. "
+"The next synchronization may undo it. The server log has the details."
+msgstr "變更已儲存在 Odoo，但無法更新 Home Assistant：%s。下次同步時可能會被還原。詳細原因請見伺服器日誌。"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_controller.js:0
+msgid ""
+"The charts still show the previous result. Press Enter in the search box to "
+"try again."
+msgstr "圖表仍顯示先前的結果。請在搜尋框按 Enter 重試。"
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity_share__device_id
 msgid ""
 "The device being shared. Only one of entity_id, group_id, or device_id must "
@@ -5179,6 +5652,12 @@ msgid "The entity to share (set automatically from context)"
 msgstr "要共享的實體（從上下文自動設定）"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_controller.js:0
+msgid "The filter could not be loaded"
+msgstr "無法載入篩選結果"
+
+#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_instance_clear_wizard_form
 msgid "The following data will be cleared:"
 msgstr "將清除以下資料："
@@ -5194,9 +5673,35 @@ msgstr ""
 
 #. module: odoo_ha_addon
 #. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid ""
+"The history of %(failed)s of %(total)s entities from %(instance)s could not "
+"be fully synced. Please check that Home Assistant is running and that the "
+"API URL and the access token are correct."
+msgstr ""
+"%(instance)s 的 %(total)s 個實體中，有 %(failed)s 個的歷史記錄沒有完整同步。請確認 Home Assistant "
+"正在執行，且 API URL 與存取令牌正確。"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid ""
+"The history was received from %(instance)s, but %(failed)s of %(total)s "
+"entities have records that could not be saved."
+msgstr "已從 %(instance)s 取得歷史記錄，但 %(total)s 個實體中，有 %(failed)s 個的記錄無法全部儲存。"
+
+#. module: odoo_ha_addon
+#. odoo-python
 #: code:addons/odoo_ha_addon/models/common/instance_helper.py:0
 msgid "The instance does not exist or is inactive"
 msgstr "實例不存在或已停用"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/common/websocket_thread_manager.py:0
+msgid ""
+"The instance no longer exists, or its API URL or access token is missing"
+msgstr "實例已不存在，或未填寫 API URL 或存取令牌"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -5230,6 +5735,12 @@ msgstr ""
 
 #. module: odoo_ha_addon
 #. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "The server log has the details."
+msgstr "詳細原因請見伺服器日誌。"
+
+#. module: odoo_ha_addon
+#. odoo-python
 #: code:addons/odoo_ha_addon/models/common/websocket_client.py:0
 msgid "The subscription record is missing"
 msgstr "訂閱記錄遺失"
@@ -5239,6 +5750,14 @@ msgstr "訂閱記錄遺失"
 #: code:addons/odoo_ha_addon/models/common/websocket_client.py:0
 msgid "The subscription timed out"
 msgstr "訂閱超時"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid ""
+"The synchronization of %s stopped because of an unexpected error. The server"
+" log has the details."
+msgstr "%s 的同步因非預期的錯誤而停止。詳細原因請見伺服器日誌。"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity_share__user_id
@@ -5317,6 +5836,12 @@ msgstr "切換"
 #: code:addons/odoo_ha_addon/models/ha_entity.py:0
 msgid "Toggle Failed"
 msgstr "切換失敗"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.js:0
+msgid "Toggles"
+msgstr "虛擬開關"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -5449,8 +5974,14 @@ msgstr "標籤在 HA 中最後修改的 Unix 時間戳記"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_entity.py:0
 #: code:addons/odoo_ha_addon/models/ha_entity_share.py:0
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+#: code:addons/odoo_ha_addon/static/src/actions/area_dashboard/area_dashboard.js:0
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.js:0
+#: code:addons/odoo_ha_addon/static/src/actions/glances_device_dashboard/glances_device_dashboard.js:0
 #: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.js:0
+#: code:addons/odoo_ha_addon/static/src/util/state_label.js:0
 #: code:addons/odoo_ha_addon/wizard/ha_entity_share_wizard.py:0
 msgid "Unknown"
 msgstr "未知"
@@ -5468,12 +5999,34 @@ msgid "Unknown User"
 msgstr "未知使用者"
 
 #. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "Unknown error"
+msgstr "未知錯誤"
+
+#. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/lock_controller.xml:0
 #: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 #: code:addons/odoo_ha_addon/static/src/services/ha_data_service.js:0
 msgid "Unlock device"
 msgstr "解鎖"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_entity.py:0
+#: code:addons/odoo_ha_addon/static/src/util/state_label.js:0
+msgid "Unlocked"
+msgstr "已解鎖"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_entity.py:0
+#: code:addons/odoo_ha_addon/static/src/util/state_label.js:0
+msgid "Unlocking"
+msgstr "解鎖中"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -5526,6 +6079,12 @@ msgid ""
 "Users who can access this entity group and its entities. Leave empty to make"
 " this group public (accessible by all users with instance access)."
 msgstr "可以存取此實體群組及其實體的使用者。留空表示公開此群組（所有可存取此實例的使用者都能存取）。"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.js:0
+msgid "Vacuums"
+msgstr "掃地機器人"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -5671,6 +6230,12 @@ msgid "WebSocket connection URL (computed from the API URL)"
 msgstr "WebSocket 連接 URL（從 API URL 自動計算）"
 
 #. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "WebSocket connection and authentication successful"
+msgstr "WebSocket 連線與驗證成功"
+
+#. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
 msgid "WebSocket connection status"
@@ -5681,6 +6246,18 @@ msgstr "WebSocket 連線狀態"
 #: model:ir.model.fields,help:odoo_ha_addon.field_res_config_settings__ha_websocket_status
 msgid "WebSocket connection status (live heartbeat check)"
 msgstr "WebSocket 連接狀態（即時檢查心跳）"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "WebSocket error: %s"
+msgstr "WebSocket 錯誤：%s"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/res_config_settings.py:0
+msgid "WebSocket heartbeat interval must be between 1 and 60 seconds."
+msgstr "WebSocket 心跳間隔必須介於 1 到 60 秒。"
 
 #. module: odoo_ha_addon
 #. odoo-python
@@ -5986,6 +6563,24 @@ msgstr "位使用者）"
 #. module: odoo_ha_addon
 #. odoo-python
 #: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "• %(part)s: %(count)s synced"
+msgstr "• %(part)s：已同步 %(count)s 筆"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "• %(part)s: %(count)s synced, %(failed)s failed"
+msgstr "• %(part)s：已同步 %(count)s 筆，%(failed)s 筆失敗"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "• %s: not synced"
+msgstr "• %s：未同步"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
 msgid "⚠️ API URL Changed"
 msgstr "⚠️ API URL 已變更"
 
@@ -6235,9 +6830,6 @@ msgstr "評分"
 
 #~ msgid "Failed: %s"
 #~ msgstr "失敗：%s"
-
-#~ msgid "Idle"
-#~ msgstr "閒置"
 
 #~ msgid "Invalid blueprint inputs JSON format."
 #~ msgstr "無效的藍圖輸入 JSON 格式。"

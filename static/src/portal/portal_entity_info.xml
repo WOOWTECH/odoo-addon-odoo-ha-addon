@@ -25,7 +25,7 @@
                     class="toggle-state-badge"
                     t-att-class="{'portal-state-changed portal-state-pulse': state.stateChanged, 'is-on': state.entityState === 'on', 'is-off': state.entityState !== 'on'}"
                 >
-                    <t t-esc="state.entityState"/>
+                    <t t-esc="entityStateLabel"/>
                 </span>
             </div>
             <div class="card-body">
@@ -43,7 +43,7 @@
                         t-att-class="{'portal-state-changed portal-state-pulse': state.stateChanged}"
                     >
                         <span class="font-weight-bold portal-transition-colors">
-                            <t t-esc="state.entityState"/>
+                            <t t-esc="entityStateLabel"/>
                         </span>
                     </dd>
 

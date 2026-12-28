@@ -100,45 +100,53 @@ export class HaHistoryArchParser {
 ```javascript
 // hahistory_model.js
 export class HaHistoryModel {
-  constructor(orm, resModel, archInfo) {
-    this.orm = orm;
-    this.resModel = resModel;
-    this.domains = archInfo.domains;
-    this.limit = archInfo.limit;
-    this.keepLast = new KeepLast();
+  constructor(orm, resModel, archInfo, haDataService) {
+    // ...
+    this.searchDomain = []; // 目前的篩選（可能還在載入，或載入失敗）
+    this.loadedDomain = []; // this.records 所屬的篩選
+    this.filterRequest = null; // 載入中的篩選變更
+    this.lastRequestId = 0;
+    this.loadedRequestId = 0;
     this.records = [];
   }
 
+  // 與目前的篩選不同，或目前的篩選載入失敗（再套用一次就是重試）
+  needsLoad(domain) {
+    const failed = !this.filterRequest && this.loadedDomain !== this.searchDomain;
+    return failed || JSON.stringify(domain) !== JSON.stringify(this.searchDomain);
+  }
+
   async loadHistory(domain) {
-    const taskFun = async () => {
-      const result = await this.orm.webSearchRead(this.resModel, domain, {
-        limit: this.limit,
-        specification: {
-          entity_id: {},
-          state: {},
-          num_state: {},
-          domain: {},
-          last_updated: {},
-          last_changed: {},
-        },
-      });
-
-      const filteredRecords = result.records.filter((record) =>
-        this.domains.some((elt) => elt === record["domain"])
-      );
-
-      this.records = filteredRecords;
-    };
-
-    return this.keepLast.add(taskFun());
+    if (domain) {
+      this.searchDomain = [...domain];
+    }
+    // 省略 domain（資料更新）時：先等載入中的篩選有結果，再以目前的篩選載入
+    const searchDomain = this.searchDomain;
+    const requestId = ++this.lastRequestId;
+    try {
+      const records = await this.orm.call(this.resModel, "get_downsampled_history", [
+        searchDomain, this.domains, this.maxPointsPerEntity,
+      ]);
+      if (searchDomain === this.searchDomain && requestId > this.loadedRequestId) {
+        this.records = records;
+        this.loadedDomain = searchDomain;
+        this.loadedRequestId = requestId;
+      }
+    } catch (error) {
+      if (requestId === this.lastRequestId) {
+        throw error; // 已被較新的請求取代時不必回報
+      }
+    }
   }
 }
 ```
 
+（節錄，完整程式見 `static/src/views/hahistory/hahistory_model.js`）
+
 **關鍵技術：**
-- 使用 Odoo ORM 進行資料查詢
-- KeepLast 機制防止競態條件
-- 根據 domain 過濾記錄
+- 由後端 `get_downsampled_history` 依 domain 過濾並降採樣
+- 以請求編號與所屬篩選判斷結果是否過時：舊篩選的結果不採用，較早的結果不覆蓋較新的
+- 載入失敗時保留原有資料，並可重試同一個篩選
 
 ### 4. Controller 層邏輯
 
@@ -148,28 +156,37 @@ export class HaHistoryController extends Component {
   static template = "odoo_ha_addon.HaHistoryController";
 
   setup() {
-    this.orm = useService("orm");
-    this.model = useState(
-      new this.props.Model(this.orm, this.props.resModel, this.props.archInfo)
-    );
+    // ...
+    this.state = useState({ displayMode: "separate", updateKey: 0 });
+    this.model = new this.props.Model(this.orm, this.props.resModel, this.props.archInfo, this.haDataService);
 
     onWillStart(async () => {
       await this.model.loadHistory(this.props.domain);
     });
 
     onWillUpdateProps(async (nextProps) => {
-      if (JSON.stringify(nextProps.domain) !== JSON.stringify(this.props.domain)) {
-        await this.model.loadHistory(nextProps.domain);
+      if (!this.model.needsLoad(nextProps.domain)) {
+        return;
+      }
+      try {
+        await this.reloadHistory(nextProps.domain);
+      } catch (error) {
+        // 不可拋出例外：OWL 會放棄這次更新。改為顯示通知，圖表維持原狀
       }
     });
+  }
+
+  async reloadHistory(domain) {
+    await this.model.loadHistory(domain);
+    this.closeLoadError?.();
+    this.state.updateKey++; // model 不是響應式物件，以 updateKey 通知 renderer 重畫
   }
 }
 ```
 
 **特點：**
-- 使用 OWL 的響應式狀態管理
 - 生命週期鉤子處理資料載入
-- Props 變更時自動重新載入資料
+- 篩選變更、`history_update` 等事件都經由 `reloadHistory()` 重新載入並重畫
 
 ### 5. Renderer 層實現
 
@@ -323,8 +340,8 @@ class HAEntityHistory(models.Model):
 ## 關鍵技術特點
 
 ### 1. 並行控制
-- 使用 `KeepLast` 類別防止競態條件
-- 確保只有最後一個請求結果被採用
+- `HaHistoryModel` 以請求編號與所屬篩選判斷過時的結果（見「Model 層設計」）
+- 篩選變更載入期間，資料更新的重新載入會等它有結果後才送出
 
 ### 2. 響應式狀態管理
 - 透過 OWL `useState` 實現自動重新渲染

@@ -16,7 +16,7 @@
                     'bg-warning': state.entityState.startsWith('armed'),
                     'bg-secondary': !state.entityState.startsWith('armed') &amp;&amp; state.entityState !== 'disarmed' &amp;&amp; state.entityState !== 'triggered'
                 }">
-                    <t t-esc="state.entityState"/>
+                    <t t-esc="entityStateLabel"/>
                 </span>
             </div>
 

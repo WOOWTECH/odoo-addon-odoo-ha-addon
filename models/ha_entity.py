@@ -5,10 +5,16 @@ import json
 from psycopg2 import errors as psycopg2_errors
 from .common.utils import (
     parse_iso_datetime, parse_domain_from_entitiy_id, ensure_ha_manager, ensure_ha_entity_control,
+    notify_ha_not_updated,
 )
 from .common.hass_rest_api import HassRestApi
 
 _logger = logging.getLogger(__name__)
+
+# 這些 domain 的 state 是使用者或裝置自訂的內容（數值、文字、選項），不翻譯
+FREE_TEXT_DOMAINS = {
+    'sensor', 'number', 'input_number', 'counter', 'text', 'input_text', 'select', 'input_select',
+}
 
 
 class HAEntity(models.Model):
@@ -262,6 +268,7 @@ class HAEntity(models.Model):
 
         # 若是從 HA 同步過來的，不再回傳給 HA（防止循環）
         if not self.env.context.get('from_ha_sync'):
+            failed = []
             for record in self:
                 # 當 follows_device_area 變更時，需要同步 area_id 到 HA
                 # 勾選時發送 null，取消勾選時發送當前 area_id
@@ -269,24 +276,29 @@ class HAEntity(models.Model):
                     try:
                         record._update_entity_area_in_ha()
                     except Exception as e:
+                        failed.append(record.entity_id)
                         _logger.error(f"Failed to sync entity area {record.entity_id} to HA: {e}")
                 elif area_id_changed:
                     try:
                         record._update_entity_area_in_ha()
                     except Exception as e:
+                        failed.append(record.entity_id)
                         _logger.error(f"Failed to sync entity area {record.entity_id} to HA: {e}")
 
                 if name_changed:
                     try:
                         record._update_entity_name_in_ha()
                     except Exception as e:
+                        failed.append(record.entity_id)
                         _logger.error(f"Failed to sync entity name {record.entity_id} to HA: {e}")
 
                 if label_ids_changed:
                     try:
                         record._update_entity_labels_in_ha()
                     except Exception as e:
+                        failed.append(record.entity_id)
                         _logger.error(f"Failed to sync entity labels {record.entity_id} to HA: {e}")
+            notify_ha_not_updated(self.env, list(dict.fromkeys(failed)))
 
         return result
 
@@ -466,6 +478,56 @@ class HAEntity(models.Model):
             _logger.error(f"Failed to update entity labels {effective_entity_id} in HA: {e}", exc_info=True)
             raise
 
+    def _get_state_label(self):
+        """
+        entity_state 在使用者語言的顯示名稱，供 Portal 樣板使用。
+
+        只用於顯示：儲存與比較一律使用原始狀態值。
+        對照表與 static/src/util/state_label.js 的 stateLabel() 要一致。
+        """
+        self.ensure_one()
+        state = self.entity_state or ''
+        key = state.lower()
+        invalid_labels = {
+            'unavailable': _('Not available'),
+            'unknown': _('Unknown'),
+        }
+        if key in invalid_labels:
+            return invalid_labels[key]
+        if self.domain in FREE_TEXT_DOMAINS:
+            return state
+        return {
+            'on': _('On'),
+            'off': _('Off'),
+            'open': _('Open'),
+            'opening': _('Opening now'),
+            'closed': _('Closed'),
+            'closing': _('Closing now'),
+            'locked': _('Locked'),
+            'locking': _('Locking'),
+            'unlocked': _('Unlocked'),
+            'unlocking': _('Unlocking'),
+            'home': _('At home'),
+            'not_home': _('Away from home'),
+            'playing': _('Playing'),
+            'paused': _('Paused'),
+            'idle': _('Idle'),
+            'standby': _('Standby'),
+            'docked': _('Docked'),
+            'cleaning': _('Cleaning'),
+            'returning': _('Returning to dock'),
+            'error': _('Error'),
+            'auto': _('Auto'),
+            'cool': _('Cool mode'),
+            'heat': _('Heat mode'),
+            'heat_cool': _('Heat/Cool mode'),
+            'dry': _('Dry mode'),
+            'fan_only': _('Fan only'),
+            'low': _('Low speed'),
+            'medium': _('Medium speed'),
+            'high': _('High speed'),
+        }.get(key, state)
+
     @api.depends('attributes')
     def _compute_attributes_str(self):
         """將 JSON 物件轉換為格式化的字串供 ACE editor 顯示"""
@@ -507,6 +569,11 @@ class HAEntity(models.Model):
         Args:
             instance_id: HA 實例 ID (Phase 3 & 3.1)，如果為 None 則使用 HAInstanceHelper
             sync_area_relations: 是否同步 entity 與 area 的關聯關係（預設 True）
+
+        Returns:
+            dict 或 False: 沒有收到實體狀態時為 False（WebSocket 與 REST API 都失敗）；否則
+                {'received': 收到的筆數, 'failed': 無法儲存的筆數, 'relations': 關聯是否已更新}。
+                失敗只寫日誌、不拋出例外，排程才不會因為連不上 HA 而被 Odoo 停用
         """
         ensure_ha_manager(self.env)
         _logger.info(f"=== Starting sync_entity_states_from_ha (instance_id={instance_id}) ===")
@@ -518,7 +585,7 @@ class HAEntity(models.Model):
                 instance_id = HAInstanceHelper.get_current_instance(self.env, logger=_logger)
                 if not instance_id:
                     _logger.error("No HA instance available")
-                    return
+                    return False
 
             # 創建 WebSocket client（傳入明確的 instance_id）
             from odoo.addons.odoo_ha_addon.models.common.websocket_client import get_websocket_client
@@ -531,15 +598,16 @@ class HAEntity(models.Model):
             if not entity_states or not isinstance(entity_states, list):
                 _logger.warning("No entity states received from Home Assistant or invalid format")
                 _logger.debug(f"Received result: {entity_states}")
-                return
+                return False
 
             _logger.info(f"Received {len(entity_states)} entities from Home Assistant (instance {instance_id})")
             _logger.debug(f"First few entities: {entity_states[:3] if len(entity_states) > 3 else entity_states}")
 
             # Phase 3: 處理實體狀態並更新資料庫，傳入 instance_id
-            self._process_entity_states(entity_states, instance_id)
+            failed_count = self._process_entity_states(entity_states, instance_id)
 
             # 同步完成後，更新 entity 與 area, labels 和 device 的關聯
+            relations_synced = True
             if sync_area_relations:
                 # 確保 devices 已同步（device_id 依賴 device 記錄存在）
                 # Check if devices exist, if not sync them first
@@ -548,9 +616,11 @@ class HAEntity(models.Model):
                 ])
                 if device_count == 0:
                     _logger.info("No devices found, syncing devices first...")
-                    self.env['ha.device'].sudo().sync_devices_from_ha(instance_id=instance_id)
+                    devices = self.env['ha.device'].sudo().sync_devices_from_ha(instance_id=instance_id)
+                    relations_synced = bool(devices['success'])
 
-                self._sync_entity_registry_relations(instance_id)
+                if not self._sync_entity_registry_relations(instance_id):
+                    relations_synced = False
 
             # 更新實例的 last_sync_date（批量同步完成時間）
             try:
@@ -580,13 +650,16 @@ class HAEntity(models.Model):
             except Exception as e:
                 _logger.error(f"Failed to clean up orphaned entities: {e}")
 
-            _logger.info("=== sync_entity_states_from_ha completed successfully ===")
+            _logger.info("=== sync_entity_states_from_ha completed ===")
+            return {'received': len(entity_states), 'failed': failed_count, 'relations': relations_synced}
 
         except Exception as e:
             _logger.error(f"Failed to sync entity states: {e}", exc_info=True)
             # Fallback 到 REST API
             _logger.info("Attempting fallback to REST API...")
-            self._fallback_to_rest_api(instance_id)
+            received = self._fallback_to_rest_api(instance_id)
+            # REST API 沒有 entity registry，無法更新 area, labels 和 device 的關聯
+            return received and dict(received, relations=not sync_area_relations)
 
     def _sync_entity_registry_relations(self, instance_id):
         """
@@ -595,6 +668,9 @@ class HAEntity(models.Model):
 
         Args:
             instance_id: HA 實例 ID (Phase 3)
+
+        Returns:
+            bool: 是否全部更新成功（失敗只寫日誌）
         """
         _logger.info(f"=== Starting sync entity-area-label-device relations (instance {instance_id}) ===")
 
@@ -610,7 +686,7 @@ class HAEntity(models.Model):
 
             if not registry_data or not isinstance(registry_data, list):
                 _logger.warning("No entity registry data received")
-                return
+                return isinstance(registry_data, list)
 
             _logger.info(f"Received {len(registry_data)} entity registry entries")
 
@@ -621,12 +697,14 @@ class HAEntity(models.Model):
                 # with real-time WebSocket state updates running in the main server
                 new_cr.execute("SET TRANSACTION ISOLATION LEVEL READ COMMITTED")
                 new_env = self.env(cr=new_cr)
-                self._do_sync_entity_registry_relations(new_env, instance_id, registry_data)
+                error_count = self._do_sync_entity_registry_relations(new_env, instance_id, registry_data)
                 new_cr.commit()
-                _logger.info(f"Entity relations sync transaction committed successfully")
+                _logger.info(f"Entity relations sync transaction committed")
+            return not error_count
 
         except Exception as e:
             _logger.error(f"Failed to sync entity-area-label-device relations: {e}", exc_info=True)
+            return False
 
     def _do_sync_entity_registry_relations(self, env, instance_id, registry_data):
         """
@@ -637,6 +715,9 @@ class HAEntity(models.Model):
             env: The environment with a fresh cursor
             instance_id: HA instance ID
             registry_data: List of entity registry entries from HA
+
+        Returns:
+            int: number of entities whose relations could not be updated
         """
         # Phase 3: 建立 area_id -> ha.area record ID 的映射（只包含此實例的 areas）
         areas = env['ha.area'].sudo().search([
@@ -659,6 +740,7 @@ class HAEntity(models.Model):
         device_set_count = 0  # Entities where device_id was SET
         device_clear_count = 0  # Entities where device_id was CLEARED
         device_not_in_map_count = 0  # Entities with device_id not in our map
+        error_count = 0
         for entry in registry_data:
             try:
                 entity_id = entry.get('entity_id')
@@ -689,7 +771,7 @@ class HAEntity(models.Model):
                     else:
                         # Auto-create area if it doesn't exist
                         _logger.info(f"Auto-creating area {ha_area_id} for entity {entity_id}")
-                        area_record = env['ha.area'].sudo().create({
+                        area_record = env['ha.area'].sudo().with_context(from_ha_sync=True).create({
                             'area_id': ha_area_id,
                             'name': ha_area_id,  # Temporary name, will be updated by area sync
                             'ha_instance_id': instance_id,
@@ -757,19 +839,24 @@ class HAEntity(models.Model):
                     _logger.debug(f"Writing update_vals for {entity_id}: {update_vals}")
                     try:
                         # Must use sudo() to bypass _USER_EDITABLE_FIELDS restriction for device_id
-                        entity.sudo().with_context(from_ha_sync=True).write(update_vals)
+                        with env.cr.savepoint():
+                            entity.sudo().with_context(from_ha_sync=True).write(update_vals)
                     except Exception as write_error:
+                        error_count += 1
                         _logger.error(f"Write failed for {entity_id}: {write_error}")
 
             except Exception as e:
+                error_count += 1
                 _logger.error(f"Error syncing relations for entity: {e}")
 
         _logger.info(
             f"Entity relations sync completed (instance {instance_id}): "
             f"{area_updated_count} areas updated, {label_updated_count} labels updated, "
             f"{device_updated_count} device relations updated "
-            f"(SET: {device_set_count}, CLEARED: {device_clear_count}, NOT_IN_MAP: {device_not_in_map_count})"
+            f"(SET: {device_set_count}, CLEARED: {device_clear_count}, NOT_IN_MAP: {device_not_in_map_count}), "
+            f"{error_count} errors"
         )
+        return error_count
 
     def fetch_states(self):
         """
@@ -795,6 +882,9 @@ class HAEntity(models.Model):
         Args:
             entity_states: HA 回傳的實體狀態列表
             instance_id: HA 實例 ID (Phase 3)
+
+        Returns:
+            int: 無法儲存的筆數
         """
         _logger.debug(f"=== Processing {len(entity_states)} entity states (instance {instance_id}) ===")
         records = []
@@ -830,7 +920,7 @@ class HAEntity(models.Model):
         _logger.debug(f"Records ready for batch update: {len(records)}")
 
         # Phase 3: 批次處理記錄（提升性能），傳入 instance_id
-        self._batch_update_entities(records, instance_id)
+        return error_count + self._batch_update_entities(records, instance_id)
 
     def _batch_update_entities(self, records, instance_id):
         """
@@ -840,6 +930,9 @@ class HAEntity(models.Model):
         Args:
             records: 實體記錄列表
             instance_id: HA 實例 ID (Phase 3)
+
+        Returns:
+            int: 無法儲存的筆數
         """
         _logger.debug(f"=== Starting batch update for {len(records)} records (instance {instance_id}) ===")
 
@@ -907,6 +1000,7 @@ class HAEntity(models.Model):
                             updated_count += 1
                             _logger.info(f"Race condition resolved for entity: {entity_id} (updated instead of create)")
                         else:
+                            error_count += 1
                             _logger.warning(f"Race condition for entity {entity_id}: UniqueViolation but record not found after retry")
                 except Exception as retry_error:
                     error_count += 1
@@ -920,6 +1014,7 @@ class HAEntity(models.Model):
 
         _logger.info(f"Batch update summary (instance {instance_id}): {created_count} created, {updated_count} updated, {error_count} errors")
         _logger.debug("=== Batch update completed ===")
+        return error_count
 
     def _fallback_to_rest_api(self, instance_id):
         """
@@ -927,6 +1022,9 @@ class HAEntity(models.Model):
 
         Args:
             instance_id: HA 實例 ID
+
+        Returns:
+            dict 或 False: 沒有收到實體狀態時為 False；否則 {'received': int, 'failed': int}
         """
         _logger.info(f"=== Starting REST API fallback (instance {instance_id}) ===")
         _logger.debug("Creating HassRestApi client...")
@@ -941,7 +1039,7 @@ class HAEntity(models.Model):
             if entity_states:
                 _logger.info(f"REST API returned {len(entity_states)} entities")
                 _logger.debug("Processing entities from REST API...")
-                self._process_entity_states(entity_states, instance_id)
+                failed_count = self._process_entity_states(entity_states, instance_id)
 
                 # 更新實例的 last_sync_date（REST API fallback 同步完成時間）
                 try:
@@ -952,14 +1050,17 @@ class HAEntity(models.Model):
                 except Exception as e:
                     _logger.warning(f"Failed to update last_sync_date: {e}")
 
-                _logger.info("=== REST API fallback completed successfully ===")
-            else:
-                _logger.warning("REST API returned no entities")
+                _logger.info("=== REST API fallback completed ===")
+                return {'received': len(entity_states), 'failed': failed_count}
+
+            _logger.warning("REST API returned no entities")
 
         except Exception as e:
             _logger.error(f"REST API fallback also failed: {e}")
             _logger.debug(f"REST API exception details: {str(e)}", exc_info=True)
             _logger.error("=== Both WebSocket and REST API failed ===")
+
+        return False
 
 
     @api.model
@@ -971,7 +1072,17 @@ class HAEntity(models.Model):
         from .common.websocket_thread_manager import start_websocket_service
 
         try:
-            start_websocket_service(self.env)
+            if not start_websocket_service(self.env):
+                return {
+                    'type': 'ir.actions.client',
+                    'tag': 'display_notification',
+                    'params': {
+                        'title': _('WebSocket Service'),
+                        'message': _('No WebSocket service was started: there is no active HA instance '
+                                     'with an API URL and an access token.'),
+                        'type': 'warning'
+                    }
+                }
             return {
                 'type': 'ir.actions.client',
                 'tag': 'display_notification',

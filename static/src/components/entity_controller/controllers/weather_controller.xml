@@ -13,7 +13,7 @@
                     'fa-cloud text-muted': !['sunny','clear-night','cloudy','partlycloudy','rainy','pouring','snowy','lightning'].includes(state.entityState)
                 }"/>
                 <span class="fs-4 fw-bold"><t t-esc="state.attributes?.temperature || '--'"/>°C</span>
-                <span class="badge bg-secondary"><t t-esc="state.entityState"/></span>
+                <span class="badge bg-secondary"><t t-esc="entityStateLabel"/></span>
             </div>
             <div class="d-flex flex-wrap gap-3 text-muted small">
                 <t t-if="state.attributes?.humidity !== undefined">

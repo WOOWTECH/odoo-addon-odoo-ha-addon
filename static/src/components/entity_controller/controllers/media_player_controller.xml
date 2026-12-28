@@ -14,7 +14,7 @@
                     />
                 </div>
                 <i class="fa fa-music fa-lg" t-att-class="{'text-primary': isOn, 'text-muted': isOff}"/>
-                <span class="badge bg-secondary"><t t-esc="state.entityState"/></span>
+                <span class="badge bg-secondary"><t t-esc="entityStateLabel"/></span>
             </div>
 
             <t t-if="state.entityState !== 'off' and state.entityState !== 'unavailable'">
@@ -134,7 +134,7 @@
                                 }"
                                 t-on-click.stop="() => this.onRepeatCycle()"
                                 t-att-disabled="state.isLoading"
-                                t-att-title="'Repeat: ' + (state.attributes.repeat || 'off')">
+                                t-att-title="repeatTitle">
                                 <i class="fa fa-repeat"/>
                                 <t t-if="state.attributes.repeat === 'one'">
                                     <span class="ms-1 small">1</span>

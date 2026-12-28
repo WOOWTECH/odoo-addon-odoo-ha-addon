@@ -362,7 +362,7 @@
                 </span>
 
                 <span class="badge fs-6 bg-primary">
-                    <t t-esc="entityState"/>
+                    <t t-esc="entityStateLabel"/>
                 </span>
             </div>
 
@@ -421,7 +421,7 @@
                                 t-on-click.stop="() => this.onSetHvacMode(mode)"
                                 t-att-disabled="isLoading"
                             >
-                                <t t-esc="mode"/>
+                                <t t-esc="getStateLabel(mode)"/>
                             </button>
                         </t>
                     </div>
@@ -444,7 +444,7 @@
                                 t-on-click.stop="() => this.onSetFanMode(mode)"
                                 t-att-disabled="isLoading"
                             >
-                                <t t-esc="mode"/>
+                                <t t-esc="getStateLabel(mode)"/>
                             </button>
                         </t>
                     </div>
@@ -584,7 +584,7 @@
             <i class="fa fa-tachometer fa-2x text-muted"/>
             <div class="sensor-value-block">
                 <span class="sensor-value fs-4 fw-bold">
-                    <t t-esc="entityState"/>
+                    <t t-esc="entityStateLabel"/>
                 </span>
                 <t t-if="attributes.unit_of_measurement">
                     <span class="sensor-unit text-muted ms-1">
@@ -645,7 +645,7 @@
         <div class="generic-controller p-3 bg-light rounded">
             <div class="d-flex align-items-center gap-3">
                 <span class="badge fs-6 bg-secondary">
-                    <t t-esc="entityState"/>
+                    <t t-esc="entityStateLabel"/>
                 </span>
                 <small class="text-muted">
                     This device type (<t t-esc="domain"/>) cannot be controlled yet
@@ -776,7 +776,7 @@
         <div class="number-controller p-3 bg-light rounded">
             <div class="d-flex align-items-center gap-2 mb-2">
                 <i class="fa fa-sliders fa-lg text-muted"/>
-                <span class="fs-5 fw-bold"><t t-esc="entityState"/></span>
+                <span class="fs-5 fw-bold"><t t-esc="entityStateLabel"/></span>
                 <t t-if="attributes.unit_of_measurement">
                     <span class="text-muted"><t t-esc="attributes.unit_of_measurement"/></span>
                 </t>
@@ -878,7 +878,7 @@
                         t-on-click.stop.prevent="() => this.onToggle()"/>
                 </div>
                 <i class="fa fa-music fa-lg" t-att-class="{'text-primary': isOn, 'text-muted': isOff}"/>
-                <span class="badge bg-secondary"><t t-esc="entityState"/></span>
+                <span class="badge bg-secondary"><t t-esc="entityStateLabel"/></span>
             </div>
 
             <t t-if="entityState !== 'off' and entityState !== 'unavailable'">
@@ -1015,7 +1015,7 @@
                     'text-warning': entityState === 'paused',
                     'text-muted': entityState === 'docked' || entityState === 'idle'
                 }"/>
-                <span class="badge bg-secondary"><t t-esc="entityState"/></span>
+                <span class="badge bg-secondary"><t t-esc="entityStateLabel"/></span>
                 <t t-if="attributes.battery_level !== undefined">
                     <span class="badge bg-light text-dark">
                         <i class="fa fa-battery-half me-1"/><t t-esc="attributes.battery_level"/>%
@@ -1093,7 +1093,7 @@
             <div class="d-flex align-items-center gap-3 mb-3">
                 <i class="fa fa-shower fa-lg text-info"/>
                 <span class="fs-5"><t t-esc="attributes.current_temperature || '--'"/>°C</span>
-                <span class="badge bg-secondary"><t t-esc="entityState"/></span>
+                <span class="badge bg-secondary"><t t-esc="entityStateLabel"/></span>
             </div>
             <t t-if="attributes.temperature !== undefined">
                 <div class="temperature-control mt-3">
@@ -1149,7 +1149,7 @@
                     'bg-warning': entityState.startsWith('armed'),
                     'bg-secondary': !entityState.startsWith('armed') &amp;&amp; entityState !== 'disarmed' &amp;&amp; entityState !== 'triggered'
                 }">
-                    <t t-esc="entityState"/>
+                    <t t-esc="entityStateLabel"/>
                 </span>
             </div>
             <div class="d-flex flex-wrap gap-2">
@@ -1210,7 +1210,7 @@
                     'text-warning': entityState === 'paused',
                     'text-muted': entityState === 'docked' || entityState === 'idle'
                 }"/>
-                <span class="badge bg-secondary"><t t-esc="entityState"/></span>
+                <span class="badge bg-secondary"><t t-esc="entityStateLabel"/></span>
             </div>
             <div class="btn-group" role="group">
                 <button class="btn btn-outline-success btn-sm"
@@ -1263,7 +1263,7 @@
                     'fa-cloud text-muted': !['sunny','clear-night','cloudy','partlycloudy','rainy','pouring','snowy','lightning'].includes(entityState)
                 }"/>
                 <span class="fs-4 fw-bold"><t t-esc="attributes.temperature || '--'"/>°C</span>
-                <span class="badge bg-secondary"><t t-esc="entityState"/></span>
+                <span class="badge bg-secondary"><t t-esc="entityStateLabel"/></span>
             </div>
             <div class="d-flex flex-wrap gap-3 text-muted small">
                 <t t-if="attributes.humidity !== undefined">
@@ -1290,7 +1290,7 @@
             <span class="fs-5 fw-bold">
                 <t t-if="entityState === 'home'">At home</t>
                 <t t-elif="entityState === 'not_home'">Away from home</t>
-                <t t-else=""><t t-esc="entityState"/></t>
+                <t t-else=""><t t-esc="entityStateLabel"/></t>
             </span>
             <t t-if="attributes.source_type">
                 <span class="badge bg-light text-dark"><t t-esc="attributes.source_type"/></span>
@@ -1313,7 +1313,7 @@
                     </div>
                 </t>
                 <t t-if="!attributes.message">
-                    <span class="badge bg-secondary"><t t-esc="entityState"/></span>
+                    <span class="badge bg-secondary"><t t-esc="entityStateLabel"/></span>
                 </t>
             </div>
         </div>
@@ -1328,7 +1328,7 @@
         <div class="todo-controller p-3 bg-light rounded">
             <div class="d-flex align-items-center gap-3 mb-3">
                 <i class="fa fa-tasks fa-lg text-primary"/>
-                <span class="badge bg-secondary"><t t-esc="entityState"/></span>
+                <span class="badge bg-secondary"><t t-esc="entityStateLabel"/></span>
             </div>
             <div class="d-flex align-items-center gap-2">
                 <input type="text" class="form-control form-control-sm"
@@ -1378,7 +1378,7 @@
     <t t-name="odoo_ha_addon.PortalEntityController.Camera">
         <div class="camera-controller portal-sensor-display p-3 bg-light rounded d-flex align-items-center gap-3">
             <i class="fa fa-video-camera fa-lg" t-att-class="{'text-success': entityState === 'streaming', 'text-muted': entityState !== 'streaming'}"/>
-            <span class="badge bg-secondary"><t t-esc="entityState"/></span>
+            <span class="badge bg-secondary"><t t-esc="entityStateLabel"/></span>
             <t t-if="attributes.brand">
                 <span class="text-muted small"><t t-esc="attributes.brand"/></span>
             </t>
@@ -1390,7 +1390,7 @@
         <div class="tts-controller p-3 bg-light rounded">
             <div class="d-flex align-items-center gap-3 mb-3">
                 <i class="fa fa-volume-up fa-lg text-primary"/>
-                <span class="badge bg-secondary"><t t-esc="entityState"/></span>
+                <span class="badge bg-secondary"><t t-esc="entityStateLabel"/></span>
             </div>
             <div class="d-flex align-items-center gap-2">
                 <input type="text" class="form-control form-control-sm"

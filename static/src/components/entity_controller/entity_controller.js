@@ -2,6 +2,7 @@
 
 import { Component, useState } from "@odoo/owl";
 import { useEntityControl } from "./hooks/useEntityControl";
+import { repeatTitle, stateLabel } from "../../util/state_label";
 
 /**
  * EntityController - Shared component for rendering domain-specific entity controls
@@ -42,6 +43,19 @@ export class EntityController extends Component {
   // Helper methods for templates
   get entityData() {
     return this.props.entity;
+  }
+
+  // 狀態與模式的顯示名稱；判斷狀態仍使用 state.entityState 原始值
+  get entityStateLabel() {
+    return stateLabel(this.state.entityState, this.domain);
+  }
+
+  getStateLabel(state) {
+    return stateLabel(state, this.domain);
+  }
+
+  get repeatTitle() {
+    return repeatTitle(this.state.attributes.repeat);
   }
 
   get isOn() {

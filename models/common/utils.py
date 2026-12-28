@@ -70,6 +70,29 @@ def ensure_ha_manager(env):
     raise AccessError(_('Only Home Assistant Managers can perform this operation.'))
 
 
+def notify_ha_not_updated(env, names):
+    """
+    Tell the current user that a change saved in Odoo did not reach Home Assistant.
+
+    The Odoo record is kept on purpose (HA may just be offline), so without
+    this warning the saved form looks like a complete success, although the
+    next synchronisation may undo the change. The reason is only logged.
+    The texts are in the user's language, also when the context has none.
+    """
+    if not names:
+        return
+    if not env.context.get('lang'):
+        env = env(context={**env.context, 'lang': env.user.lang})
+    env.user.partner_id._bus_send('simple_notification', {
+        'type': 'warning',
+        'title': env._('Home Assistant Not Updated'),
+        'message': env._("The change was saved in Odoo, but Home Assistant could not be updated: %s. "
+                         "The next synchronization may undo it. The server log has the details.",
+                         ', '.join(names)),
+        'sticky': True,
+    })
+
+
 def ensure_ha_entity_control(records):
     """
     Raise AccessError unless the current user may control ``records`` the

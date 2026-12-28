@@ -11,7 +11,7 @@
             <span class="fs-5 fw-bold">
                 <t t-if="state.entityState === 'home'">At home</t>
                 <t t-elif="state.entityState === 'not_home'">Away from home</t>
-                <t t-else=""><t t-esc="state.entityState"/></t>
+                <t t-else=""><t t-esc="entityStateLabel"/></t>
             </span>
             <t t-if="state.attributes?.source_type">
                 <span class="badge bg-light text-dark">

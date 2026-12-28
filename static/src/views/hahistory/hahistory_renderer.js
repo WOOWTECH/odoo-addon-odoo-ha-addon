@@ -1,16 +1,20 @@
 /** @odoo-module */
 
-import { Component, useState, onWillStart, onWillUpdateProps } from "@odoo/owl";
+import { Component, markRaw, useState, onWillStart, onWillUpdateProps } from "@odoo/owl";
+import { deserializeDateTime } from "@web/core/l10n/dates";
+import { _t } from "@web/core/l10n/translation";
 import { HaHistoryModel } from "./hahistory_model";
 import { UnifiedChart } from "../../components/charts/unified_chart/unified_chart";
 import { debug } from "../../util/debug";
 import { isLightColor } from "../../util/color";
+import { stateLabel } from "../../util/state_label";
 import {
   MIN_BAR_WIDTH_FOR_LABEL,
   TIMELINE_BAR_PERCENTAGE,
   TIMELINE_CATEGORY_PERCENTAGE,
   TIMELINE_MAX_BAR_THICKNESS,
   TIMELINE_LABEL_FONT_SIZE,
+  TIMELINE_LABEL_PADDING,
   UNAVAILABLE_DASH_PATTERN,
 } from "../../constants";
 
@@ -130,6 +134,9 @@ const CATEGORICAL_COLOR_MAPS = {
   },
 };
 
+// 時間軸區塊上狀態名稱的字型
+const TIMELINE_LABEL_FONT = { size: TIMELINE_LABEL_FONT_SIZE, weight: "bold" };
+
 // ============================================================================
 // 輔助函數
 // ============================================================================
@@ -157,6 +164,39 @@ function isUnavailableState(state) {
 }
 
 /**
+ * 將狀態文字轉為數字；整個文字都是數字才算，時間（例如 "2026-01-15T04:30:00"）不算
+ * @param {string} state
+ * @returns {number|null}
+ */
+function parseNumericState(state) {
+  const value = typeof state === "string" && state.trim() ? Number(state) : NaN;
+  return Number.isFinite(value) ? value : null;
+}
+
+/**
+ * 決定單一 entity 的圖表類型
+ * 不在已知清單的 domain，以及狀態是文字的 sensor，依實際的狀態值判斷
+ * @param {object[]} records - 同一個 entity 的記錄
+ * @returns {'numeric'|'binary'|'categorical'|'text'|'none'} none 表示沒有可繪製的狀態
+ */
+function getEntityChartType(records) {
+  const domainType = getStateType(records[0].domain);
+  if (domainType === "binary" || domainType === "categorical") {
+    return domainType;
+  }
+  const states = records
+    .map((record) => record.entity_state)
+    .filter((state) => state && !isUnavailableState(state));
+  if (!states.length) {
+    return "none";
+  }
+  const isNumeric = (state) => parseNumericState(state) !== null;
+  // 數值型 domain 偶爾夾雜一筆文字時仍畫折線；其他 domain 只要有文字就畫時間軸
+  const allowsText = domainType === "numeric";
+  return (allowsText ? states.some(isNumeric) : states.every(isNumeric)) ? "numeric" : "text";
+}
+
+/**
  * 將 entity_state 轉換為數值
  * @param {string} state
  * @param {string} domain
@@ -171,8 +211,7 @@ function stateToValue(state, domain, stateType) {
   }
 
   if (stateType === "numeric") {
-    const num = parseFloat(state);
-    return isNaN(num) ? null : num;
+    return parseNumericState(state);
   }
   if (stateType === "binary") {
     return BINARY_ON_STATES.has(state?.toLowerCase?.() || state) ? 1 : 0;
@@ -192,23 +231,34 @@ function stateToValue(state, domain, stateType) {
 function getStateLabels(domain) {
   const map = CATEGORICAL_STATE_MAPS[domain] || {};
   const reversed = {};
-  for (const [label, value] of Object.entries(map)) {
-    reversed[value] = label;
+  for (const [state, value] of Object.entries(map)) {
+    reversed[value] = stateLabel(state, domain);
   }
   return reversed;
 }
 
 /**
- * 將 ISO 日期字串轉換為毫秒時間戳
- * @param {string} dateString - ISO 8601 時間字串
+ * 將伺服器的時間字串轉換為毫秒時間戳
+ * 伺服器一律給 UTC（"2026-01-15 04:30:00"），new Date() 會誤當成當地時間
+ * @param {string} dateString - Odoo 格式的 UTC 時間字串
  * @returns {number} 毫秒時間戳
  */
 function parseTimestamp(dateString) {
-  const date = new Date(dateString);
-  if (isNaN(date.getTime())) {
+  const date = deserializeDateTime(dateString);
+  if (!date.isValid) {
     throw new Error("Invalid date string");
   }
-  return date.getTime();
+  return date.toMillis();
+}
+
+/**
+ * 按時間排序用的比較函數；同為 UTC 且格式固定，直接比較字串即可
+ * @param {{last_changed: string}} a
+ * @param {{last_changed: string}} b
+ * @returns {number}
+ */
+function compareByTime(a, b) {
+  return (a.last_changed > b.last_changed) - (a.last_changed < b.last_changed);
 }
 
 /**
@@ -271,21 +321,23 @@ function expandStateDataPoints(dataPoints, extendToNow = true) {
  * 將狀態記錄轉換為時間區段
  * @param {Array} records - 按時間排序的狀態記錄
  * @param {number} endTime - 結束時間（預設為現在）
- * @returns {Array} 時間區段 [{state, start, end}]
+ * @returns {Array} 時間區段 [{state, domain, start, end}]
  */
 function recordsToTimelineSegments(records, endTime = Date.now()) {
   if (records.length === 0) return [];
 
   const segments = [];
-  for (let i = 0; i < records.length; i++) {
-    const current = records[i];
-    const next = records[i + 1];
-
-    segments.push({
-      state: current.entity_state,
-      start: parseTimestamp(current.last_changed),
-      end: next ? parseTimestamp(next.last_changed) : endTime,
-    });
+  for (const record of records) {
+    const start = parseTimestamp(record.last_changed);
+    const previous = segments.at(-1);
+    // 數值型 domain 的降採樣會保留連續相同的狀態，合併成一段
+    if (previous?.state === record.entity_state) {
+      continue;
+    }
+    if (previous) {
+      previous.end = start;
+    }
+    segments.push({ state: record.entity_state, domain: record.domain, start, end: endTime });
   }
   return segments;
 }
@@ -301,26 +353,10 @@ function formatDuration(ms) {
   const hours = Math.floor(minutes / 60);
   const days = Math.floor(hours / 24);
 
-  if (days > 0) return `${days}d ${hours % 24}h`;
-  if (hours > 0) return `${hours}h ${minutes % 60}m`;
-  if (minutes > 0) return `${minutes}m ${seconds % 60}s`;
-  return `${seconds}s`;
-}
-
-/**
- * 生成 Timeline 圖表的 datalabels 配置
- * @returns {object}
- */
-/**
- * 截斷過長的狀態文字
- * @param {string} text - 原始文字
- * @param {number} maxLength - 最大長度（預設 4）
- * @returns {string} 截斷後的文字
- */
-function truncateStateText(text, maxLength = 4) {
-  if (!text || typeof text !== 'string') return '';
-  if (text.length <= maxLength) return text;
-  return text.substring(0, maxLength - 1) + '...';
+  if (days > 0) return _t("%(days)sd %(hours)sh", { days, hours: hours % 24 });
+  if (hours > 0) return _t("%(hours)sh %(minutes)sm", { hours, minutes: minutes % 60 });
+  if (minutes > 0) return _t("%(minutes)sm %(seconds)ss", { minutes, seconds: seconds % 60 });
+  return _t("%(seconds)ss", { seconds });
 }
 
 /**
@@ -337,25 +373,44 @@ function ensureStringLabel(label) {
   return String(label);
 }
 
+/**
+ * 取得時間軸區塊上要顯示的狀態名稱：放不下時縮短並加上 "…"，太窄則不顯示
+ * datalabels 的 context 只有 chart、dataset、dataIndex，沒有 tooltip 的 raw
+ * @param {{chart: object, dataset: object, dataIndex: number}} ctx
+ * @returns {string}
+ */
+function getTimelineBarText({ chart, dataset, dataIndex }) {
+  const range = dataset.data[dataIndex];
+  if (!Array.isArray(range)) return "";
+  const [start, end] = range.map((time) => chart.scales.x.getPixelForValue(time));
+  const barWidth = Math.abs(end - start);
+  if (barWidth < MIN_BAR_WIDTH_FOR_LABEL) return "";
+
+  const canvas = chart.ctx;
+  canvas.save();
+  canvas.font = Chart.helpers.toFont(TIMELINE_LABEL_FONT).string;
+  const fits = (text) => canvas.measureText(text).width <= barWidth - TIMELINE_LABEL_PADDING;
+  let text = ensureStringLabel(dataset.label);
+  if (!fits(text)) {
+    const characters = Array.from(text);
+    do {
+      characters.pop();
+      text = characters.join("").trimEnd() + "…";
+    } while (characters.length && !fits(text));
+    if (!characters.length) text = "";
+  }
+  canvas.restore();
+  return text;
+}
+
+/**
+ * 生成 Timeline 圖表的 datalabels 配置
+ * @returns {object}
+ */
 function getTimelineDataLabelsConfig() {
   return {
-    display: (ctx) => {
-      // 計算區塊寬度（像素），只在足夠寬時顯示文字
-      const chart = ctx.chart;
-      const xScale = chart.scales.x;
-      if (!ctx.raw || !Array.isArray(ctx.raw)) return false;
-      const barStart = ctx.raw[0];
-      const barEnd = ctx.raw[1];
-      const startPixel = xScale.getPixelForValue(barStart);
-      const endPixel = xScale.getPixelForValue(barEnd);
-      const barWidth = Math.abs(endPixel - startPixel);
-      return barWidth > MIN_BAR_WIDTH_FOR_LABEL;
-    },
-    formatter: (value, ctx) => {
-      const label = ensureStringLabel(ctx.dataset.label);
-      // 截斷過長的文字（超過 4 字顯示前 3 字 + ...）
-      return truncateStateText(label, 4);
-    },
+    display: (ctx) => Boolean(getTimelineBarText(ctx)),
+    formatter: (value, ctx) => getTimelineBarText(ctx),
     color: (ctx) => {
       const bgColor = ctx.dataset.backgroundColor;
       if (typeof bgColor !== 'string') return '#fff';
@@ -363,7 +418,7 @@ function getTimelineDataLabelsConfig() {
     },
     anchor: 'center',
     align: 'center',
-    font: { size: TIMELINE_LABEL_FONT_SIZE, weight: 'bold' },
+    font: TIMELINE_LABEL_FONT,
     clip: true,  // 裁剪超出區塊的文字
   };
 }
@@ -453,10 +508,7 @@ function stringToColor(str) {
  */
 function parseBinaryTimelineData(records, entityLabel) {
   // 1. 排序
-  records.sort(
-    (a, b) =>
-      new Date(a.last_changed).getTime() - new Date(b.last_changed).getTime()
-  );
+  records.sort(compareByTime);
 
   // 2. 轉換為區段
   const segments = recordsToTimelineSegments(records);
@@ -475,13 +527,13 @@ function parseBinaryTimelineData(records, entityLabel) {
     let color, label;
     if (isUnavailableState(state)) {
       color = BINARY_COLORS.unavailable;
-      label = 'Unavailable';
+      label = stateLabel(state);
     } else if (BINARY_ON_STATES.has(state)) {
       color = BINARY_COLORS.on;
-      label = 'On';
+      label = _t("On");
     } else {
       color = BINARY_COLORS.off;
-      label = 'Off';
+      label = _t("Off");
     }
 
     return {
@@ -511,10 +563,7 @@ function parseBinaryTimelineData(records, entityLabel) {
  */
 function parseCategoricalTimelineData(records, entityLabel, domain) {
   // 1. 排序
-  records.sort(
-    (a, b) =>
-      new Date(a.last_changed).getTime() - new Date(b.last_changed).getTime()
-  );
+  records.sort(compareByTime);
 
   // 2. 轉換為區段
   const segments = recordsToTimelineSegments(records);
@@ -530,7 +579,6 @@ function parseCategoricalTimelineData(records, entityLabel, domain) {
   // 4. 取得顏色映射
   const colorMap = CATEGORICAL_COLOR_MAPS[domain] || {};
   const stateMap = CATEGORICAL_STATE_MAPS[domain] || {};
-  const stateLabels = getStateLabels(domain);
 
   // 5. 每個 segment 創建一個 dataset
   const datasets = segments.map((seg) => {
@@ -540,12 +588,10 @@ function parseCategoricalTimelineData(records, entityLabel, domain) {
     let color, label;
     if (isUnavailableState(stateKey)) {
       color = UNAVAILABLE_COLOR;
-      label = 'Unavailable';
     } else {
-      const stateValue = stateMap[state];
-      color = colorMap[stateValue] || '#95a5a6';
-      label = stateLabels[stateValue] || state;
+      color = colorMap[stateMap[state]] || '#95a5a6';
     }
+    label = stateLabel(state, domain);
 
     return {
       label: label,
@@ -573,10 +619,7 @@ function parseCategoricalTimelineData(records, entityLabel, domain) {
  */
 function parseTextTimelineData(records, entityLabel) {
   // 1. 排序
-  records.sort(
-    (a, b) =>
-      new Date(a.last_changed).getTime() - new Date(b.last_changed).getTime()
-  );
+  records.sort(compareByTime);
 
   // 2. 轉換為區段
   const segments = recordsToTimelineSegments(records);
@@ -597,12 +640,11 @@ function parseTextTimelineData(records, entityLabel) {
     let color, label;
     if (isUnavailableState(stateKey)) {
       color = UNAVAILABLE_COLOR;
-      label = 'N/A';
     } else {
       // 使用狀態文字生成顏色
       color = stringToColor(state);
-      label = state || '';
     }
+    label = stateLabel(state, seg.domain);
 
     return {
       label: label,
@@ -684,10 +726,10 @@ function getCombinedTimelineChartOptions(minTime, maxTime, entityCount = 1) {
 }
 
 /**
- * 將同一 stateType 的 Binary/Categorical records 合併為 Timeline 圖表
+ * 將同一 stateType 的 Binary/Categorical/Text records 合併為 Timeline 圖表
  * 每個 entity 一行，狀態用顏色區分
  * @param {object[]} records
- * @param {'binary'|'categorical'} stateType
+ * @param {'binary'|'categorical'|'text'} stateType
  * @returns {object}
  */
 function parseCombinedTimelineData(records, stateType) {
@@ -704,9 +746,7 @@ function parseCombinedTimelineData(records, stateType) {
 
   for (const [entityId, entityRecords] of Object.entries(entityGroups)) {
     // 排序
-    entityRecords.sort((a, b) =>
-      new Date(a.last_changed).getTime() - new Date(b.last_changed).getTime()
-    );
+    entityRecords.sort(compareByTime);
     const segments = recordsToTimelineSegments(entityRecords);
     entitySegmentsMap[entityId] = segments;
 
@@ -731,23 +771,25 @@ function parseCombinedTimelineData(records, stateType) {
       let color, label;
       if (isUnavailableState(normalizedState)) {
         color = UNAVAILABLE_COLOR;
-        label = 'Unavailable';
+        label = stateLabel(state);
       } else if (stateType === 'binary') {
         if (BINARY_ON_STATES.has(normalizedState)) {
           color = BINARY_COLORS.on;
-          label = 'On';
+          label = _t("On");
         } else {
           color = BINARY_COLORS.off;
-          label = 'Off';
+          label = _t("Off");
         }
+      } else if (stateType === 'text') {
+        color = stringToColor(state);
+        label = stateLabel(state, domain);
       } else {
         // categorical
         const colorMap = CATEGORICAL_COLOR_MAPS[domain] || {};
         const stateMap = CATEGORICAL_STATE_MAPS[domain] || {};
         const stateIndex = stateMap[state];
-        const stateLabels = getStateLabels(domain);
         color = colorMap[stateIndex] || '#95a5a6';
-        label = stateLabels[stateIndex] || state;
+        label = stateLabel(state, domain);
       }
 
       // 創建 data 陣列：每個 entity 對應一個位置，只有當前 entity 有值
@@ -776,28 +818,25 @@ function parseCombinedTimelineData(records, stateType) {
 /**
  * 將同一 stateType 的 records 合併為單一圖表資料（多條線在同一圖表）
  * @param {object[]} records
- * @param {'numeric'|'binary'|'categorical'} stateType
+ * @param {'numeric'|'binary'|'categorical'|'text'} stateType
  * @returns {object}
  */
 function parseCombinedChartData(records, stateType) {
-  // Binary/Categorical 使用 Timeline 風格
-  if (stateType === 'binary' || stateType === 'categorical') {
+  // Binary/Categorical/Text 使用 Timeline 風格
+  if (stateType !== 'numeric') {
     return parseCombinedTimelineData(records, stateType);
   }
 
   // Numeric 保持使用 Line Chart
   // 1. 按時間排序
-  records.sort(
-    (a, b) =>
-      new Date(a.last_changed).getTime() - new Date(b.last_changed).getTime()
-  );
+  records.sort(compareByTime);
 
   // 2. 按 entity 分組，收集每個 entity 的數據點
   const entityDataMap = {}; // { entityId: { domain, dataPoints: [{x, y}] } }
   let hasUnavailable = false;
 
   for (const record of records) {
-    const entityId = `${record.entity_name || "unknown"}(${record.entity_id_string})`;
+    const entityId = `${record.entity_name || _t("Unknown")}(${record.entity_id_string})`;
     const timestamp = parseTimestamp(record.last_changed);
 
     if (!entityDataMap[entityId]) {
@@ -815,8 +854,7 @@ function parseCombinedChartData(records, stateType) {
       hasUnavailable = true;
       value = stateType === "numeric" ? null : UNAVAILABLE_VALUE;
     } else if (stateType === "numeric") {
-      value = parseFloat(state);
-      if (isNaN(value)) value = null;
+      value = parseNumericState(state);
     } else if (stateType === "binary") {
       const normalizedState = state?.toLowerCase?.() || state;
       value = BINARY_ON_STATES.has(normalizedState) ? 1 : 0;
@@ -913,21 +951,20 @@ function parseCombinedChartData(records, stateType) {
       ticks: {
         stepSize: 1,
         callback: (value) => {
-          if (value === 1) return "On";
-          if (value === 0) return "Off";
-          if (value <= UNAVAILABLE_VALUE || value === -1) return "N/A";
+          if (value === 1) return _t("On");
+          if (value === 0) return _t("Off");
+          if (value <= UNAVAILABLE_VALUE || value === -1) return _t("Not available");
           return "";
         },
       },
     };
     chartOptions.plugins = {
-      datalabels: { display: false },  // 停用 datalabels（line chart 不需要）
       tooltip: {
         callbacks: {
           label: (context) => {
             const y = context.parsed.y;
-            if (y === UNAVAILABLE_VALUE || y <= -1) return `${context.dataset.label}: Unavailable`;
-            const state = y === 1 ? "On" : "Off";
+            if (y === UNAVAILABLE_VALUE || y <= -1) return `${context.dataset.label}: ${_t("Not available")}`;
+            const state = y === 1 ? _t("On") : _t("Off");
             return `${context.dataset.label}: ${state}`;
           },
         },
@@ -955,18 +992,17 @@ function parseCombinedChartData(records, stateType) {
       ticks: {
         stepSize: 1,
         callback: (value) => {
-          if (value === UNAVAILABLE_VALUE || value === -1) return "N/A";
+          if (value === UNAVAILABLE_VALUE || value === -1) return _t("Not available");
           return allStateLabels[value] || "";
         },
       },
     };
     chartOptions.plugins = {
-      datalabels: { display: false },  // 停用 datalabels（line chart 不需要）
       tooltip: {
         callbacks: {
           label: (context) => {
             const y = context.parsed.y;
-            if (y === UNAVAILABLE_VALUE || y < 0) return `${context.dataset.label}: Unavailable`;
+            if (y === UNAVAILABLE_VALUE || y < 0) return `${context.dataset.label}: ${_t("Not available")}`;
             const stateName = allStateLabels[y] || y;
             return `${context.dataset.label}: ${stateName}`;
           },
@@ -976,12 +1012,11 @@ function parseCombinedChartData(records, stateType) {
   } else if (stateType === "numeric") {
     // Numeric 類型添加 tooltip 處理
     chartOptions.plugins = {
-      datalabels: { display: false },  // 停用 datalabels（line chart 不需要）
       tooltip: {
         callbacks: {
           label: (context) => {
             const y = context.parsed.y;
-            if (y === null) return `${context.dataset.label}: Unavailable`;
+            if (y === null) return `${context.dataset.label}: ${_t("Not available")}`;
             return `${context.dataset.label}: ${y}`;
           },
         },
@@ -999,27 +1034,32 @@ function parseCombinedChartData(records, stateType) {
 }
 
 /**
- * Domain 的顯示標題
+ * Domain 的顯示標題（在呼叫時才取翻譯，這時語言檔已經載入）
+ * @param {string} domain
+ * @returns {string}
  */
-const DOMAIN_TITLES = {
-  sensor: "Sensors",
-  input_number: "Input Numbers",
-  number: "Numbers",
-  counter: "Counters",
-  binary_sensor: "Binary Sensors",
-  switch: "Switches",
-  light: "Lights",
-  input_boolean: "Input Booleans",
-  climate: "Climate",
-  fan: "Fans",
-  cover: "Covers",
-  lock: "Locks",
-  media_player: "Media Players",
-  vacuum: "Vacuums",
-  automation: "Automations",
-  script: "Scripts",
-  scene: "Scenes",
-};
+function getDomainTitle(domain) {
+  const titles = {
+    sensor: _t("Sensors"),
+    input_number: _t("Input numbers"),
+    number: _t("Number values"),
+    counter: _t("Counters"),
+    binary_sensor: _t("Binary sensors"),
+    switch: _t("Switches"),
+    light: _t("Lights"),
+    input_boolean: _t("Toggles"),
+    climate: _t("Climate"),
+    fan: _t("Fan devices"),
+    cover: _t("Covers and blinds"),
+    lock: _t("Door locks"),
+    media_player: _t("Media players"),
+    vacuum: _t("Vacuums"),
+    automation: _t("Automations"),
+    script: _t("Scripts"),
+    scene: _t("Scenes"),
+  };
+  return titles[domain] || domain;
+}
 
 /**
  * 將單一 entity 的 records 轉為數值型圖表資料 (Line Chart)
@@ -1028,10 +1068,7 @@ const DOMAIN_TITLES = {
  * @returns {object}
  */
 function parseNumericChartData(records, entityLabel) {
-  records.sort(
-    (a, b) =>
-      new Date(a.last_changed).getTime() - new Date(b.last_changed).getTime()
-  );
+  records.sort(compareByTime);
 
   // 使用 {x, y} 格式支援 Time Scale
   // unavailable 狀態會產生 null 值，造成線條斷開
@@ -1044,10 +1081,9 @@ function parseNumericChartData(records, entityLabel) {
         y: null,
       };
     }
-    const num = parseFloat(state);
     return {
       x: parseTimestamp(record.last_changed),
-      y: isNaN(num) ? null : num,
+      y: parseNumericState(state),
     };
   });
 
@@ -1068,13 +1104,12 @@ function parseNumericChartData(records, entityLabel) {
             boxWidth: 10,
           },
         },
-        datalabels: { display: false },  // 停用 datalabels（line chart 不需要）
         tooltip: {
           callbacks: {
             label: function (context) {
               const y = context.parsed.y;
               if (y === null) {
-                return `${context.dataset.label}: Unavailable`;
+                return `${context.dataset.label}: ${_t("Not available")}`;
               }
               return `${context.dataset.label}: ${y}`;
             },
@@ -1101,10 +1136,7 @@ function parseNumericChartData(records, entityLabel) {
  * @returns {object}
  */
 function parseBinaryChartData(records, entityLabel) {
-  records.sort(
-    (a, b) =>
-      new Date(a.last_changed).getTime() - new Date(b.last_changed).getTime()
-  );
+  records.sort(compareByTime);
 
   // 使用 {x, y} 格式支援 Time Scale，並處理 unavailable 狀態
   const rawDataPoints = records.map((record) => {
@@ -1141,25 +1173,24 @@ function parseBinaryChartData(records, entityLabel) {
           ticks: {
             stepSize: 1,
             callback: function (value) {
-              if (value === 1) return "On";
-              if (value === 0) return "Off";
-              if (value <= UNAVAILABLE_VALUE || value === -1) return "N/A";
+              if (value === 1) return _t("On");
+              if (value === 0) return _t("Off");
+              if (value <= UNAVAILABLE_VALUE || value === -1) return _t("Not available");
               return "";
             },
           },
         },
       },
       plugins: {
-        datalabels: { display: false },  // 停用 datalabels（line chart 不需要）
         tooltip: {
           callbacks: {
             label: function (context) {
               const y = context.parsed.y;
               let state;
               if (y === UNAVAILABLE_VALUE || y <= -1) {
-                state = "Unavailable";
+                state = _t("Not available");
               } else {
-                state = y === 1 ? "On" : "Off";
+                state = y === 1 ? _t("On") : _t("Off");
               }
               return `${context.dataset.label}: ${state}`;
             },
@@ -1205,10 +1236,7 @@ function parseBinaryChartData(records, entityLabel) {
  * @returns {object}
  */
 function parseCategoricalChartData(records, entityLabel, domain) {
-  records.sort(
-    (a, b) =>
-      new Date(a.last_changed).getTime() - new Date(b.last_changed).getTime()
-  );
+  records.sort(compareByTime);
 
   const stateMap = CATEGORICAL_STATE_MAPS[domain] || {};
   const colorMap = CATEGORICAL_COLOR_MAPS[domain] || {};
@@ -1253,20 +1281,19 @@ function parseCategoricalChartData(records, entityLabel, domain) {
           ticks: {
             stepSize: 1,
             callback: function (value) {
-              if (value === UNAVAILABLE_VALUE || value === -1) return "N/A";
+              if (value === UNAVAILABLE_VALUE || value === -1) return _t("Not available");
               return stateLabels[value] || "";
             },
           },
         },
       },
       plugins: {
-        datalabels: { display: false },  // 停用 datalabels（line chart 不需要）
         tooltip: {
           callbacks: {
             label: function (context) {
               const stateValue = context.parsed.y;
               if (stateValue === UNAVAILABLE_VALUE || stateValue < 0) {
-                return `${context.dataset.label}: Unavailable`;
+                return `${context.dataset.label}: ${_t("Not available")}`;
               }
               const stateName = stateLabels[stateValue] || stateValue;
               return `${context.dataset.label}: ${stateName}`;
@@ -1313,10 +1340,10 @@ function parseCategoricalChartData(records, entityLabel, domain) {
 }
 
 /**
- * 根據 domain 自動選擇圖表類型並渲染
+ * 根據 domain 與狀態值自動選擇圖表類型並渲染
  * @param {object[]} records
  * @param {string} entityLabel
- * @returns {object}
+ * @returns {object|null} null 表示沒有可繪製的狀態
  */
 function parseRecordToSingleChartData(records, entityLabel) {
   if (!records || records.length === 0) {
@@ -1325,7 +1352,7 @@ function parseRecordToSingleChartData(records, entityLabel) {
 
   // 從第一筆記錄取得 domain
   const domain = records[0]?.domain;
-  const stateType = getStateType(domain);
+  const stateType = getEntityChartType(records);
 
   debug(
     "<HaHistoryRenderer/>",
@@ -1344,8 +1371,9 @@ function parseRecordToSingleChartData(records, entityLabel) {
     case "text":
       return parseTextTimelineData(records, entityLabel);  // 文字狀態使用動態顏色 Timeline
     case "numeric":
-    default:
       return parseNumericChartData(records, entityLabel);  // 保持 Line Chart
+    default:
+      return null;
   }
 }
 
@@ -1356,13 +1384,35 @@ function parseRecordToSingleChartData(records, entityLabel) {
  */
 function groupRecordsByEntity(records) {
   return records.reduce((acc, record) => {
-    const entityId = `${record.entity_name || "unknown"}(${record.entity_id_string})`;
+    const entityId = `${record.entity_name || _t("Unknown")}(${record.entity_id_string})`;
     if (!acc[entityId]) {
       acc[entityId] = [];
     }
     acc[entityId].push(record);
     return acc;
   }, {});
+}
+
+/**
+ * 將同一 domain 的 records 轉為合併圖表；數值與文字狀態的 entity 無法共用座標軸，各自一張圖
+ * @param {object[]} records
+ * @returns {(object|null)[]} null 表示沒有可繪製的狀態
+ */
+function parseDomainCharts(records) {
+  const recordsByType = {};
+  for (const entityRecords of Object.values(groupRecordsByEntity(records))) {
+    (recordsByType[getEntityChartType(entityRecords)] ??= []).push(...entityRecords);
+  }
+  const { none, ...chartable } = recordsByType;
+  const types = Object.keys(chartable);
+  if (!types.length) {
+    return [null];
+  }
+  if (none) {
+    // 只有「不可用」的 entity 跟著同 domain 的其他 entity 顯示，優先放在時間軸
+    chartable[types.includes("text") ? "text" : types[0]].push(...none);
+  }
+  return Object.entries(chartable).map(([type, typeRecords]) => parseCombinedChartData(typeRecords, type));
 }
 
 export class HaHistoryRenderer extends Component {
@@ -1377,7 +1427,8 @@ export class HaHistoryRenderer extends Component {
   setup() {
     // displayMode 現在從 props 來（由 Controller 管理）
     this.state = useState({
-      // 合併模式：按 domain 分組的圖表 { domain: { title, data } }
+      // 圖表資料一律 markRaw：Chart.js 會在上面加屬性，不能是 reactive；null 表示沒有可繪製的資料
+      // 合併模式：按 domain 分組的圖表 { key: { title, data } }
       combinedCharts: {},
       // 分開模式：{ entityId: chartData }
       lineCharts: {},
@@ -1397,11 +1448,13 @@ export class HaHistoryRenderer extends Component {
 
   toggleDisplayMode() {
     const newMode = this.props.displayMode === "combined" ? "separate" : "combined";
+    // displayMode 改變後由 onWillUpdateProps 重新產生圖表
     this.props.setDisplayMode?.(newMode);
-    this.renderRecords(this.props.model.records, newMode);
   }
 
-  renderRecords(records, displayModeOverride = null) {
+  renderRecords(allRecords, displayModeOverride = null) {
+    // 沒有時間的記錄無法畫在時間軸上
+    const records = allRecords.filter((record) => record.last_changed);
     const displayMode = displayModeOverride || this.props.displayMode || "separate";
     if (displayMode === "combined") {
       // 合併模式：按 domain 分組，同 domain 的 entity 合併到同一個圖表
@@ -1411,11 +1464,12 @@ export class HaHistoryRenderer extends Component {
       for (const [domain, domainRecords] of Object.entries(groupedByDomain)) {
         if (domainRecords.length === 0) continue;
 
-        const stateType = getStateType(domain);
-        combinedCharts[domain] = {
-          title: DOMAIN_TITLES[domain] || domain,
-          data: parseCombinedChartData(domainRecords, stateType),
-        };
+        for (const data of parseDomainCharts(domainRecords)) {
+          combinedCharts[`${domain} ${data?.type}`] = {
+            title: getDomainTitle(domain),
+            data: data && markRaw(data),
+          };
+        }
       }
 
       debug(
@@ -1434,10 +1488,8 @@ export class HaHistoryRenderer extends Component {
       const groupedRecords = groupRecordsByEntity(records);
       const lineCharts = {};
       for (const [entityId, entityRecords] of Object.entries(groupedRecords)) {
-        lineCharts[entityId] = parseRecordToSingleChartData(
-          entityRecords,
-          entityId
-        );
+        const data = parseRecordToSingleChartData(entityRecords, entityId);
+        lineCharts[entityId] = data && markRaw(data);
       }
       debug(
         "<HaHistoryRenderer/>",

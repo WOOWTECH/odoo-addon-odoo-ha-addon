@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [18.0.7.8] - 2026-12-28
+
+### Fixed
+
+- Entity history: the filters "Today", "Yesterday", "Last 7 Days" and "Last 30 Days" start at midnight in the user's time zone. They started at 00:00 UTC, which is 08:00 in Taipei and the evening before in New York. A favorite saved with one of these filters keeps the old start; save it again
+- Entity history chart: the time axis shows the user's time instead of UTC, the same as the list view. As everywhere in Odoo's web client, this is the time zone of the browser. Numeric entities are also correct when the PostgreSQL server itself does not run in UTC
+- "Sync Entities" (on an instance and on the settings page) reports a failure when Home Assistant sends no entities over WebSocket or the REST API, and leaves "Last Sync" alone; it said "Entities Synced" and updated the time. The scheduled synchronization still only logs a failure
+- The validation messages on the settings page and the detailed results of the connection test are translated; they were always English
+- "Sync Registry" reports what really happened. It said "Registry Synced" even when Home Assistant refused the labels, areas or devices, and showed the totals stored in Odoo. It now shows the numbers of this synchronization, a warning with the parts that failed when only some were synced, and a failure when nothing was. The reasons are only in the server log
+- "Sync Entities" and "Sync History" show a warning when only a part was synced (for example entities over the REST API, which has no areas, labels and devices) and a failure when nothing could be saved. One broken entry no longer stops the rest
+- Saving or deleting a label, area, device or entity in Odoo while Home Assistant cannot be reached shows a warning that Home Assistant was not updated; before, this was only in the server log
+- "Restart WebSocket" and starting the WebSocket service manually report a failure when an instance was not started because its URL or token is missing. A share is marked as notified about its expiry only if the notification was created
+- Areas that a synchronization creates in Odoo while it processes devices or entities are no longer created a second time in Home Assistant
+- The titles of the combined history charts and the names of the states (on, off, unavailable, unknown, heat and so on) on the charts, the controllers and the portal pages are translated. The stored values are unchanged; the fields in the backend lists and forms still show the value from Home Assistant
+- The title of the list of the entity history is "History" instead of "Hisotry"
+- Entity history charts: switching between combined and separate charts, or changing a filter, while the chart libraries load for the first time no longer raises "Canvas is already in use". An outdated drawing or an outdated answer from the server is dropped, and leaving the view while the libraries load leaves no chart behind
+- Entity history charts: when a filter cannot be loaded, the charts stay and a notification says so; Enter in the search box tries again, and so does the next update of the data. Until the next successful change of a filter, the combined/separate button and the automatic redraws did not work
+- The charts of other Odoo modules no longer show number labels after the entity history charts were open, and the timelines keep the names of the states after another chart was open
+- The timelines show the name of the state inside a bar when the bar is wide enough, in the user's language; they never did. A name that does not fit is shortened, and the tooltip still shows it completely
+- Combined history charts: types of entities without a chart of their own (for example scenes) showed an empty line chart. In both modes, numeric states now draw a line and text states a timeline; entities without any such state show "No chartable data". The same goes for sensors with text states, which had an empty line chart in both modes
+- The durations in the tooltips of the timelines are translated
+- "Sync History" shows a warning instead of "History Sync Failed" when every entity had a bad record but the other records were saved. When records could not be saved, but the history was received, it no longer advises to check the connection to Home Assistant
+- The warning "Home Assistant Not Updated" is in the user's language also when the change comes from code or an API call without a language
+
 ## [18.0.7.7] - 2026-12-27
 
 ### Changed

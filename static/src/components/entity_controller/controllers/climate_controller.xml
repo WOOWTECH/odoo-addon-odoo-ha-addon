@@ -9,7 +9,7 @@
                     <t t-esc="state.attributes?.current_temperature || '--'"/>°C
                 </span>
                 <span class="badge fs-6 bg-primary">
-                    <t t-esc="state.entityState"/>
+                    <t t-esc="entityStateLabel"/>
                 </span>
             </div>
 
@@ -68,7 +68,7 @@
                                 t-on-click.stop="() => this.onSetHvacMode(mode)"
                                 t-att-disabled="state.isLoading"
                             >
-                                <t t-esc="mode"/>
+                                <t t-esc="getStateLabel(mode)"/>
                             </button>
                         </t>
                     </div>
@@ -91,7 +91,7 @@
                                 t-on-click.stop="() => this.onSetFanMode(mode)"
                                 t-att-disabled="state.isLoading"
                             >
-                                <t t-esc="mode"/>
+                                <t t-esc="getStateLabel(mode)"/>
                             </button>
                         </t>
                     </div>

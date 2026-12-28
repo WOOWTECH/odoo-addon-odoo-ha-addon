@@ -54,7 +54,7 @@ class GlancesDeviceDashboard extends Component {
         const result = await this.haDataService.getInstances();
         if (result.success) {
           const instance = result.data.instances.find(inst => inst.id === this.instanceId);
-          this.currentInstanceName = instance?.name || 'Unknown';
+          this.currentInstanceName = instance?.name || _t("Unknown");
         }
       }
     });
@@ -213,7 +213,7 @@ class GlancesDeviceDashboard extends Component {
    */
   formatValue(value, unit) {
     if (value === null || value === undefined || value === 'unavailable' || value === 'unknown') {
-      return 'N/A';
+      return _t("Not available");
     }
 
     const numValue = parseFloat(value);

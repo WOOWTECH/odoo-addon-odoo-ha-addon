@@ -1,5 +1,6 @@
 /** @odoo-module */
 
+import { _t } from "@web/core/l10n/translation";
 import { Layout } from "@web/search/layout";
 import { useService } from "@web/core/utils/hooks";
 import {
@@ -7,6 +8,7 @@ import {
   onWillStart,
   onWillUpdateProps,
   onWillUnmount,
+  status,
   useState,
 } from "@odoo/owl";
 import { standardViewProps } from "@web/views/standard_view_props";
@@ -30,6 +32,7 @@ export class HaHistoryController extends Component {
   setup() {
     this.orm = useService("orm");
     this.haDataService = useService("ha_data");
+    this.notification = useService("notification");
     this.searchBarToggler = useSearchBarToggler();
     debug("<HaHistoryController/> props:", this.props);
 
@@ -52,8 +55,7 @@ export class HaHistoryController extends Component {
     // 訂閱歷史記錄更新（通過 Service callback）
     this.historyUpdateHandler = async () => {
       debug("HaHistory: Reloading history data");
-      await this.model.loadHistory(this.props.domain);
-      this.state.updateKey++; // 強制 renderer 更新
+      await this.refreshHistory();
     };
     this.haDataService.onGlobalState(
       "history_update",
@@ -64,8 +66,7 @@ export class HaHistoryController extends Component {
     this.entityUpdateHandler = async () => {
       debug("HaHistory: Entity updated, clearing cache and reloading");
       this.haDataService.clearCache();
-      await this.model.loadHistory(this.props.domain);
-      this.state.updateKey++; // 強制 renderer 更新
+      await this.refreshHistory();
     };
     this.haDataService.onGlobalState(
       "entity_update_all",
@@ -76,8 +77,7 @@ export class HaHistoryController extends Component {
     this.instanceSwitchedHandler = async ({ instanceId, instanceName }) => {
       debug(`HaHistory: Instance switched to ${instanceName}, reloading history data`);
       this.haDataService.clearCache();
-      await this.model.loadHistory(this.props.domain);
-      this.state.updateKey++; // 強制 renderer 更新
+      await this.refreshHistory();
     };
     this.haDataService.onGlobalState(
       "instance_switched",
@@ -90,17 +90,20 @@ export class HaHistoryController extends Component {
     });
 
     onWillUpdateProps(async (nextProps) => {
-      // 若 search domain 的過濾條件有變化
-      if (
-        JSON.stringify(nextProps.domain) !== JSON.stringify(this.props.domain)
-      ) {
-        await this.model.loadHistory(nextProps.domain);
-        this.state.updateKey++; // 強制 renderer 更新
+      if (!this.model.needsLoad(nextProps.domain)) {
+        return;
+      }
+      try {
+        await this.reloadHistory(nextProps.domain);
+      } catch (error) {
+        // 不可拋出例外：OWL 會放棄這次更新，之後切換顯示方式與自動重畫都不會生效
+        this.showLoadError(error);
       }
     });
 
     // 清理函數
     onWillUnmount(() => {
+      this.closeLoadError?.();
       this.haDataService.offGlobalState(
         "history_update",
         this.historyUpdateHandler
@@ -115,6 +118,45 @@ export class HaHistoryController extends Component {
       );
       debug("HaHistory: Cleanup complete");
     });
+  }
+
+  /**
+   * 載入歷史記錄並更新圖表；圖表已是目前篩選的結果時，收起先前的載入失敗通知
+   * @param {array} [domain] 省略時沿用目前的篩選
+   */
+  async reloadHistory(domain) {
+    await this.model.loadHistory(domain);
+    if (this.model.isCurrent) {
+      this.closeLoadError?.();
+    }
+    this.state.updateKey++; // 強制 renderer 更新
+  }
+
+  /**
+   * 資料更新時自動重新載入。目前的篩選還沒載入成功過時，再次失敗只更新同一則通知，
+   * 不會每次都跳出錯誤視窗
+   */
+  async refreshHistory() {
+    try {
+      await this.reloadHistory();
+    } catch (error) {
+      if (this.model.isCurrent) {
+        throw error;
+      }
+      this.showLoadError(error);
+    }
+  }
+
+  showLoadError(error) {
+    console.error("HaHistory: Failed to load the filter:", error);
+    if (status(this) === "destroyed") {
+      return;
+    }
+    this.closeLoadError?.();
+    this.closeLoadError = this.notification.add(
+      _t("The charts still show the previous result. Press Enter in the search box to try again."),
+      { title: _t("The filter could not be loaded"), type: "danger", sticky: true }
+    );
   }
 
   /**

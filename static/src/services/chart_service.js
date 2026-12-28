@@ -2,7 +2,7 @@
 
 import { loadJS } from "@web/core/assets";
 import { registry } from "@web/core/registry";
-import { debug, debugWarn } from "../util/debug";
+import { debugWarn } from "../util/debug";
 
 // Chart.js 會在 loadJS 後成為全域變數
 
@@ -13,38 +13,37 @@ import { debug, debugWarn } from "../util/debug";
 export class ChartService {
   constructor() {
     this.chartInstances = new Map();
-    this.isChartJSLoaded = false;
+    this.chartJSLoading = null;
   }
 
   /**
-   * 確保 Chart.js 已載入
+   * 確保 Chart.js 已載入；同時呼叫多次時共用同一次載入
+   * @returns {Promise<void>}
    */
-  async ensureChartJSLoaded() {
-    if (!this.isChartJSLoaded) {
-      try {
-        // 載入 Chart.js（必須先載入）
-        await loadJS("/web/static/lib/Chart/Chart.js");
-        // 載入 luxon adapter（支援 Time Scale，必須在 Chart.js 之後載入）
-        await loadJS("/web/static/lib/chartjs-adapter-luxon/chartjs-adapter-luxon.js");
-        // 載入 datalabels plugin（支援在圖表上顯示文字標籤）
-        await loadJS("/odoo_ha_addon/static/lib/chartjs-plugin-datalabels/chartjs-plugin-datalabels.min.js");
+  ensureChartJSLoaded() {
+    this.chartJSLoading ??= this._loadChartJS();
+    return this.chartJSLoading;
+  }
 
-        // 註冊 datalabels plugin（Chart.js 3.x+ 需要明確註冊）
-        if (window.Chart && window.ChartDataLabels) {
-          window.Chart.register(window.ChartDataLabels);
-          debug("ChartDataLabels plugin registered");
-        }
-
-        this.isChartJSLoaded = true;
-      } catch (error) {
-        console.error("Failed to load Chart.js:", error);
-        throw error;
-      }
+  async _loadChartJS() {
+    try {
+      // 載入 Chart.js（必須先載入）
+      await loadJS("/web/static/lib/Chart/Chart.js");
+      // 載入 luxon adapter（支援 Time Scale，必須在 Chart.js 之後載入）
+      await loadJS("/web/static/lib/chartjs-adapter-luxon/chartjs-adapter-luxon.js");
+      // 載入 datalabels plugin（支援在圖表上顯示文字標籤）
+      // 不可用 Chart.register() 全域註冊，否則其他模組的圖表也會出現標籤；由 createChart() 個別套用
+      await loadJS("/odoo_ha_addon/static/lib/chartjs-plugin-datalabels/chartjs-plugin-datalabels.min.js");
+    } catch (error) {
+      // 失敗後下次再試
+      this.chartJSLoading = null;
+      console.error("Failed to load Chart.js:", error);
+      throw error;
     }
   }
 
   /**
-   * 創建圖表 - 支援兩種調用方式
+   * 創建圖表（同步執行；先以 ensureChartJSLoaded() 載入 Chart.js）- 支援兩種調用方式
    * 1. createChart(chartId, canvasEl, config) - 傳統方式，需要 chartId
    * 2. createChart(canvasEl, config) - 簡化方式，自動生成 chartId
    * @param {string|HTMLCanvasElement} chartIdOrCanvasEl - 圖表唯一標識或 Canvas 元素
@@ -52,9 +51,7 @@ export class ChartService {
    * @param {Object} [config] - Chart.js 配置（當第一個參數是 chartId 時使用）
    * @returns {Object} Chart.js 實例
    */
-  async createChart(chartIdOrCanvasEl, canvasElOrConfig, config) {
-    await this.ensureChartJSLoaded();
-
+  createChart(chartIdOrCanvasEl, canvasElOrConfig, config) {
     let chartId, canvasEl, chartConfig;
 
     // 判斷調用方式
@@ -79,6 +76,11 @@ export class ChartService {
     // 確保 Chart.js 在全域可用
     if (typeof window.Chart === 'undefined') {
       throw new Error('Chart.js is not loaded or available globally');
+    }
+
+    // 只有設定了 datalabels 選項的圖表才套用這個 plugin
+    if (chartConfig.options?.plugins?.datalabels) {
+      chartConfig = { ...chartConfig, plugins: [...(chartConfig.plugins || []), window.ChartDataLabels] };
     }
 
     const chart = new window.Chart(canvasEl, chartConfig);

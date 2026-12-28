@@ -15,7 +15,7 @@
                     </div>
                 </t>
                 <t t-if="!state.attributes?.message">
-                    <span class="badge bg-secondary"><t t-esc="state.entityState"/></span>
+                    <span class="badge bg-secondary"><t t-esc="entityStateLabel"/></span>
                 </t>
             </div>
         </div>

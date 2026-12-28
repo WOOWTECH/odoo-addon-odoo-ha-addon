@@ -12,3 +12,7 @@ from . import test_security_review_20261124
 from . import test_supervisor_unavailable
 from . import test_i18n
 from . import test_post_load_hook
+from . import test_history_time_zone
+from . import test_history_charts
+from . import test_entity_sync_result
+from . import test_operation_results

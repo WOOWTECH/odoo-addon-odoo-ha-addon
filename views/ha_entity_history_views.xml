@@ -4,7 +4,7 @@
         <field name="name">ha.entity.history.list</field>
         <field name="model">ha.entity.history</field>
         <field name="arch" type="xml">
-            <list string="Hisotry">
+            <list string="History">
                 <field name="id"/>
                 <field name="domain"/>
                 <!-- <field name="entity_id" string="Entity Name"/> --> <!-- 會是關聯的 entity.name -->
@@ -46,17 +46,17 @@
                 <field name="entity_state" string="State"/>
                 <field name="ha_instance_id" string="Instance"/>
 
-                <!-- 時間範圍過濾 -->
+                <!-- 時間範圍過濾：從使用者當地時間的 00:00 起算，資料庫存 UTC -->
                 <separator/>
                 <filter name="filter_today" string="Today"
-                        domain="[('last_changed', '&gt;=', (context_today()).strftime('%Y-%m-%d 00:00:00'))]"/>
+                        domain="[('last_changed', '&gt;=', datetime.datetime.combine(context_today(), datetime.time(0, 0, 0)).to_utc())]"/>
                 <filter name="filter_yesterday" string="Yesterday"
-                        domain="[('last_changed', '&gt;=', (context_today() - datetime.timedelta(days=1)).strftime('%Y-%m-%d 00:00:00')),
-                                 ('last_changed', '&lt;', (context_today()).strftime('%Y-%m-%d 00:00:00'))]"/>
+                        domain="[('last_changed', '&gt;=', datetime.datetime.combine(context_today() - datetime.timedelta(days=1), datetime.time(0, 0, 0)).to_utc()),
+                                 ('last_changed', '&lt;', datetime.datetime.combine(context_today(), datetime.time(0, 0, 0)).to_utc())]"/>
                 <filter name="filter_week" string="Last 7 Days"
-                        domain="[('last_changed', '&gt;=', (context_today() - datetime.timedelta(days=7)).strftime('%Y-%m-%d 00:00:00'))]"/>
+                        domain="[('last_changed', '&gt;=', datetime.datetime.combine(context_today() - datetime.timedelta(days=7), datetime.time(0, 0, 0)).to_utc())]"/>
                 <filter name="filter_month" string="Last 30 Days"
-                        domain="[('last_changed', '&gt;=', (context_today() - datetime.timedelta(days=30)).strftime('%Y-%m-%d 00:00:00'))]"/>
+                        domain="[('last_changed', '&gt;=', datetime.datetime.combine(context_today() - datetime.timedelta(days=30), datetime.time(0, 0, 0)).to_utc())]"/>
 
                 <!-- 狀態過濾 -->
                 <separator/>

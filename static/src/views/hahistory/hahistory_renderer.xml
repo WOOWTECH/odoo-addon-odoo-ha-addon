@@ -15,9 +15,10 @@
             <t t-if="(props.displayMode || 'separate') === 'combined'">
                 <div class="hahistory-grid hahistory-grid--combined">
                     <t t-foreach="Object.entries(state.combinedCharts)" t-as="entry" t-key="entry[0]">
-                        <div t-attf-class="hahistory-chart-card {{ entry[1].data.type === 'bar' ? 'hahistory-chart-card--timeline' : '' }}">
+                        <div t-attf-class="hahistory-chart-card {{ entry[1].data?.type === 'bar' ? 'hahistory-chart-card--timeline' : '' }}">
                             <h5 class="hahistory-chart-title" t-esc="entry[1].title"/>
-                            <UnifiedChart type="entry[1].data.type" data="entry[1].data.data" options="entry[1].data.options" />
+                            <UnifiedChart t-if="entry[1].data" type="entry[1].data.type" data="entry[1].data.data" options="entry[1].data.options" />
+                            <p t-else="" class="hahistory-no-data text-muted">No chartable data</p>
                         </div>
                     </t>
                 </div>
@@ -27,9 +28,10 @@
             <t t-else="">
                 <div class="hahistory-grid">
                     <t t-foreach="Object.entries(state.lineCharts)" t-as="entry" t-key="entry[0]">
-                        <div t-attf-class="hahistory-chart-card {{ entry[1].type === 'bar' ? 'hahistory-chart-card--timeline' : '' }}">
+                        <div t-attf-class="hahistory-chart-card {{ entry[1]?.type === 'bar' ? 'hahistory-chart-card--timeline' : '' }}">
                             <h5 class="hahistory-chart-title" t-esc="entry[0]"/>
-                            <UnifiedChart type="entry[1].type" data="entry[1].data" options="entry[1].options" />
+                            <UnifiedChart t-if="entry[1]" type="entry[1].type" data="entry[1].data" options="entry[1].options" />
+                            <p t-else="" class="hahistory-no-data text-muted">No chartable data</p>
                         </div>
                     </t>
                 </div>

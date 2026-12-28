@@ -4,6 +4,7 @@ import { Component, useState } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { _t } from "@web/core/l10n/translation";
 import { usePortalEntityControl } from "./hooks/usePortalEntityControl";
+import { repeatTitle, stateLabel } from "../util/state_label";
 
 /**
  * PortalEntityController - Entity control component for Portal pages
@@ -79,6 +80,15 @@ export class PortalEntityController extends Component {
 
     get entityState() {
         return this.controlState.entityState;
+    }
+
+    // Display names only; every comparison uses the raw entityState
+    get entityStateLabel() {
+        return stateLabel(this.entityState, this.domain);
+    }
+
+    getStateLabel(state) {
+        return stateLabel(state, this.domain);
     }
 
     get isOn() {
@@ -264,7 +274,7 @@ export class PortalEntityController extends Component {
 
     // Media player: tooltip of the repeat button
     get repeatTitle() {
-        return _t("Repeat: %s", this.attributes.repeat || "off");
+        return repeatTitle(this.attributes.repeat);
     }
 
     // Cover tilt controls

@@ -1,7 +1,7 @@
 from odoo import models, fields, api, _
 from odoo.exceptions import AccessError, ValidationError
 import logging
-from .common.utils import ensure_ha_manager
+from .common.utils import ensure_ha_manager, notify_ha_not_updated
 
 _logger = logging.getLogger(__name__)
 
@@ -153,6 +153,7 @@ class HALabel(models.Model):
 
         # If synced from HA, don't sync back
         if not self.env.context.get('from_ha_sync'):
+            failed = []
             for record in records:
                 try:
                     record._create_label_in_ha()
@@ -164,7 +165,9 @@ class HALabel(models.Model):
                             f"collision occurred (will reconcile on next sync): {e}"
                         )
                     else:
+                        failed.append(record.name)
                         _logger.error(f"Failed to sync label {record.name} to HA: {e}")
+            notify_ha_not_updated(self.env, failed)
 
         return records
 
@@ -181,11 +184,14 @@ class HALabel(models.Model):
             # Only sync if editable fields changed
             syncable_fields = {'name', 'icon', 'ha_color', 'description'}
             if any(field in vals for field in syncable_fields):
+                failed = []
                 for record in self:
                     try:
                         record._update_label_in_ha()
                     except Exception as e:
+                        failed.append(record.name)
                         _logger.error(f"Failed to sync label update {record.name} to HA: {e}")
+                notify_ha_not_updated(self.env, failed)
 
         return result
 
@@ -202,6 +208,7 @@ class HALabel(models.Model):
 
         # If synced from HA, don't sync back
         if not self.env.context.get('from_ha_sync'):
+            failed = []
             for label_id, instance_id, name in labels_to_delete:
                 if not label_id:
                     _logger.info(f"Skipping HA delete for label '{name}' - not synced to HA yet")
@@ -209,7 +216,9 @@ class HALabel(models.Model):
                 try:
                     self._delete_label_in_ha(label_id, instance_id)
                 except Exception as e:
+                    failed.append(name)
                     _logger.error(f"Failed to delete label {name} from HA: {e}")
+            notify_ha_not_updated(self.env, failed)
 
         return result
 
@@ -422,6 +431,10 @@ class HALabel(models.Model):
 
         Args:
             instance_id: HA instance ID, if None uses HAInstanceHelper
+
+        Returns:
+            dict: {'success': bool, 'created': int, 'updated': int, 'failed': int}
+                success: the list was received; failed: entries that could not be saved
         """
         ensure_ha_manager(self.env)
         _logger.info(f"=== Starting sync_labels_from_ha (instance_id={instance_id}) ===")
@@ -432,7 +445,7 @@ class HALabel(models.Model):
                 instance_id = HAInstanceHelper.get_current_instance(self.env, logger=_logger)
                 if not instance_id:
                     _logger.error("No HA instance available")
-                    return
+                    return {'success': False, 'created': 0, 'updated': 0, 'failed': 0}
 
             from odoo.addons.odoo_ha_addon.models.common.websocket_client import get_websocket_client
             client = get_websocket_client(self.env, instance_id=instance_id)
@@ -441,26 +454,38 @@ class HALabel(models.Model):
 
             if not result or not isinstance(result, list):
                 _logger.warning("No labels received from Home Assistant or invalid format")
-                return
+                # An empty list is a normal answer (HA has no labels)
+                return {'success': isinstance(result, list), 'created': 0, 'updated': 0, 'failed': 0}
 
             _logger.info(f"Received {len(result)} labels from Home Assistant (instance {instance_id})")
 
             # Batch process labels
             created_count = 0
             updated_count = 0
+            failed_count = 0
 
             for label_data in result:
                 try:
-                    action, _ = self._sync_label_from_ha_data(label_data, instance_id)
+                    # savepoint: one failing entry must not affect the others
+                    with self.env.cr.savepoint():
+                        action, _ = self._sync_label_from_ha_data(label_data, instance_id)
                     if action == 'created':
                         created_count += 1
                     elif action == 'updated':
                         updated_count += 1
+                    else:
+                        failed_count += 1
                 except Exception as e:
+                    failed_count += 1
                     _logger.error(f"Error processing label {label_data.get('label_id')}: {e}")
 
-            _logger.info(f"Label sync (instance {instance_id}): {created_count} created, {updated_count} updated")
+            _logger.info(
+                f"Label sync (instance {instance_id}): {created_count} created, "
+                f"{updated_count} updated, {failed_count} failed"
+            )
             _logger.info("=== sync_labels_from_ha completed ===")
+            return {'success': True, 'created': created_count, 'updated': updated_count, 'failed': failed_count}
 
         except Exception as e:
             _logger.error(f"Failed to sync labels: {e}", exc_info=True)
+            return {'success': False, 'created': 0, 'updated': 0, 'failed': 0}

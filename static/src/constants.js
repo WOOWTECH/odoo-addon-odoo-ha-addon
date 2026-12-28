@@ -43,6 +43,9 @@ export const HA_URLS_REFRESH_MS = 300000; // 5 分鐘
 /** Timeline 圖表：顯示標籤的最小區塊寬度 (像素) */
 export const MIN_BAR_WIDTH_FOR_LABEL = 30;
 
+/** Timeline 圖表：標籤與區塊兩側的總間距 (像素) */
+export const TIMELINE_LABEL_PADDING = 8;
+
 /** Timeline 圖表：Bar 佔 category 的比例 */
 export const TIMELINE_BAR_PERCENTAGE = 0.9;
 
