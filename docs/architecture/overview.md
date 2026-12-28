@@ -116,7 +116,7 @@ The addon supports real-time updates through WebSocket connection to Home Assist
 - **WebSocket Service**: `models/common/hass_websocket_service.py` manages WebSocket connections
 - **Thread Manager**: `models/common/websocket_thread_manager.py` handles background processing
 - **Queue System**: `models/ha_ws_request_queue.py` manages WebSocket message queuing
-- **Auto-start**: WebSocket service starts automatically via `post_load_hook` in `hooks.py`
+- **Auto-start**: the scheduled job `cron_websocket_service_monitor` starts the WebSocket service within a minute; `post_load_hook` in `hooks.py` also starts it for the other databases of the server that have the module, except while modules are being installed or upgraded
 - **Dependencies**: Uses `websockets` library (auto-installed via `pre_init_hook`)
 
 ## Real-Time Bus Notification System

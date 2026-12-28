@@ -747,8 +747,8 @@ class HAInstance(models.Model):
                 'type': 'ir.actions.client',
                 'tag': 'display_notification',
                 'params': {
-                    'title': 'Entities Synced',
-                    'message': f"Successfully synced {entity_count} entities from {self.name}",
+                    'title': _('Entities Synced'),
+                    'message': _("Successfully synced %(count)s entities from %(instance)s", count=entity_count, instance=self.name),
                     'type': 'success',
                     'sticky': False,
                 }
@@ -760,8 +760,8 @@ class HAInstance(models.Model):
                 'type': 'ir.actions.client',
                 'tag': 'display_notification',
                 'params': {
-                    'title': 'Entity Sync Failed',
-                    'message': f"Failed to sync entities: {str(e)}",
+                    'title': _('Entity Sync Failed'),
+                    'message': _("Failed to sync entities: %s", e),
                     'type': 'danger',
                     'sticky': True,
                 }
@@ -792,9 +792,9 @@ class HAInstance(models.Model):
                     'type': 'ir.actions.client',
                     'tag': 'display_notification',
                     'params': {
-                        'title': 'No Entities Enabled',
-                        'message': f"No entities are enabled for history recording in {self.name}. "
-                                   f"Please enable entities first.",
+                        'title': _('No Entities Enabled'),
+                        'message': _("No entities are enabled for history recording in %s. "
+                                     "Please enable entities first.", self.name),
                         'type': 'warning',
                         'sticky': False,
                     }
@@ -818,9 +818,10 @@ class HAInstance(models.Model):
                 'type': 'ir.actions.client',
                 'tag': 'display_notification',
                 'params': {
-                    'title': 'History Synced',
-                    'message': f"Successfully synced history for {enabled_count} entities from {self.name}. "
-                               f"Total {history_count} history records.",
+                    'title': _('History Synced'),
+                    'message': _("Successfully synced history for %(count)s entities from %(instance)s. "
+                                 "Total %(total)s history records.",
+                                 count=enabled_count, instance=self.name, total=history_count),
                     'type': 'success',
                     'sticky': False,
                 }
@@ -832,8 +833,8 @@ class HAInstance(models.Model):
                 'type': 'ir.actions.client',
                 'tag': 'display_notification',
                 'params': {
-                    'title': 'History Sync Failed',
-                    'message': f"Failed to sync history: {str(e)}",
+                    'title': _('History Sync Failed'),
+                    'message': _("Failed to sync history: %s", e),
                     'type': 'danger',
                     'sticky': True,
                 }

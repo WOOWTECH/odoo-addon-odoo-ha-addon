@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [18.0.7.7] - 2026-12-27
+
+### Changed
+
+- Traditional Chinese terms are consistent: Label (synced with Home Assistant) is 標籤, Tag (Odoo only) is 標記, Instance is 實例, Device is 裝置 and User is 使用者 everywhere. The menu with entities, devices and areas is now called "Models" (資料模型); its Chinese was 型號, a product model. An upgrade updates these texts in existing databases and leaves texts you edited alone
+
+### Fixed
+
+- Several databases on one server: installing or upgrading in one database no longer loads, and with `-u` / `-i` even upgrades, the other databases of the same database user, which ended in `SerializationFailure` when two databases were handled at the same time. Databases without this module are no longer loaded at all
+- As a consequence, a server started with `-i` / `-u` no longer starts the WebSocket services of its other databases at startup. In threaded mode they start only once somebody accesses that database. With `workers` > 0 the scheduled job starts them, but only in the databases listed in `-d` / `db_name` (all databases if it is not set). A restart without `-i` / `-u` starts them all, as before; an (auto)vacuum or ANALYZE running at that moment is not mistaken for an installation
+- The permission badge on the portal pages of entities, groups and devices shows a translated label (View / Control, 檢視 / 控制) instead of the stored value `view` / `control`
+- A list opened from a tag, an entity or an entity group shows its own title ("Living Room - Tags") in the user's language; the title was hard-coded in English and the web client showed the general title of the list instead
+- The notifications after a sync of entities or history, and "No Instance Selected" on the settings page, are translated; they were always English
+- The backend no longer writes the source code of its classes to the browser console on every page. The remaining diagnostic output appears only in developer mode
+
 ## [18.0.7.6] - 2026-12-27
 
 ### Changed

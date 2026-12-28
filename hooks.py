@@ -44,7 +44,7 @@ def pre_init_hook(cr):
 def post_init_hook(env):
     """
     在模組安裝後執行的 Hook
-    自動將 admin 用戶加入 HA Manager 群組，確保初次安裝後可以立即使用
+    自動將 admin 使用者加入 HA Manager 群組，確保初次安裝後可以立即使用
     """
     _logger.info("=" * 60)
     _logger.info("Initializing Home Assistant addon...")
@@ -54,7 +54,7 @@ def post_init_hook(env):
         # 取得 HA Manager 群組
         ha_manager_group = env.ref('odoo_ha_addon.group_ha_manager')
 
-        # 取得 admin 用戶 (通常 login='admin' 且 id=2)
+        # 取得 admin 使用者 (通常 login='admin' 且 id=2)
         admin_user = env.ref('base.user_admin')
 
         # 將 admin 加入 HA Manager 群組
@@ -165,15 +165,15 @@ def uninstall_hook(env):
     except Exception as e:
         _logger.warning(f"✗ 清理實體資料失敗: {e}")
 
-    # 8. 清理設備資料 (需在區域之前刪除，因為設備參照區域)
+    # 8. 清理裝置資料 (需在區域之前刪除，因為裝置參照區域)
     try:
-        _logger.info("步驟 8/13: 清理 Home Assistant 設備資料...")
+        _logger.info("步驟 8/13: 清理 Home Assistant 裝置資料...")
         device_records = env['ha.device'].search([])
         device_count = len(device_records)
         device_records.unlink()
-        _logger.info(f"✓ 已刪除 {device_count} 筆設備記錄")
+        _logger.info(f"✓ 已刪除 {device_count} 筆裝置記錄")
     except Exception as e:
-        _logger.warning(f"✗ 清理設備資料失敗: {e}")
+        _logger.warning(f"✗ 清理裝置資料失敗: {e}")
 
     # 9. 清理區域資料
     try:
@@ -186,7 +186,7 @@ def uninstall_hook(env):
     except Exception as e:
         _logger.warning(f"✗ 清理區域資料失敗: {e}")
 
-    # 10. 清理標籤資料 (在設備和區域之後刪除)
+    # 10. 清理標籤資料 (在裝置和區域之後刪除)
     try:
         _logger.info("步驟 10/13: 清理 Home Assistant 標籤資料...")
         label_records = env['ha.label'].search([])
@@ -242,64 +242,105 @@ def uninstall_hook(env):
     _logger.info("=" * 60)
 
 
+def _module_state(db_name):
+    """
+    以純 SQL 查詢資料庫的模組狀態，不載入 registry。
+
+    Returns:
+        tuple: (installed, busy)
+            - installed: 本模組在該資料庫已安裝
+            - busy: 該資料庫有模組正在（或等待）安裝、升級、移除
+    """
+    import odoo
+
+    with odoo.sql_db.db_connect(db_name).cursor() as cr:
+        # 安裝中的行程可能鎖住資料表，不要跟著等
+        cr.execute("SET LOCAL lock_timeout = '2s'")
+        if not odoo.tools.sql.table_exists(cr, 'ir_module_module'):
+            return False, False
+        # 狀態變更在 commit 前看不到，但寫入 ir_module_module 的鎖看得到。
+        # ShareUpdateExclusiveLock 是 (auto)vacuum 與 ANALYZE 的鎖，不是安裝
+        cr.execute("""
+            SELECT EXISTS (SELECT 1 FROM pg_locks
+                            WHERE database = (SELECT oid FROM pg_database WHERE datname = current_database())
+                              AND relation = 'ir_module_module'::regclass
+                              AND mode NOT IN ('AccessShareLock', 'RowShareLock', 'ShareUpdateExclusiveLock')
+                              AND pid != pg_backend_pid())
+        """)
+        if cr.fetchone()[0]:
+            return False, True
+        cr.execute("""
+            SELECT COALESCE(bool_or(name = 'odoo_ha_addon' AND state = 'installed'), false),
+                   COALESCE(bool_or(state IN ('to install', 'to upgrade', 'to remove')), false)
+              FROM ir_module_module
+        """, log_exceptions=False)
+        return cr.fetchone()
+
+
 def post_load_hook():
     """
-    在 Odoo 模組載入後執行的 Hook
-    這個 hook 會在每次 Odoo 重啟時執行
-    用於檢查 Python 依賴並啟動 WebSocket 背景執行緒
+    本模組的程式第一次載入 Odoo 行程時執行的 Hook（每個行程一次）
+    檢查 Python 依賴，並為「其他」資料庫啟動 WebSocket 背景執行緒
 
-    Phase 2: 支援多 HA 實例
-    - 自動為每個資料庫啟動所有活躍的 HA 實例 WebSocket 服務
-    - start_websocket_service(env) 會查找所有 active=True 的 ha.instance 並啟動
+    正在載入的資料庫此時還沒有 ha.* 模型，由每分鐘的排程
+    cron_websocket_service_monitor 啟動。排程在多行程模式（workers > 0）會輪詢
+    -d / db_name 的資料庫（沒有設定則為全部），但在執行緒模式只輪詢已載入 registry
+    的資料庫，所以這個 hook 仍要載入其他已安裝本模組的資料庫，否則要等到有人連線，
+    它們的服務才會啟動。
+
+    安裝或升級期間不可載入其他資料庫：-i / -u 對整個行程有效，巢狀載入會連帶
+    升級那些資料庫，並清掉外層的 -i / -u 設定；同時操作兩個資料庫的行程會互相衝突
+    （SerializationFailure）。此時略過，而且這個行程不會再補做：執行緒模式下，
+    其他資料庫的服務要等到該資料庫第一次有人連線（載入 registry）後才由排程啟動；
+    workers > 0 時由排程行程啟動，不必等人連線，但它只處理 -d / db_name 列出的資料庫
+    （沒有設定才是全部），其餘的要等沒有 -i / -u 的重新啟動，那時會照常全部啟動。
     """
-    _logger.info("=" * 60)
-    _logger.info("Post-load hook: Initializing Home Assistant WebSocket integration")
-    _logger.info("=" * 60)
-
     # 每次重啟都檢查 Python 依賴（缺少時只記錄錯誤並略過啟動，不在執行期安裝）
     if not _check_python_dependencies(raise_on_missing=False):
         return
 
-    _logger.info("Starting WebSocket services for all active HA instances...")
-
     try:
+        import odoo
         from odoo import api, SUPERUSER_ID
         from odoo.addons.odoo_ha_addon.models.common.websocket_thread_manager import start_websocket_service
 
-        # 取得資料庫列表（通常只有一個）
-        import odoo
-        db_names = odoo.service.db.list_dbs(True)
+        Registry = odoo.modules.registry.Registry
 
-        if not db_names:
-            _logger.warning("No databases found, skipping WebSocket service start")
+        # 正在載入、觸發這個 hook 的資料庫（以 --load 載入模組時沒有）
+        loading = [name for name, registry in Registry.registries.d.items() if not registry.ready]
+        if (
+            odoo.tools.config['init'] or odoo.tools.config['update']
+            or any(_module_state(name)[1] for name in loading)
+        ):
+            _logger.info(
+                "Modules are being installed or upgraded: the WebSocket services of other databases are not started now. "
+                "They start when their database is first accessed or, with workers > 0, from the scheduled job if it "
+                "handles that database (-d / db_name); a restart without -i / -u starts them all"
+            )
             return
 
-        # 為每個資料庫啟動 WebSocket 服務
-        for db_name in db_names:
+        # 為其他資料庫啟動 WebSocket 服務
+        for db_name in odoo.service.db.list_dbs(True):
+            if db_name in loading:
+                continue
             try:
-                # Odoo 18: Use Registry directly (odoo.registry() is deprecated)
-                registry = odoo.modules.registry.Registry(db_name)
-                with registry.cursor() as cr:
+                installed, busy = _module_state(db_name)
+                if busy or not installed:
+                    _logger.debug("Skipping database %s (installed: %s, busy: %s)", db_name, installed, busy)
+                    continue
+
+                with Registry(db_name).cursor() as cr:
                     env = api.Environment(cr, SUPERUSER_ID, {})
 
-                    # 檢查 addon 是否已安裝
-                    if 'ha.entity' not in env:
-                        _logger.info(f"odoo_ha_addon not installed in database {db_name}, skipping")
-                        continue
-
-                    # Phase 2: 啟動所有活躍實例的 WebSocket 服務
-                    # 不傳 instance_id 參數，start_websocket_service 會自動啟動所有 active=True 的實例
-                    # sudo: 系統啟動時無用戶上下文，需要存取所有實例
-                    active_instances = env['ha.instance'].sudo().search([('active', '=', True)])
-                    instance_count = len(active_instances)
-
+                    # sudo: 系統啟動時無使用者上下文，需要存取所有實例
+                    instance_count = env['ha.instance'].sudo().search_count([('active', '=', True)])
                     if instance_count == 0:
-                        _logger.info(f"No active HA instances found in database {db_name}, skipping")
+                        _logger.info("No active HA instances found in database %s, skipping", db_name)
                         continue
 
-                    _logger.info(f"Found {instance_count} active HA instance(s) in database {db_name}")
+                    # 不傳 instance_id 參數，會啟動所有 active=True 的實例
                     start_websocket_service(env)
-                    _logger.info(f"✓ WebSocket services started for {instance_count} instance(s)")
+                    _logger.info("✓ WebSocket services started for %s instance(s) in database %s", instance_count, db_name)
 
             except Exception as e:
                 _logger.error(f"Failed to start WebSocket service for database {db_name}: {e}")

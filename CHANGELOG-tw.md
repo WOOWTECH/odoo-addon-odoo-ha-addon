@@ -7,6 +7,21 @@
 
 ## [Unreleased]
 
+## [18.0.7.7] - 2026-12-27
+
+### 變更
+
+- 繁體中文用詞統一：Label（與 Home Assistant 同步）為「標籤」、Tag（僅 Odoo）為「標記」、Instance 一律為「實例」、Device 一律為「裝置」、User 一律為「使用者」。放實體、裝置、區域的選單英文改為「Models」（資料模型），原本誤顯示為「型號」。升級時會更新既有資料庫裡的這些文字，您自行改過的文字不變
+
+### 修正
+
+- 同一台伺服器有多個資料庫：在一個資料庫安裝或升級時，不再載入同一資料庫使用者的其他資料庫（使用 `-u`／`-i` 時甚至會連帶升級它們），先前同時處理兩個資料庫會以 `SerializationFailure` 失敗。沒有安裝本模組的資料庫完全不再載入
+- 因此，以 `-i`／`-u` 啟動的伺服器，啟動時不再啟動其他資料庫的 WebSocket 服務：執行緒模式下，要等到有人第一次連線該資料庫才會啟動；`workers` > 0 時由排程啟動，但只限 `-d`／`db_name` 列出的資料庫（沒有設定則為全部）。不帶 `-i`／`-u` 重新啟動則照舊全部啟動；當時若剛好在執行 (auto)vacuum 或 ANALYZE，不會被誤認為安裝中
+- 入口網站的實體、群組、裝置頁，權限徽章改顯示可翻譯的文字（View／Control、檢視／控制），不再顯示儲存值 `view`／`control`
+- 從標記、實體或實體群組開啟的清單會以使用者的語言顯示自己的標題（例如「客廳 - 標記」）；先前標題寫死為英文，網頁實際顯示的是清單的通用標題
+- 同步實體或歷史記錄後的通知，以及設定頁的「未選擇實例」通知可以翻譯，先前一律是英文
+- 後台不再於每一頁把類別的原始碼寫進瀏覽器主控台；其餘診斷訊息只在開發者模式出現
+
 ## [18.0.7.6] - 2026-12-27
 
 ### 變更
@@ -39,7 +54,7 @@
 
 ### 安全性
 
-- `ha.device`、`ha.device.tag`、`ha.label` 補上記錄規則：HA User 只能看到含有自己群組實體的設備，以及自己群組所屬實例的標籤；`/odoo_ha_addon/area_dashboard_data` 要求實例必須看得到
+- `ha.device`、`ha.device.tag`、`ha.label` 補上記錄規則：HA User 只能看到含有自己群組實體的裝置，以及自己群組所屬實例的標籤；`/odoo_ha_addon/area_dashboard_data` 要求實例必須看得到
 - 不再把 Home Assistant 的完整狀態與歷史寫進日誌（含攝影機權杖與座標），只記錄筆數
 - 成員全部封存的實體群組，在即時 bus 上維持私有（先前會變成對所有 HA User 公開）
 - HA 實例或分享的群組封存後，入口網站分享不再有任何權限（頁面、控制、即時 bus）
@@ -119,35 +134,35 @@
 
 #### 分享機制遷移（Token-Based 改為 User-Based）
 
-- 將 Token 驗證的 Portal 存取改為用戶驗證（`auth='user'`）
-- Portal 路由現在需要 Odoo 登入，未登入用戶將被導向登入頁面
-- 新增 `/my/ha` 頁面讓用戶查看所有被分享的實體和群組
+- 將 Token 驗證的 Portal 存取改為使用者驗證（`auth='user'`）
+- Portal 路由現在需要 Odoo 登入，未登入使用者將被導向登入頁面
+- 新增 `/my/ha` 頁面讓使用者查看所有被分享的實體和群組
 - 基於實例的導航：`/my/ha/<instance_id>` 顯示各 HA 實例的實體/群組
 
 ### 新增功能
 
 #### ha.entity.share 模型
 
-- 新增 `ha.entity.share` 模型，用於追蹤實體/群組與用戶之間的分享關係
-- SQL 約束：實體/群組互斥、用戶組合唯一性
+- 新增 `ha.entity.share` 模型，用於追蹤實體/群組與使用者之間的分享關係
+- SQL 約束：實體/群組互斥、使用者組合唯一性
 - 計算欄位：`ha_instance_id`、`is_expired`、`display_name`
 - 支援 `is_expired` 欄位的搜尋功能與適當的 domain 過濾
 - 輔助方法：`get_shares_for_user()`、`get_shared_entities_for_user()`、`get_shared_groups_for_user()`
 
 #### 分享精靈（ha.entity.share.wizard）
 
-- 新增精靈支援多用戶批次建立/更新分享
+- 新增精靈支援多使用者批次建立/更新分享
 - 依據上下文自動填入預設值（從實體/群組表單檢視）
 - 權限等級選擇：僅檢視或可控制
 - 可選的過期時間設定
 - 重複處理：更新現有分享而非建立重複記錄
-- 顯示現有分享數量和用戶清單
+- 顯示現有分享數量和使用者清單
 
 #### 基於權限的存取控制
 
-- 兩種權限等級：`view`（唯讀）和 `control`（可操作設備）
+- 兩種權限等級：`view`（唯讀）和 `control`（可操作裝置）
 - 檢視權限顯示實體狀態但隱藏控制介面
-- 控制權限可透過 `/portal/call-service` 端點操作設備
+- 控制權限可透過 `/portal/call-service` 端點操作裝置
 - 對控制操作進行 domain 和 service 白名單驗證
 
 #### 過期管理
@@ -159,7 +174,7 @@
 
 #### Portal /my/ha 整合
 
-- `/my/ha` 路由顯示當前用戶擁有分享的所有 HA 實例
+- `/my/ha` 路由顯示當前使用者擁有分享的所有 HA 實例
 - `/my/ha/<instance_id>` 路由以分頁顯示實體/群組
 - 每個實例的實體數量和群組數量
 - 權限徽章顯示（檢視/控制）
@@ -197,7 +212,7 @@
 - 從 `ha.entity` 和 `ha.entity.group` 模型移除 `portal.mixin` 繼承
 - 移除 `action_share_portal` 方法和「透過連結分享」按鈕
 - 刪除過時的 `test_portal_mixin.py` 測試檔案
-- Token 驗證存取已完全由用戶驗證取代
+- Token 驗證存取已完全由使用者驗證取代
 
 ### 安全性
 
@@ -244,7 +259,7 @@
 
 #### 實例資料管理
 
-- 擴展實例資料清除範圍，包含設備、標籤與實體標籤
+- 擴展實例資料清除範圍，包含裝置、標籤與實體標籤
 - 新增 Sync Registry 按鈕，按順序同步 Labels、Areas 與 Devices
 
 #### 測試
@@ -296,10 +311,10 @@
 
 #### Glances 儀表板整合
 
-- 新增 Glances 設備探索與實體取得的後端 API
-  - `/glances_devices`：透過 config/device_registry/list 取得設備
-  - `/glances_device_entities`：取得設備實體及其狀態
-- 新增 GlancesBlock 元件，在 HA Info 頁面顯示設備卡片
+- 新增 Glances 裝置探索與實體取得的後端 API
+  - `/glances_devices`：透過 config/device_registry/list 取得裝置
+  - `/glances_device_entities`：取得裝置實體及其狀態
+- 新增 GlancesBlock 元件，在 HA Info 頁面顯示裝置卡片
 - 新增 GlancesDeviceDashboard 動作，用於詳細實體檢視
   - 依類型分組實體（CPU、記憶體、磁碟、網路等）
   - 根據數值顯示顏色編碼狀態指示器
@@ -309,7 +324,7 @@
 
 - Glances 儀表板的事件驅動快取失效機制
 - 訂閱 Home Assistant 的 `device_registry_updated` WebSocket 事件
-- 設備新增或移除時自動清除 Glances 快取
+- 裝置新增或移除時自動清除 Glances 快取
 
 ### 變更
 
@@ -497,11 +512,11 @@
 - HA 實體的友善名稱欄位
 - 基於區域的儀表板，含 Home Assistant 區域管理
 
-#### 設備控制
+#### 裝置控制
 
 - 統一的 `EntityController` 元件，支援各領域專屬控制
-- 設備控制 API 實作
-- Home Assistant 設備的完整控制流程
+- 裝置控制 API 實作
+- Home Assistant 裝置的完整控制流程
 
 #### UI/UX 改進
 

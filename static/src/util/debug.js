@@ -2,9 +2,9 @@
 
 /**
  * Debug utilities for conditional logging
- * Set ENABLE_DEBUG to false in production to disable all debug logs
+ * Logs only in Odoo's developer mode (?debug=1): other users' consoles stay empty
  */
-const ENABLE_DEBUG = true;
+const ENABLE_DEBUG = Boolean(odoo.debug);
 
 /**
  * Debug log (replaces console.log)

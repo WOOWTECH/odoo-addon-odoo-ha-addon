@@ -107,7 +107,7 @@ The core connectivity layer establishes and maintains communication with Home As
 **WebSocket Thread Manager** (`models/common/websocket_thread_manager.py`):
 - Manages background threads for WebSocket services across all active instances
 - Supports multi-database deployments
-- Automatic startup via `post_load_hook` on Odoo restart
+- Automatic startup after an Odoo restart: scheduled job every minute, `post_load_hook` for the other databases
 - Cron-based health monitor runs every 1 minute to ensure service uptime
 
 **Cross-Process Request Queue** (`ha.ws.request.queue` model):
@@ -729,7 +729,7 @@ Portal (web.assets_frontend)
 3. Install "WOOW Dashboard" from Apps menu
 4. `pre_init_hook` auto-installs Python dependencies (`websockets`, `pypinyin`)
 5. `post_init_hook` grants admin user HA Manager permissions
-6. `post_load_hook` starts WebSocket services for all active instances on Odoo boot
+6. The scheduled job (every minute) and `post_load_hook` start WebSocket services for all active instances after Odoo boot
 
 ### 7.2 Docker Compose Environment
 

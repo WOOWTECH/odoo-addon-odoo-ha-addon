@@ -13,8 +13,25 @@ and entity groups via the /my account page:
 """
 
 from datetime import timedelta
+
+from lxml import html
+
 from odoo.tests import HttpCase, tagged
-from odoo import fields
+from odoo import Command, fields
+
+
+def _allow_portal_languages(env):
+    """Let users read the portal pages in their language, en_US or zh_TW.
+
+    With ``website`` installed the page language is one of the website's
+    languages, not any active language: a website set up in another language
+    only would render the page in that language.
+    """
+    for code in ('en_US', 'zh_TW'):
+        lang = env['res.lang']._activate_lang(code)
+        if 'website' in env:
+            env['website'].search([]).write({'language_ids': [Command.link(lang.id)]})
+    env['ir.module.module']._load_module_terms(['odoo_ha_addon'], ['zh_TW'])
 
 
 @tagged('post_install', '-at_install')
@@ -47,7 +64,7 @@ class TestPortalMyHaRoutes(HttpCase):
         })
 
         # The texts asserted below are translated: read the pages in English
-        cls.env['res.lang']._activate_lang('en_US')
+        _allow_portal_languages(cls.env)
         # Create another portal user with no shares
         cls.portal_user_no_shares = cls.env['res.users'].create({
             'name': 'Portal No Shares User',
@@ -363,7 +380,7 @@ class TestPortalMyHaExpiredShares(HttpCase):
         })
 
         # The texts asserted below are translated: read the pages in English
-        cls.env['res.lang']._activate_lang('en_US')
+        _allow_portal_languages(cls.env)
         cls.portal_user = cls.env['res.users'].create({
             'name': 'Expired Share Test User',
             'login': 'expired_share_user',
@@ -497,58 +514,66 @@ class TestPortalMyHaPermissionDisplay(HttpCase):
             'name': 'Permission Display User',
             'login': 'permission_display_user',
             'password': 'permission_display_password',
+            'lang': 'en_US',
             'groups_id': [(6, 0, [cls.env.ref('base.group_portal').id])],
         })
+        _allow_portal_languages(cls.env)
 
-    def test_my_ha_shows_view_permission(self):
-        """Test instance detail shows view permission correctly"""
+    def _permission_badges(self, permission):
+        """Share an entity, a group and a device with ``permission``.
+
+        Return {(page, language): (text, classes)} of the permission badge on
+        their pages; it is found by its label, "Permission"."""
         entity = self.env['ha.entity'].sudo().create({
-            'name': 'View Permission Entity',
-            'entity_id': 'sensor.view_perm',
-            'domain': 'sensor',
+            # Neither the name nor the ID may contain a permission
+            'name': 'Badge Entity',
+            'entity_id': 'switch.badge',
+            'domain': 'switch',
             'entity_state': 'on',
             'ha_instance_id': self.ha_instance.id,
         })
-
-        self.env['ha.entity.share'].sudo().create({
-            'entity_id': entity.id,
-            'user_id': self.portal_user.id,
-            'permission': 'view',
-        })
-
-        self.authenticate('permission_display_user', 'permission_display_password')
-
-        url = f'/my/ha/{self.ha_instance.id}'
-        response = self.url_open(url)
-
-        self.assertEqual(response.status_code, 200)
-        # Check for view permission indicator
-        self.assertIn('View', response.text)
-
-    def test_my_ha_shows_control_permission(self):
-        """Test instance detail shows control permission correctly"""
-        entity = self.env['ha.entity'].sudo().create({
-            'name': 'Control Permission Entity',
-            'entity_id': 'switch.control_perm',
-            'domain': 'switch',
-            'entity_state': 'off',
+        group = self.env['ha.entity.group'].sudo().create({
+            'name': 'Badge Group',
             'ha_instance_id': self.ha_instance.id,
         })
-
-        self.env['ha.entity.share'].sudo().create({
-            'entity_id': entity.id,
-            'user_id': self.portal_user.id,
-            'permission': 'control',
+        device = self.env['ha.device'].sudo().create({
+            'name': 'Badge Device',
+            'device_id': 'badge_device',
+            'ha_instance_id': self.ha_instance.id,
         })
+        self.env['ha.entity.share'].sudo().create([
+            {field: record.id, 'user_id': self.portal_user.id, 'permission': permission}
+            for field, record in (('entity_id', entity), ('group_id', group), ('device_id', device))
+        ])
+        result = {}
+        for lang, label in (('en_US', 'Permission'), ('zh_TW', '權限')):
+            self.portal_user.lang = lang
+            self.authenticate('permission_display_user', 'permission_display_password')
+            for page, record in (('entity', entity), ('group', group), ('device', device)):
+                response = self.url_open(f'/my/ha/{self.ha_instance.id}/{page}/{record.id}')
+                self.assertEqual(response.status_code, 200)
+                badges = html.fromstring(response.text).xpath(
+                    f"//span[normalize-space()='{label}']/following-sibling::span[contains(@class, 'badge')]"
+                )
+                self.assertEqual(len(badges), 1, (page, lang))
+                result[page, lang] = badges[0].text_content().strip(), badges[0].get('class').split()
+        return result
 
-        self.authenticate('permission_display_user', 'permission_display_password')
+    def _check_permission_badges(self, permission, texts, color):
+        badges = self._permission_badges(permission)
+        self.assertEqual(len(badges), 6)
+        for (page, lang), (text, classes) in badges.items():
+            with self.subTest(page=page, lang=lang):
+                self.assertEqual(text, texts[lang])
+                self.assertIn(color, classes)
 
-        url = f'/my/ha/{self.ha_instance.id}'
-        response = self.url_open(url)
+    def test_my_ha_shows_view_permission(self):
+        """The pages of a shared entity, group and device show the view permission"""
+        self._check_permission_badges('view', {'en_US': 'View', 'zh_TW': '檢視'}, 'text-bg-secondary')
 
-        self.assertEqual(response.status_code, 200)
-        # Check for control permission indicator
-        self.assertIn('Control', response.text)
+    def test_my_ha_shows_control_permission(self):
+        """The pages of a shared entity, group and device show the control permission"""
+        self._check_permission_badges('control', {'en_US': 'Control', 'zh_TW': '控制'}, 'text-bg-success')
 
     def test_my_ha_shows_entity_state(self):
         """Test instance detail shows entity state"""

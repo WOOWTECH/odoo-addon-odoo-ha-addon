@@ -92,7 +92,7 @@ class HADeviceTag(models.Model):
         action = self.env['ir.actions.act_window']._for_xml_id(
             'odoo_ha_addon.ha_device_tag_view_devices_action'
         )
-        action['name'] = f'{self.name} - Devices'
+        action['name'] = action['display_name'] = _('%s - Devices', self.name)
         action['domain'] = [('id', 'in', self.device_ids.ids)]
         action['context'] = {'default_tag_ids': [(4, self.id)]}
         return action

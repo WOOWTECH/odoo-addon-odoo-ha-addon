@@ -1134,7 +1134,7 @@ class HAEntity(models.Model):
         action = self.env['ir.actions.act_window']._for_xml_id(
             'odoo_ha_addon.ha_entity_view_tags_action'
         )
-        action['name'] = f'{self.name or self.entity_id} - Tags'
+        action['name'] = action['display_name'] = _('%s - Tags', self.name or self.entity_id)
         action['domain'] = [('id', 'in', self.tag_ids.ids)]
         action['context'] = {'default_entity_ids': [(4, self.id)]}
         return action
