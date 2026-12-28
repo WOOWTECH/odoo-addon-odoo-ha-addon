@@ -8,6 +8,7 @@ import logging
 from odoo import api, _
 from odoo.addons.odoo_ha_addon.models.common.ws_config import (
     WS_CONNECT_TIMEOUT,
+    WS_GIVE_UP_COOLDOWN,
     WS_RETRY_SLEEP,
     WS_THREAD_JOIN_TIMEOUT,
 )
@@ -63,8 +64,28 @@ def _run_websocket_in_thread(db_name, instance_id, ha_url, ha_token, stop_event)
                 connect_task = asyncio.create_task(service.connect_and_listen())
 
                 # 同時監聽該資料庫專用的停止事件
-                while not stop_event.is_set():
+                while not stop_event.is_set() and not connect_task.done():
                     await asyncio.sleep(WS_RETRY_SLEEP)
+
+                if not stop_event.is_set():
+                    # The service gave up (too many failures in a row, or no
+                    # configuration). A thread that stays alive counts as
+                    # running, so the cron monitor would never reconnect the
+                    # instance: end it after a while and let the monitor start
+                    # a new one.
+                    if connect_task.exception():
+                        _logger.error(
+                            f"WebSocket service failed for {db_name} instance {instance_id}: "
+                            f"{connect_task.exception()}"
+                        )
+                    _logger.warning(
+                        f"WebSocket service gave up for {db_name} instance {instance_id}, "
+                        f"it is started again in about {WS_GIVE_UP_COOLDOWN} seconds"
+                    )
+                    deadline = loop.time() + WS_GIVE_UP_COOLDOWN
+                    while not stop_event.is_set() and loop.time() < deadline:
+                        await asyncio.sleep(WS_RETRY_SLEEP)
+                    return
 
                 # 收到停止信號，停止服務
                 _logger.info(f"Stop signal received for {db_name} instance {instance_id}, shutting down WebSocket service...")
@@ -94,7 +115,11 @@ def _run_websocket_in_thread(db_name, instance_id, ha_url, ha_token, stop_event)
         # Phase 2: 清理雙層結構的連線記錄
         with _connections_lock:
             if db_name in _websocket_connections:
-                if instance_id in _websocket_connections[db_name]:
+                # After a slow stop a restart may already have registered a
+                # newer thread: keep its record, or the cron monitor would open
+                # one more connection (and write every event twice)
+                conn = _websocket_connections[db_name].get(instance_id)
+                if conn and conn['thread'] is threading.current_thread():
                     del _websocket_connections[db_name][instance_id]
                     _logger.info(f"Cleaned up connection record for {db_name} instance {instance_id}")
 

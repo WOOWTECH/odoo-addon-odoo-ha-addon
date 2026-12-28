@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # Part of odoo_ha_addon. See LICENSE file for full copyright and licensing details.
 """
-How the WebSocket service writes entities.
+How the WebSocket service writes entities, and how long its thread lives.
 
 Every Home Assistant message is handled in its own asyncio task and written in
 its own database transaction by a thread pool. Two events for one entity must
@@ -23,9 +23,11 @@ import psycopg2.errors
 from odoo.tests import BaseCase, tagged
 
 from odoo.addons.odoo_ha_addon.models.common import hass_websocket_service as service_module
+from odoo.addons.odoo_ha_addon.models.common import websocket_thread_manager as manager
 
 HassWebSocketService = service_module.HassWebSocketService
 SERVICE_LOGGER = service_module.__name__
+MANAGER_LOGGER = manager.__name__
 DB_NAME = 'ha_entity_write_test'
 
 
@@ -302,3 +304,72 @@ class TestEntityWrites(BaseCase):
             self.assertFalse(service._sync_update_entity('sensor.door', {'state': 'open'}))
 
         self.assertEqual(database.transactions, 1)
+
+
+@tagged('post_install', '-at_install', 'ha_entity_write')
+class TestServiceThread(BaseCase):
+
+    def setUp(self):
+        super().setUp()
+        self.addCleanup(manager._websocket_connections.pop, DB_NAME, None)
+        for name, value in (('WS_RETRY_SLEEP', 0.01), ('WS_GIVE_UP_COOLDOWN', 0.05)):
+            patcher = patch.object(manager, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def _start_thread(self, connect_and_listen):
+        patcher = patch.object(HassWebSocketService, 'connect_and_listen', connect_and_listen)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        stop_event = threading.Event()
+        thread = threading.Thread(
+            target=manager._run_websocket_in_thread,
+            args=(DB_NAME, 1, 'http://127.0.0.1:9', 'token', stop_event), daemon=True)
+        manager._websocket_connections[DB_NAME] = {1: {'thread': thread, 'stop_event': stop_event, 'config': {}}}
+        thread.start()
+        self.addCleanup(thread.join, 5)
+        self.addCleanup(stop_event.set)
+        return thread, stop_event
+
+    def test_thread_ends_after_the_service_gave_up(self):
+        """A thread that stays alive counts as running: the cron monitor would
+        never reconnect the instance again."""
+        async def gave_up(service):
+            return
+
+        with self.assertLogs(MANAGER_LOGGER, level='WARNING'):
+            thread, _stop_event = self._start_thread(gave_up)
+            thread.join(5)
+
+        self.assertFalse(thread.is_alive())
+        self.assertNotIn(DB_NAME, manager._websocket_connections)
+
+    def test_stop_ends_the_cool_down(self):
+        async def gave_up(service):
+            return
+
+        with patch.object(manager, 'WS_GIVE_UP_COOLDOWN', 600):
+            thread, stop_event = self._start_thread(gave_up)
+            time.sleep(0.1)
+            self.assertTrue(thread.is_alive(), 'the instance is not retried during the cool-down')
+            stop_event.set()
+            thread.join(5)
+
+        self.assertFalse(thread.is_alive())
+
+    def test_old_thread_leaves_the_record_of_its_successor(self):
+        stopped = []
+
+        async def run(service):
+            while not stopped:
+                await asyncio.sleep(0.01)
+
+        with patch.object(HassWebSocketService, 'stop', lambda service: stopped.append(True)):
+            thread, stop_event = self._start_thread(run)
+            successor = {'thread': threading.current_thread(), 'stop_event': threading.Event(), 'config': {}}
+            manager._websocket_connections[DB_NAME][1] = successor
+            stop_event.set()
+            thread.join(5)
+
+        self.assertFalse(thread.is_alive())
+        self.assertIs(manager._websocket_connections[DB_NAME][1], successor)
