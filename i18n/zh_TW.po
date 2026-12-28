@@ -1220,6 +1220,7 @@ msgid "Connected to Home Assistant %s"
 msgstr "已連線至 Home Assistant %s"
 
 #. module: odoo_ha_addon
+#. odoo-python
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/controllers/controllers.py:0
 #: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0

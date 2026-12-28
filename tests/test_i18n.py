@@ -56,6 +56,15 @@ class TestI18n(TransactionCase):
         self.assertEqual({e.msgid for e in entries}, pot)
         self.assertFalse([e.msgid for e in entries if not e.msgstr or e.fuzzy])
 
+    def test_code_texts_carry_the_marker_of_their_language(self):
+        """Odoo loads python texts by the comment odoo-python only, browser texts by odoo-javascript only"""
+        for name in ('zh_TW.po', 'odoo_ha_addon.pot'):
+            for entry in polib.pofile(file_path('odoo_ha_addon/i18n/' + name)):
+                for source, _line in entry.occurrences:
+                    if source.startswith('code:') and not entry.obsolete:
+                        marker = 'odoo-python' if source.endswith('.py') else 'odoo-javascript'
+                        self.assertIn(marker, entry.comment, '%s: %s (%s)' % (name, entry.msgid, source))
+
     def test_terms_are_used_consistently(self):
         """Label and instance as in Home Assistant; tags exist in Odoo only and have a word of their own"""
         terms = {e.msgid: e.msgstr for e in polib.pofile(file_path('odoo_ha_addon/i18n/zh_TW.po')) if not e.obsolete}
