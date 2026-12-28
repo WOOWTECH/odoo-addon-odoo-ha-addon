@@ -9,12 +9,17 @@ import json
 import logging
 import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
-from unittest.mock import patch
+from concurrent.futures import Future, ThreadPoolExecutor
+from unittest.mock import Mock, patch
+
+import requests
 
 from odoo.sql_db import db_connect
 from odoo.tests import BaseCase, HttpCase, TransactionCase, get_db_name, tagged
+from odoo.tools import mute_logger
 
+from odoo.addons.odoo_ha_addon.models import ha_entity_history
+from odoo.addons.odoo_ha_addon.models.common import hass_rest_api
 from odoo.addons.odoo_ha_addon.models.common import hass_websocket_service as service_module
 from odoo.addons.odoo_ha_addon.models.common import websocket_state
 from odoo.addons.odoo_ha_addon.models.common import websocket_thread_manager as manager
@@ -433,6 +438,87 @@ class TestStatus(_ClaimMixin, TransactionCase):
                 self.assertEqual(self._status(lang), ('connected', False))
                 self.assertTrue(manager.is_websocket_service_running(self.env, self.instance.id))
                 claim.release()
+
+    def test_scheduled_jobs_do_not_send_a_rejected_token(self):
+        self.env['ha.instance'].search([('id', '!=', self.instance.id)]).active = False
+        entities = self.env['ha.entity'].create([{
+            'entity_id': f'sensor.rejected_{i}', 'domain': 'sensor', 'enable_record': True,
+            'ha_instance_id': self.instance.id,
+        } for i in range(3)])
+        history = self.env['ha.entity.history']
+        response = Mock(status_code=401, json=dict)
+        response.raise_for_status.side_effect = requests.HTTPError('401')
+
+        def cron():
+            """Number of REST requests of one round of both jobs"""
+            self.env['ha.entity'].fetch_states()
+            history.fetch_and_store_history()
+            return get.call_count
+
+        def in_this_transaction(model, entity_id, record_id, entity_map, instance_id, *args):
+            # The threads of the real method do not see the records of the test
+            try:
+                return (entity_id, *model._fetch_entity_history(
+                    model.env['ha.entity'].browse(record_id), entity_map, instance_id), None)
+            except Exception as e:
+                return entity_id, 0, 0, 0, str(e)
+
+        class OneAfterTheOther(ThreadPoolExecutor):
+            def submit(self, function, *args):
+                future = Future()
+                future.set_result(function(*args))
+                return future
+
+        claim = self._acquire(self.instance.id)
+        config = websocket_state.config_fingerprint(self.instance.api_url, self.instance.api_token)
+        rejected = {'status': 'error', 'reason': 'auth', 'rejections': 1, 'config': config,
+                    'next_attempt': time.time() + 300}
+        per_round = 1 + len(entities)
+        with mute_logger('odoo.addons.odoo_ha_addon'), \
+                patch.object(hass_rest_api.requests, 'get', return_value=response) as get, \
+                patch.object(type(history), '_fetch_entity_history_threaded', in_this_transaction), \
+                patch.object(ha_entity_history, 'ThreadPoolExecutor', OneAfterTheOther):
+            # Without a connection for another reason the REST API is still used
+            claim.write_state({'status': 'connecting', 'reason': 'retry', 'config': config})
+            self.assertEqual(cron(), per_round)
+
+            get.reset_mock()
+            for state in (rejected, dict(rejected, reason='refused'),
+                          # while the service makes its next attempt
+                          dict(rejected, status='connecting', reason=None, next_attempt=None)):
+                claim.write_state(state)
+                self.assertEqual(cron(), 0, state)
+
+            # The buttons of the user still try
+            self.instance.action_sync_entities()
+            self.instance.action_sync_history()
+            self.assertEqual(get.call_count, per_round)
+
+            # Rejected while the job is running
+            get.reset_mock()
+            claim.write_state({'status': 'connecting'})
+
+            def rejected_now(model, entity_id, instance_id):
+                claim.write_state(rejected)
+            with patch.object(type(history), '_fetch_history_via_websocket', rejected_now):
+                history.fetch_and_store_history()
+            self.assertEqual(get.call_count, 0)
+
+            # The next process goes on with the wait, but nobody waits for ever without a service
+            claim.release()
+            self.assertEqual(cron(), 0)
+            claim = self._acquire(self.instance.id)
+            claim.write_state(dict(rejected, next_attempt=time.time() - 1))
+            self.assertEqual(cron(), 0)
+            claim.release()
+            self.assertEqual(cron(), per_round)
+
+            # A new token is tried at once
+            get.reset_mock()
+            claim = self._acquire(self.instance.id)
+            claim.write_state(rejected)
+            self.instance.api_token = 'new token'
+            self.assertEqual(cron(), per_round)
 
     def test_restart_of_a_service_in_another_process(self):
         claim = self._acquire(self.instance.id)

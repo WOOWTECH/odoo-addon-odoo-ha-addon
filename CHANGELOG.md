@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- With an invalid or revoked access token Odoo no longer logs in to Home Assistant again and again (5 times about every 5 minutes, without end). It now waits after every rejected login: 5 minutes, then 15 minutes, 1, 3 and at most 6 hours. A new API URL or token and "Restart WebSocket" end the wait at once
+- With an invalid or revoked access token Odoo no longer logs in to Home Assistant again and again (5 times about every 5 minutes, without end). It now waits after every rejected login: 5 minutes, then 15 minutes, 1, 3 and at most 6 hours. A new API URL or token and "Restart WebSocket" end the wait at once. The scheduled jobs for states and history do not use the REST API with that token either; before, they sent it every minute, once per recorded entity
 - With several Odoo processes (`workers` above 0) only one of them connects an instance. Two connections could be open at the same time, which wrote the history twice. When the process ends or crashes, another one takes over
 - "Restart WebSocket" also works when another process has the connection. It takes about 1 second instead of more than 10
 - After every (re)connect the current states are fetched once, so entities that changed in the meantime do not keep an old state

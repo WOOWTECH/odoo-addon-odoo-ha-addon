@@ -865,6 +865,8 @@ class HAEntity(models.Model):
 
         已棄用: 此方法保留以維持向後兼容，請使用 sync_entity_states_from_ha()
         未來需要排程成刪除不存在的 entity。
+
+        由排程每分鐘執行：HA 拒絕令牌後不再重試，由 WebSocket 服務決定何時再連線
         """
         ensure_ha_manager(self.env)
         _logger.info("=== fetch_states called (delegating to sync_entity_states_from_ha) ===")
@@ -872,8 +874,14 @@ class HAEntity(models.Model):
         _logger.debug(f"Environment context: {self.env.context}")
 
         # 委派給新的標準方法（不同步 area 關聯以保持原有行為）
-        # Phase 3: instance_id=None 會使用預設實例
-        self.env['ha.entity'].sudo().sync_entity_states_from_ha(instance_id=None, sync_area_relations=False)
+        # Phase 3: 使用預設實例
+        from .common.instance_helper import HAInstanceHelper
+        from .common.websocket_thread_manager import is_rejected
+        instance_id = HAInstanceHelper.get_current_instance(self.env, logger=_logger)
+        if instance_id and is_rejected(self.env, instance_id):
+            _logger.info(f"Home Assistant rejected the access token of instance {instance_id}: states not fetched")
+            return
+        self.env['ha.entity'].sudo().sync_entity_states_from_ha(instance_id=instance_id, sync_area_relations=False)
 
     def _process_entity_states(self, entity_states, instance_id):
         """

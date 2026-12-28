@@ -308,6 +308,30 @@ def is_config_changed(env, instance_id):
     return state['config'] != config_fingerprint(instance.api_url, instance.api_token)
 
 
+def is_rejected(env, instance_id):
+    """
+    檢查 HA 是否已拒絕目前的令牌，且下次嘗試的時間還沒到
+
+    Home Assistant counts a rejected REST request as a failed login as well, so
+    the scheduled jobs must not fall back to the REST API then. The service
+    makes the next attempt; a new URL or token or a restart ends this at once.
+
+    Returns:
+        bool
+    """
+    try:
+        state = get_connection_state(env.cr.dbname, instance_id)
+    except Exception as e:
+        _logger.warning(f"WebSocket status check failed (returning False): {e}")
+        return False
+    if not state.get('rejections'):
+        return False
+    if not state['claimed'] and (state.get('next_attempt') or 0) <= time.time():
+        return False  # no service that would make the next attempt
+    instance = env['ha.instance'].sudo().browse(instance_id).exists()
+    return bool(instance) and state.get('config') == config_fingerprint(instance.api_url, instance.api_token)
+
+
 def restart_websocket_service(env, instance_id=None, force=False):
     """
     重啟 WebSocket 服務：立即重新連線，不論服務在哪個行程、是否正在等待

@@ -7,6 +7,7 @@ from .common.utils import parse_domain_from_entitiy_id
 from .common.hass_rest_api import HassRestApi
 from .common.utils import parse_iso_datetime, ensure_ha_manager
 from .common.instance_helper import HAInstanceHelper
+from .common.websocket_thread_manager import is_rejected
 
 _logger = logging.getLogger(__name__)
 
@@ -396,6 +397,8 @@ class HAEntityHistory(models.Model):
 
         已棄用: 此方法保留以維持向後兼容，請使用 sync_entity_history_from_ha()
 
+        由排程每分鐘執行：HA 拒絕令牌後不再重試，由 WebSocket 服務決定何時再連線
+
         Args:
             instance_id: HA 實例 ID（可選，預設使用當前實例）
         """
@@ -403,8 +406,12 @@ class HAEntityHistory(models.Model):
         _logger.info("=== fetch_and_store_history called (delegating to sync_entity_history_from_ha) ===")
 
         # 委派給新的標準方法
+        instance_id = instance_id or self._get_current_instance()
+        if instance_id and is_rejected(self.env, instance_id):
+            _logger.info(f"Home Assistant rejected the access token of instance {instance_id}: history not fetched")
+            return
         # sudo: 系統層級同步，需要寫入所有用戶可見的歷史記錄
-        self.env['ha.entity.history'].sudo().sync_entity_history_from_ha(instance_id=instance_id)
+        self.env['ha.entity.history'].sudo().with_context(ha_scheduled_sync=True).sync_entity_history_from_ha(instance_id=instance_id)
 
     def _fetch_entity_history(self, entity, entity_map, instance_id):
         """
@@ -425,6 +432,9 @@ class HAEntityHistory(models.Model):
 
         # 若 WebSocket 失敗，退回 REST API
         if history_data is None:
+            if self.env.context.get('ha_scheduled_sync') and is_rejected(self.env, instance_id):
+                # 執行途中才被拒絕：其餘實體不再逐一嘗試
+                raise ConnectionError("Home Assistant rejected the access token")
             _logger.info(f"WebSocket failed for {entity.entity_id}, falling back to REST API")
             history_data = self._fetch_history_via_rest(entity.entity_id, instance_id)
 
