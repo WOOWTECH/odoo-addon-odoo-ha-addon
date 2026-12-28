@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [18.0.7.11] - 2026-12-28
+
+### Fixed
+
+- Dashboard, WebSocket status: "Last updated" says 連線中 in Traditional Chinese while the service connects. It said "Connecting"
+
 ## [18.0.7.10] - 2026-12-28
 
 ### Fixed
