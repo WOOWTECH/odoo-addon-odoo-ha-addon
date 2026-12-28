@@ -3,11 +3,13 @@ import atexit
 import json
 import logging
 import random
+import threading
 import time
 from typing import List, Dict, Optional, Any
 # Note: websockets is imported lazily in connect_and_listen() to allow auto-installation
 from datetime import datetime, timezone
 from odoo import api
+from odoo.modules.registry import Registry
 from odoo.service import db
 import psycopg2
 from psycopg2 import errorcodes
@@ -19,7 +21,7 @@ _module_logger = logging.getLogger(__name__)
 # 全局執行緒池，限制最大執行緒數以避免資源耗盡
 # max_workers=10 足夠處理並行資料庫操作，同時避免執行緒爆炸
 _db_executor = None
-_db_executor_lock = __import__('threading').Lock()
+_db_executor_lock = threading.Lock()
 
 # PostgreSQL errors after which the whole transaction can simply be run again.
 # A savepoint would not help: under REPEATABLE READ the next attempt needs a
@@ -248,6 +250,9 @@ class HassWebSocketService:
         # Messages that are being handled; they outlive a reconnect
         self._tasks: set = set()
 
+        # Database threads that work for this service at the moment
+        self._busy_threads: set = set()
+
         # One writer per entity at a time (see _run_sync_for_entity)
         self._entity_locks: dict = {}  # {entity_id: asyncio.Lock}
 
@@ -277,7 +282,26 @@ class HassWebSocketService:
         """
         loop = asyncio.get_event_loop()
         # 使用全局限制的執行緒池，避免 "can't start new thread" 錯誤
-        return await loop.run_in_executor(_get_db_executor(), func, *args)
+        return await loop.run_in_executor(_get_db_executor(), self._call_if_installed, func, *args)
+
+    def _call_if_installed(self, func, *args):
+        """
+        Drop calls that had to wait until this process uninstalled the module:
+        their tables are gone.
+        """
+        # .d: reading the LRU itself reorders it, on which the loop of Odoo's cron thread can fail
+        registries = Registry.registries.d
+        registry = registries.get(self.db_name)
+        if registry is not None and not registry.ready:
+            with Registry._lock:
+                registry = registries.get(self.db_name)
+        if registry is not None and 'ha.instance' not in registry:
+            return None
+        self._busy_threads.add(threading.get_ident())
+        try:
+            return func(*args)
+        finally:
+            self._busy_threads.discard(threading.get_ident())
 
     async def _run_sync_for_entity(self, entity_id, func, *args, skip_if=None):
         """
@@ -682,7 +706,11 @@ class HassWebSocketService:
             self._attempt.cancel()
 
     async def drain(self, timeout):
-        """After stop(): let the events that were already received be written"""
+        """
+        After stop(): let the events that were already received be written.
+        Whoever takes over must not start before the last write has ended, so
+        also wait for calls that are running although their task was cancelled.
+        """
         if self._tasks:
             await asyncio.wait(set(self._tasks), timeout=timeout)
         if self._tasks:
@@ -692,6 +720,9 @@ class HassWebSocketService:
             )
             for task in self._tasks:
                 task.cancel()
+        end = time.monotonic() + timeout
+        while self._busy_threads and time.monotonic() < end:
+            await asyncio.sleep(0.02)
 
     async def _authenticate(self, websocket, token):
         """

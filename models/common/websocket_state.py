@@ -40,6 +40,17 @@ _SAVE_PARAMETER = """
     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, write_date = EXCLUDED.write_date
 """
 
+# Every request gets a higher number than the one before (the time, if possible)
+_REQUEST_RESTART = """
+    INSERT INTO ir_config_parameter AS p (key, value, create_uid, write_uid, create_date, write_date)
+         VALUES (%s, %s, 1, 1, now() AT TIME ZONE 'UTC', now() AT TIME ZONE 'UTC')
+    ON CONFLICT (key) DO UPDATE SET write_date = EXCLUDED.write_date, value = CASE
+           WHEN p.value ~ '^[0-9]+[.][0-9]+$'
+           THEN GREATEST(p.value::numeric + 0.001, EXCLUDED.value::numeric)::text
+           ELSE EXCLUDED.value END
+      RETURNING value
+"""
+
 
 def parameter_key(kind, db_name, instance_id):
     # With the database name: a copy of a database does not inherit the state
@@ -127,7 +138,8 @@ class InstanceClaim:
     def read_config(self):
         """
         (API URL, token, restart request) as committed now; None when the
-        instance is deleted or archived, or the configuration is incomplete
+        instance is deleted or archived, the configuration is incomplete or
+        the module is about to be uninstalled
         """
         try:
             row = self._execute("""
@@ -135,6 +147,8 @@ class InstanceClaim:
                   FROM ha_instance i
              LEFT JOIN ir_config_parameter p ON p.key = %s
                  WHERE i.id = %s AND i.active
+                   AND NOT EXISTS (SELECT FROM ir_module_module
+                                    WHERE name = 'odoo_ha_addon' AND state = 'to remove')
             """, [parameter_key('restart', self.db_name, self.instance_id), self.instance_id])
         except (psycopg2.errors.UndefinedTable, psycopg2.errors.UndefinedColumn):
             return None  # the module was uninstalled
@@ -151,12 +165,26 @@ class InstanceClaim:
 
 
 def request_restart(db_name, instance_id):
-    """Ask the process that holds the claim to connect again; returns the id of the request"""
-    request = f'{time.time():.3f}'
+    """Ask the process that holds the claim to connect again; returns the number of the request"""
     with db_connect(db_name).cursor() as cr:
-        cr.execute(_SAVE_PARAMETER, [parameter_key('restart', db_name, instance_id), request])
+        # Wait for a request that is made at the same time instead of failing
+        cr.execute("SET TRANSACTION ISOLATION LEVEL READ COMMITTED")
+        cr.execute(_REQUEST_RESTART, [parameter_key('restart', db_name, instance_id), f'{time.time():.3f}'])
+        request = cr.fetchone()[0]
         cr.commit()
     return request
+
+
+def is_restart_done(state, request):
+    """Whether the service has connected again for this request, or for a later one that replaced it"""
+    return state['claimed'] and _restart_number(state.get('restart')) >= _restart_number(request)
+
+
+def _restart_number(request):
+    try:
+        return float(request or 0)
+    except ValueError:
+        return 0
 
 
 def get_connection_state(db_name, instance_id):
@@ -189,10 +217,7 @@ def get_connection_state(db_name, instance_id):
 
     state = _load(values.get(state_key))
     state['claimed'] = claimed
-    try:
-        state['last_restart'] = float(values.get(restart_key) or 0)
-    except ValueError:
-        state['last_restart'] = 0
+    state['last_restart'] = _restart_number(values.get(restart_key))
     if not claimed:
         state['status'] = DISCONNECTED
     elif state.get('status') not in (CONNECTED, ERROR):

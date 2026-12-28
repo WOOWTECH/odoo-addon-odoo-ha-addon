@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The WebSocket status is no longer shown as connected while the service waits before its next attempt. The instance form and the dashboard say why there is no connection and when the next attempt is
 - A changed API URL or token is used within about a second instead of a minute, and the connection of an archived instance is closed
 - Large installations: answers of Home Assistant above 1 MiB (all states, all devices) no longer break the connection
+- Uninstalling the module no longer hangs when the connection to Home Assistant runs in the same Odoo process (always with `workers = 0`), and no longer fails because the service, in this or another process, still writes events. The connection is ended first, which takes up to about 10 seconds with many waiting events. The module can be installed again without a restart of Odoo
+- When several users press "Restart WebSocket" at nearly the same time, all of them see that it succeeded. All but one waited 10 seconds and saw "Restart failed", or got a database error
 
 ## [18.0.7.9] - 2026-12-28
 

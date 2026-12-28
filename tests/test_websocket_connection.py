@@ -14,10 +14,12 @@ from unittest.mock import Mock, patch
 
 import requests
 
+from odoo.modules.registry import Registry
 from odoo.sql_db import db_connect
 from odoo.tests import BaseCase, HttpCase, TransactionCase, get_db_name, tagged
 from odoo.tools import mute_logger
 
+from odoo.addons.odoo_ha_addon import hooks
 from odoo.addons.odoo_ha_addon.models import ha_entity_history
 from odoo.addons.odoo_ha_addon.models.common import hass_rest_api
 from odoo.addons.odoo_ha_addon.models.common import hass_websocket_service as service_module
@@ -377,6 +379,45 @@ class TestClaim(_ClaimMixin, BaseCase):
         while not self._acquire(INSTANCE_ID):
             self.assertLess(time.monotonic(), end)
 
+    def test_restart_requests_at_the_same_time(self):
+        claim = self._acquire(INSTANCE_ID)
+        # The first one, from a server whose clock is ahead, commits while the others wait for it
+        first = f'{time.time() + 60:.3f}'
+        with ThreadPoolExecutor(7) as executor, db_connect(get_db_name()).cursor() as cr:
+            cr.execute(websocket_state._REQUEST_RESTART, [
+                websocket_state.parameter_key('restart', get_db_name(), INSTANCE_ID), first])
+            futures = [executor.submit(websocket_state.request_restart, get_db_name(), INSTANCE_ID) for _i in range(7)]
+            time.sleep(0.5)
+            self.assertFalse(any(future.done() for future in futures))
+            cr.commit()
+            requests_made = [first] + sorted((future.result(10) for future in futures), key=float)
+        self.assertEqual(len(set(requests_made)), 8)
+        self.assertEqual(sorted(requests_made, key=float)[0], first)
+
+        def done():
+            state = get_connection_state(get_db_name(), INSTANCE_ID)
+            return [websocket_state.is_restart_done(state, request) for request in requests_made]
+        self.assertEqual(done(), [False] * 8)
+        claim.write_state({'status': 'connecting', 'restart': requests_made[3]})
+        self.assertEqual(done(), [True] * 4 + [False] * 4)
+        claim.write_state({'status': 'connecting', 'restart': requests_made[-1]})
+        self.assertEqual(done(), [True] * 8)
+        claim.release()
+        self.assertEqual(done(), [False] * 8, 'no service')
+
+    def test_the_service_ends_when_the_module_is_being_uninstalled(self):
+        claim = self._acquire(INSTANCE_ID)
+        # Never committed
+        claim._connection.autocommit = False
+        self.addCleanup(lambda: claim._connection.closed or claim._connection.rollback())
+        with claim._connection.cursor() as cr:
+            cr.execute("INSERT INTO ha_instance (id, name, api_url, api_token, active) VALUES (%s, 'Test', %s, %s, true)",
+                       [INSTANCE_ID, *CONFIG[:2]])
+            self.assertEqual(claim.read_config(), CONFIG)
+            cr.execute("UPDATE ir_module_module SET state = 'to remove' WHERE name = 'odoo_ha_addon'")
+        self.assertIsNone(claim.read_config())
+        claim._connection.rollback()
+
     def test_state_as_other_processes_see_it(self):
         def status():
             return get_connection_state(get_db_name(), INSTANCE_ID)['status']
@@ -545,12 +586,106 @@ class TestStatus(_ClaimMixin, TransactionCase):
         self.assertTrue(first['success'])
         self.assertEqual((second['success'], second['skipped']), (False, True))
 
+    def test_restart_replaced_by_the_request_of_another_user(self):
+        claim = self._acquire(self.instance.id)
+
+        def request_restart(*args):
+            first = websocket_state.request_restart(*args)
+            claim.write_state({'status': 'connecting', 'restart': websocket_state.request_restart(*args)})
+            return first
+        with patch.object(manager, 'request_restart', request_restart), patch.object(manager, 'WS_RESTART_TIMEOUT', 0):
+            self.assertTrue(manager.restart_websocket_service(self.env, self.instance.id)['success'])
+
     def test_restart_without_an_answer(self):
         self._acquire(self.instance.id)
         with patch.object(manager, 'WS_RESTART_TIMEOUT', 0), self.assertLogs(MANAGER_LOGGER, level='ERROR'):
             result = manager.restart_websocket_service(self.env, self.instance.id)
         self.assertFalse(result['success'])
         self.assertIn('did not end in time', result['message'])
+
+
+@tagged('post_install', '-at_install', 'ha_ws_connection')
+class TestUninstall(_ClaimMixin, TransactionCase):
+
+    def test_the_button_ends_the_connections_first(self):
+        modules = self.env['ir.module.module']
+        module = modules.search([('name', '=', 'odoo_ha_addon')])
+        other = modules.search([('state', '=', 'installed')]).filtered(
+            lambda m: m != module and module not in m.downstream_dependencies())[:1]
+        with patch.object(manager, 'stop_websocket_service') as stop:
+            if other:
+                other.button_uninstall()
+                stop.assert_not_called()
+            module.button_uninstall()
+        stop.assert_called_once_with(get_db_name())
+
+    def test_the_hook_does_not_wait_for_threads_that_wait_for_the_registry(self):
+        service = service_module.HassWebSocketService(db_name=get_db_name(), instance_id=INSTANCE_ID)
+        self.env['ha.instance'].create({'name': 'Uninstall', 'api_url': 'http://ha.invalid:8123', 'api_token': 'token'})
+        written = []
+        shutdown = ThreadPoolExecutor.shutdown
+        waits = []
+
+        def never_wait(executor, wait=True, **kwargs):
+            # A hook that waits would block this test for ever
+            waits.append(wait)
+            shutdown(executor, wait=False, **kwargs)
+
+        self.addCleanup(service_module.shutdown_db_executor, wait=False)
+        executor = service_module._get_db_executor()
+        # As during an uninstallation. The tests themselves run with the real lock held
+        self.startPatcher(patch.object(Registry, '_lock', threading.RLock()))
+        self.startPatcher(patch.object(self.registry, 'ready', False))
+        with Registry._lock:
+            calls = [executor.submit(service._call_if_installed, written.append, i) for i in range(3)]
+            with patch.object(ThreadPoolExecutor, 'shutdown', never_wait), \
+                    patch.object(self.env.cr, 'commit') as commit, self.assertNoLogs(hooks.__name__, 'WARNING'):
+                hooks.uninstall_hook(self.env)
+            self.assertFalse(any(call.done() for call in calls))
+            self.assertEqual(waits, [False])
+            commit.assert_called_once_with()
+            self.assertFalse(self.env['ha.instance'].search([]))
+            models = {name: model for name, model in self.registry.models.items() if name != 'ha.instance'}
+            self.startPatcher(patch.object(self.registry, 'models', models))
+        for call in calls:
+            self.assertIsNone(call.result(10))
+        self.assertEqual(written, [], 'the tables are gone')
+        for thread in executor._threads:
+            thread.join(10)
+            self.assertFalse(thread.is_alive())
+
+    def test_the_hook_waits_for_the_connection_of_another_process(self):
+        instance = self.env['ha.instance'].create({
+            'name': 'Uninstall', 'api_url': 'http://ha.invalid:8123', 'api_token': 'token', 'active': False})
+        claim = self._acquire(instance.id)
+        with patch.object(manager, 'WS_THREAD_JOIN_TIMEOUT', 0), self.assertLogs(MANAGER_LOGGER, 'WARNING'):
+            self.assertFalse(manager.wait_for_released_claims(self.env))
+        timer = threading.Timer(0.3, claim.release)
+        timer.start()
+        self.addCleanup(timer.join)
+        self.assertTrue(manager.wait_for_released_claims(self.env))
+        self.assertIsNotNone(self._acquire(instance.id))
+
+    def test_the_last_write_ends_before_the_claim_is_released(self):
+        service = service_module.HassWebSocketService(db_name='unused', instance_id=INSTANCE_ID)
+        started, ended = threading.Event(), []
+
+        def write():
+            started.set()
+            time.sleep(0.4)
+            ended.append(True)
+
+        async def main():
+            service._create_task(service._run_sync(write))
+            while not started.is_set():
+                await asyncio.sleep(0.01)
+            with self.assertLogs(SERVICE_LOGGER, 'WARNING'), patch.object(asyncio, 'wait', no_time):
+                await service.drain(5)
+
+        async def no_time(tasks, timeout):
+            return set(), tasks
+        asyncio.run(main())
+        self.assertEqual(ended, [True])
 
 
 @tagged('post_install', '-at_install', 'ha_ws_connection')

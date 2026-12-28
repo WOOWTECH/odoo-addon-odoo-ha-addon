@@ -23,6 +23,7 @@ from odoo.addons.odoo_ha_addon.models.common.websocket_state import (
     InstanceClaim,
     config_fingerprint,
     get_connection_state,
+    is_restart_done,
     request_restart,
 )
 from odoo.addons.odoo_ha_addon.models.common.ws_config import (
@@ -111,7 +112,7 @@ async def _supervise(db_name, instance_id, claim, stop_event):
                 service.reconnect(*new_config)
             elif not new_config and (service or loop.time() > deadline):
                 # Not at once: the caller may not have committed a new instance yet
-                _logger.info(f"Instance deleted, archived or incomplete, stopping the WebSocket service for {name}")
+                _logger.info(f"Instance deleted, archived or incomplete, or module being uninstalled; stopping the WebSocket service for {name}")
                 return
             config = new_config
 
@@ -271,6 +272,23 @@ def stop_websocket_service(db_name=None, instance_id=None):
             _logger.info(f"WebSocket service stopped for {name}")
 
 
+def wait_for_released_claims(env):
+    """
+    等待所有行程結束連線（模組移除時；其他行程約一秒內會發現，見 InstanceClaim.read_config）
+
+    Returns:
+        bool: 是否都已結束
+    """
+    deadline = time.monotonic() + WS_THREAD_JOIN_TIMEOUT
+    for instance in env['ha.instance'].sudo().with_context(active_test=False).search([]):
+        while get_connection_state(env.cr.dbname, instance.id)['claimed']:
+            if time.monotonic() > deadline:
+                _logger.warning(f"The WebSocket service of {env.cr.dbname} instance {instance.id} did not stop in time")
+                return False
+            time.sleep(0.1)
+    return True
+
+
 def is_websocket_service_running(env, instance_id=None):
     """
     檢查 WebSocket 是否已連線（不論服務在哪個行程）
@@ -378,9 +396,9 @@ def _restart_instance(env, instance_id, force):
         request = request_restart(db_name, instance_id)
         deadline = time.monotonic() + WS_RESTART_TIMEOUT
         while True:
-            # Whoever has the claim reports the request when it connects again
+            # Whoever has the claim reports the last request when it connects again
             state = get_connection_state(db_name, instance_id)
-            if state['claimed'] and state.get('restart') == request:
+            if is_restart_done(state, request):
                 break
             if not state['claimed'] and not start_websocket_service(env, instance_id):
                 return _restart_result(env._('Restart failed: %s') % env._('The server log has the details.'))
