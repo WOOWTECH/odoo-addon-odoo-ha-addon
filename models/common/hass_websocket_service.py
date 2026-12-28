@@ -2,12 +2,15 @@ import asyncio
 import atexit
 import json
 import logging
+import random
 import time
 from typing import List, Dict, Optional, Any
 # Note: websockets is imported lazily in connect_and_listen() to allow auto-installation
 from datetime import datetime
 from odoo import api
 from odoo.service import db
+import psycopg2
+from psycopg2 import errorcodes
 import traceback
 from concurrent.futures import ThreadPoolExecutor
 
@@ -17,6 +20,18 @@ _module_logger = logging.getLogger(__name__)
 # max_workers=10 足夠處理並行資料庫操作，同時避免執行緒爆炸
 _db_executor = None
 _db_executor_lock = __import__('threading').Lock()
+
+# PostgreSQL errors after which the whole transaction can simply be run again.
+# A savepoint would not help: under REPEATABLE READ the next attempt needs a
+# new snapshot, so it needs a new transaction.
+_DB_RETRY_PGCODES = frozenset((
+    errorcodes.SERIALIZATION_FAILURE,
+    errorcodes.DEADLOCK_DETECTED,
+    errorcodes.LOCK_NOT_AVAILABLE,
+    errorcodes.UNIQUE_VIOLATION,  # somebody else created the same row first
+))
+_DB_MAX_TRIES = 5
+_DB_RETRY_DELAY = 0.05  # seconds, doubled after every attempt
 
 
 def _get_db_executor() -> ThreadPoolExecutor:
@@ -182,6 +197,9 @@ class HassWebSocketService:
         # Device sync timeout 常數 (from ws_config)
         self._device_list_timeout = WS_DEVICE_LIST_TIMEOUT
 
+        # One writer per entity at a time (see _run_sync_for_entity)
+        self._entity_locks: dict = {}  # {entity_id: asyncio.Lock}
+
     async def _run_sync(self, func, *args):
         """
         在 executor 中執行同步方法
@@ -199,6 +217,44 @@ class HassWebSocketService:
         loop = asyncio.get_event_loop()
         # 使用全局限制的執行緒池，避免 "can't start new thread" 錯誤
         return await loop.run_in_executor(_get_db_executor(), func, *args)
+
+    async def _run_sync_for_entity(self, entity_id, func, *args):
+        """
+        _run_sync for a write of one entity: calls for the same entity run one
+        after the other, in the order they were made.
+
+        Every message is handled in its own task, so without this two events of
+        one entity are written by two threads at once: PostgreSQL rejects one
+        ("could not serialize access due to concurrent update") and that state
+        change is lost. Different entities are still written in parallel.
+        """
+        lock = self._entity_locks.get(entity_id)
+        if lock is None:
+            lock = self._entity_locks[entity_id] = asyncio.Lock()
+        async with lock:
+            return await self._run_sync(func, *args)
+
+    def _run_in_transaction(self, work, description):
+        """
+        Run ``work(env)`` in its own transaction and commit it. When PostgreSQL
+        rejects it because of another transaction (another process, a user, a
+        device sync), run it again in a new one, at most _DB_MAX_TRIES times.
+        """
+        for attempt in range(1, _DB_MAX_TRIES + 1):
+            try:
+                with db.db_connect(self.db_name).cursor() as cr:
+                    env = api.Environment(cr, 1, {})  # 使用 admin 用戶
+                    result = work(env)
+                    cr.commit()
+                    return result
+            except psycopg2.Error as e:
+                if e.pgcode not in _DB_RETRY_PGCODES or attempt == _DB_MAX_TRIES:
+                    raise
+                self._logger.info(
+                    f"{description} rejected for instance {self.instance_id} "
+                    f"(PostgreSQL {e.pgcode}), retrying ({attempt}/{_DB_MAX_TRIES - 1})"
+                )
+                time.sleep(random.uniform(0.5, 1.5) * _DB_RETRY_DELAY * 2 ** (attempt - 1))
 
     def get_websocket_url(self) -> Optional[str]:
         """
@@ -1019,7 +1075,8 @@ class HassWebSocketService:
                 self._logger.info(
                     f"Entity removed in HA: {entity_id} (instance {self.instance_id})"
                 )
-                await self._run_sync(
+                await self._run_sync_for_entity(
+                    entity_id,
                     self._sync_entity_remove_from_ha,
                     entity_id
                 )
@@ -1299,7 +1356,8 @@ class HassWebSocketService:
                     new_area_id = result.get('area_id')
                     fields_to_log.append(f"area_id={new_area_id}")
                     # 在背景執行緒中更新 Odoo area
-                    await self._run_sync(
+                    await self._run_sync_for_entity(
+                        entity_id,
                         self._sync_entity_area_from_ha,
                         entity_id,
                         new_area_id
@@ -1319,7 +1377,8 @@ class HassWebSocketService:
 
                     fields_to_log.append(f"name={display_name!r}")
                     # 在背景執行緒中更新 Odoo name
-                    await self._run_sync(
+                    await self._run_sync_for_entity(
+                        entity_id,
                         self._sync_entity_name_from_ha,
                         entity_id,
                         display_name
@@ -1330,7 +1389,8 @@ class HassWebSocketService:
                     ha_labels = result.get('labels', [])
                     fields_to_log.append(f"labels={ha_labels}")
                     # 在背景執行緒中更新 Odoo labels
-                    await self._run_sync(
+                    await self._run_sync_for_entity(
+                        entity_id,
                         self._sync_entity_labels_from_ha,
                         entity_id,
                         ha_labels
@@ -1383,7 +1443,8 @@ class HassWebSocketService:
                     f"name={ha_name!r}, labels={ha_labels}"
                 )
 
-                await self._run_sync(
+                await self._run_sync_for_entity(
+                    entity_id,
                     self._sync_entity_registry_full_from_ha,
                     entity_id,
                     ha_area_id,
@@ -2593,7 +2654,8 @@ class HassWebSocketService:
             old_state_data: 舊的狀態資料（可選）
         """
         try:
-            is_new = await self._run_sync(
+            is_new = await self._run_sync_for_entity(
+                entity_id,
                 self._sync_update_entity,
                 entity_id,
                 new_state_data,
@@ -2617,86 +2679,87 @@ class HassWebSocketService:
         Returns:
             bool: True if a new entity was created, False if existing entity was updated
         """
-        is_new = False
         try:
-            # 建立新的資料庫連線和環境
-            with db.db_connect(self.db_name).cursor() as cr:
-                env = api.Environment(cr, 1, {})  # 使用 admin 用戶
-
-                # Phase 2: 查找實體時加上 ha_instance_id 過濾
-                entity = env['ha.entity'].search([
-                    ('entity_id', '=', entity_id),
-                    ('ha_instance_id', '=', self.instance_id)
-                ], limit=1)
-
-                # 從 attributes 中取得 friendly_name 作為顯示名稱
-                attributes = new_state_data.get('attributes', {})
-                friendly_name = attributes.get('friendly_name')
-
-                entity_values = {
-                    'entity_id': entity_id,
-                    'domain': entity_id.split('.')[0],
-                    'name': friendly_name,  # 使用 friendly_name 作為顯示名稱
-                    'entity_state': new_state_data.get('state'),
-                    'last_changed': datetime.now(),
-                    'attributes': attributes,
-                    'ha_instance_id': self.instance_id  # Phase 2: 新增實例 ID
-                }
-
-                if entity:
-                    # 去重：在寫入前先記錄舊的 state 值
-                    old_state_value = entity.entity_state
-                    # 更新現有實體
-                    entity.write({
-                        'entity_state': entity_values['entity_state'],
-                        'last_changed': entity_values['last_changed'],
-                        'attributes': entity_values['attributes']
-                    })
-                    self._logger.debug(f"Updated entity: {entity_id} (instance {self.instance_id})")
-                else:
-                    old_state_value = False
-                    # 建立新實體
-                    entity = env['ha.entity'].create(entity_values)
-                    is_new = True
-                    self._logger.info(f"Created new entity: {entity_id} (instance {self.instance_id})")
-
-                # 如果啟用歷史記錄，則建立歷史記錄
-                if entity.enable_record:
-                    # 去重：只有當 state 實際變更時才建立歷史記錄
-                    new_state_value = new_state_data.get('state', '')
-                    if old_state_value != new_state_value or old_state_value is False:
-                        env['ha.entity.history'].create({
-                            'entity_id': entity.id,
-                            'domain': entity_values['domain'],
-                            'entity_state': entity_values['entity_state'],
-                            'last_changed': entity_values['last_changed'],
-                            'last_updated': entity_values['last_changed'],
-                            'attributes': entity_values['attributes']
-                        })
-                    else:
-                        self._logger.debug(
-                            f"Skipping history record for {entity_id}: "
-                            f"state unchanged ('{old_state_value}')"
-                        )
-
-                # 🔔 通知前端：實體狀態變更（Phase 2: 附加 instance_id）
-                try:
-                    realtime_service = env['ha.realtime.update']
-                    realtime_service._notify_entity_state_change(
-                        entity_id,
-                        old_state_data,
-                        new_state_data,
-                        ha_instance_id=self.instance_id  # Phase 2: 附加實例 ID
-                    )
-                    self._logger.debug(f"Broadcast state change notification for: {entity_id} (instance {self.instance_id})")
-                except Exception as notify_error:
-                    self._logger.error(f"Failed to notify state change: {notify_error}")
-
-                # 提交事務
-                cr.commit()
-
+            return self._run_in_transaction(
+                lambda env: self._write_entity_state(env, entity_id, new_state_data, old_state_data),
+                f"State update of {entity_id}"
+            )
         except Exception as e:
             self._logger.error(f"Error in sync entity update for instance {self.instance_id}: {e}")
+            return False
+
+    def _write_entity_state(self, env, entity_id, new_state_data, old_state_data=None):
+        """One attempt of _sync_update_entity; returns True for a new entity"""
+        is_new = False
+
+        # Phase 2: 查找實體時加上 ha_instance_id 過濾
+        entity = env['ha.entity'].search([
+            ('entity_id', '=', entity_id),
+            ('ha_instance_id', '=', self.instance_id)
+        ], limit=1)
+
+        # 從 attributes 中取得 friendly_name 作為顯示名稱
+        attributes = new_state_data.get('attributes', {})
+        friendly_name = attributes.get('friendly_name')
+
+        entity_values = {
+            'entity_id': entity_id,
+            'domain': entity_id.split('.')[0],
+            'name': friendly_name,  # 使用 friendly_name 作為顯示名稱
+            'entity_state': new_state_data.get('state'),
+            'last_changed': datetime.now(),
+            'attributes': attributes,
+            'ha_instance_id': self.instance_id  # Phase 2: 新增實例 ID
+        }
+
+        if entity:
+            # 去重：在寫入前先記錄舊的 state 值
+            old_state_value = entity.entity_state
+            # 更新現有實體
+            entity.write({
+                'entity_state': entity_values['entity_state'],
+                'last_changed': entity_values['last_changed'],
+                'attributes': entity_values['attributes']
+            })
+            self._logger.debug(f"Updated entity: {entity_id} (instance {self.instance_id})")
+        else:
+            old_state_value = False
+            # 建立新實體
+            entity = env['ha.entity'].create(entity_values)
+            is_new = True
+            self._logger.info(f"Created new entity: {entity_id} (instance {self.instance_id})")
+
+        # 如果啟用歷史記錄，則建立歷史記錄
+        if entity.enable_record:
+            # 去重：只有當 state 實際變更時才建立歷史記錄
+            new_state_value = new_state_data.get('state', '')
+            if old_state_value != new_state_value or old_state_value is False:
+                env['ha.entity.history'].create({
+                    'entity_id': entity.id,
+                    'domain': entity_values['domain'],
+                    'entity_state': entity_values['entity_state'],
+                    'last_changed': entity_values['last_changed'],
+                    'last_updated': entity_values['last_changed'],
+                    'attributes': entity_values['attributes']
+                })
+            else:
+                self._logger.debug(
+                    f"Skipping history record for {entity_id}: "
+                    f"state unchanged ('{old_state_value}')"
+                )
+
+        # 🔔 通知前端：實體狀態變更（Phase 2: 附加 instance_id）
+        try:
+            realtime_service = env['ha.realtime.update']
+            realtime_service._notify_entity_state_change(
+                entity_id,
+                old_state_data,
+                new_state_data,
+                ha_instance_id=self.instance_id  # Phase 2: 附加實例 ID
+            )
+            self._logger.debug(f"Broadcast state change notification for: {entity_id} (instance {self.instance_id})")
+        except Exception as notify_error:
+            self._logger.error(f"Failed to notify state change: {notify_error}")
 
         return is_new
 
