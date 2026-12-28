@@ -2692,6 +2692,16 @@ class HassWebSocketService:
         """One attempt of _sync_update_entity; returns True for a new entity"""
         is_new = False
 
+        # Lock the row first: when another transaction has just changed it,
+        # PostgreSQL says so here, before anything is written, and the retry
+        # leaves no "bad query" error in the log. A failure later on could also
+        # be swallowed by the notification below.
+        env.cr.execute(
+            "SELECT id FROM ha_entity WHERE entity_id = %s AND ha_instance_id = %s FOR NO KEY UPDATE",
+            (entity_id, self.instance_id),
+            log_exceptions=False,
+        )
+
         # Phase 2: 查找實體時加上 ha_instance_id 過濾
         entity = env['ha.entity'].search([
             ('entity_id', '=', entity_id),

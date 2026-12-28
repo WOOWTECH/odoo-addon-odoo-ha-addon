@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [18.0.7.9] - 2026-12-28
+
+### Fixed
+
+- State changes from Home Assistant are no longer lost when several events of one entity arrive at almost the same time. They were written at once, and PostgreSQL rejected all but one ("could not serialize access due to concurrent update"), so Odoo could keep an old state and the history missed entries. Events of one entity are now written one after the other, in the order they arrive; different entities are still written in parallel
+- A state change that is rejected because something else changes the same entity (a synchronization, a user) is written again, up to 5 times in total
+- Many waiting events of one entity no longer hold up the other entities
+- The connection to Home Assistant is started again by itself about 5 minutes after it gave up (5 failed attempts in a row). It stayed off until the service or Odoo was restarted by hand
+- Restarting the WebSocket service while the old connection takes long to stop no longer leads to two connections, which wrote every event twice
+
 ## [18.0.7.8] - 2026-12-28
 
 ### Fixed

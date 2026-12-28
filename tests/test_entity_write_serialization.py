@@ -9,18 +9,24 @@ not be written at once: under REPEATABLE READ PostgreSQL rejects the second one
 ("could not serialize access due to concurrent update") and that state change
 is lost.
 
-Neither Home Assistant nor the database is contacted: a small in-memory table
-plays the transactions with the same first-committer-wins rule.
+Home Assistant is never contacted. In TestEntityWrites and TestServiceThread a
+small in-memory table plays the transactions with the same first-committer-wins
+rule; TestEntityWritesDatabase uses the real database.
 """
 import asyncio
+import logging
 import threading
 import time
+from contextlib import contextmanager
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import psycopg2.errors
 
-from odoo.tests import BaseCase, tagged
+from odoo import SUPERUSER_ID, api
+from odoo.modules.registry import Registry
+from odoo.sql_db import db_connect
+from odoo.tests import BaseCase, get_db_name, tagged
 
 from odoo.addons.odoo_ha_addon.models.common import hass_websocket_service as service_module
 from odoo.addons.odoo_ha_addon.models.common import websocket_thread_manager as manager
@@ -94,6 +100,9 @@ class _Cursor:
         for entity_id in self.working_on:
             self.database.end_work(entity_id)
         return False
+
+    def execute(self, query, params=None, log_exceptions=True):
+        """The row lock; this table has none and rejects at the commit"""
 
     def check(self):
         if self.database.other_writer:
@@ -304,6 +313,83 @@ class TestEntityWrites(BaseCase):
             self.assertFalse(service._sync_update_entity('sensor.door', {'state': 'open'}))
 
         self.assertEqual(database.transactions, 1)
+
+
+@tagged('post_install', '-at_install', 'ha_entity_write')
+class TestEntityWritesDatabase(BaseCase):
+    """Real transactions: the records are committed and removed again"""
+
+    def setUp(self):
+        super().setUp()
+        # The main thread holds this lock while the tests run; the threads of
+        # the service would wait for it forever
+        patcher = patch.object(Registry, '_lock', threading.RLock())
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        with self._transaction() as env:
+            instance = env['ha.instance'].create({
+                'name': 'Entity writes', 'api_url': 'http://entity-writes.invalid:8123', 'api_token': 'token',
+            })
+            env['ha.entity'].create({
+                'entity_id': 'sensor.power', 'domain': 'sensor', 'name': 'Power', 'entity_state': 'start',
+                'enable_record': True, 'ha_instance_id': instance.id,
+            })
+            self.instance_id = instance.id
+        self.addCleanup(self._remove)
+        self.service = HassWebSocketService(
+            db_name=get_db_name(), ha_url='http://127.0.0.1:9', ha_token='token', instance_id=self.instance_id)
+
+    @contextmanager
+    def _transaction(self):
+        with db_connect(get_db_name()).cursor() as cr:
+            yield api.Environment(cr, SUPERUSER_ID, {})
+
+    def _entity(self, env):
+        return env['ha.entity'].search([('ha_instance_id', '=', self.instance_id)])
+
+    def _remove(self):
+        with self._transaction() as env:
+            entity = self._entity(env)
+            env['ha.entity.history'].search([('entity_id', 'in', entity.ids)]).unlink()
+            entity.with_context(from_ha_sync=True).unlink()
+            env['ha.instance'].browse(self.instance_id).unlink()
+
+    def _receive(self, states):
+        async def receive():
+            await asyncio.gather(*[
+                asyncio.create_task(self.service._handle_message(_state_event('sensor.power', state)))
+                for state in states
+            ])
+        asyncio.run(receive())
+
+    def _check(self, states):
+        with self._transaction() as env:
+            entity = self._entity(env)
+            self.assertEqual(entity.entity_state, states[-1])
+            history = env['ha.entity.history'].search([('entity_id', '=', entity.id)], order='id')
+            self.assertEqual(history.mapped('entity_state'), states)
+
+    def test_many_events_of_one_entity(self):
+        states = [str(number) for number in range(20)]
+        with self.assertNoLogs('odoo.sql_db', level='ERROR'), self.assertNoLogs(SERVICE_LOGGER, level='ERROR'):
+            self._receive(states)
+        self._check(states)
+
+    def test_another_transaction_changes_the_entity(self):
+        with self.assertNoLogs('odoo.sql_db', level='ERROR'), \
+                self.assertLogs(SERVICE_LOGGER, level=logging.INFO) as logs:  # Odoo gives 'INFO' the level 25
+            with self._transaction() as env:
+                self._entity(env).with_context(from_ha_sync=True).name = 'Changed meanwhile'
+                env.flush_all()
+                receiver = threading.Thread(target=self._receive, args=(['1', '2'],))
+                receiver.start()
+                time.sleep(0.5)  # the first event waits for the lock of this transaction
+            receiver.join(10)
+        self.assertFalse(receiver.is_alive())
+        self.assertIn('retrying (1/4)', ''.join(logs.output))
+        self._check(['1', '2'])
+        with self._transaction() as env:
+            self.assertEqual(self._entity(env).name, 'Changed meanwhile')
 
 
 @tagged('post_install', '-at_install', 'ha_entity_write')
