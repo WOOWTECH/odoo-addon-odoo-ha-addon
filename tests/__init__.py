@@ -17,3 +17,4 @@ from . import test_history_charts
 from . import test_entity_sync_result
 from . import test_operation_results
 from . import test_entity_write_serialization
+from . import test_websocket_connection

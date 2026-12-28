@@ -633,7 +633,9 @@ class AwesomeDashboard(http.Controller):
                     'data': {
                         'is_running': bool,       # WebSocket 服務是否運行
                         'current_url': str,       # 當前連線的 URL
-                        'config_changed': bool    # 配置是否變更
+                        'message': str,           # 未連線的原因與下次嘗試的時間
+                        'connecting': bool,       # 是否正在重新連線
+                        'config_synced': bool     # 連線是否使用目前的配置
                     },
                     'error': str  # 僅在 success=False 時存在
                 }
@@ -677,10 +679,15 @@ class AwesomeDashboard(http.Controller):
             is_running = is_websocket_service_running(request.env, instance_id=ha_instance_id) if request.env else False
             config_synced = not is_config_changed(request.env, instance_id=ha_instance_id) if request.env and is_running else True
 
+            status, message = instance.sudo()._get_websocket_status()
             data = {
                 'is_running': is_running,
+                # Why there is no connection, and when the next attempt is
+                'message': False if is_running else message,
+                'connecting': not is_running and status == 'connecting',
                 'config_synced': config_synced,
-                'status_text': _('Connected') if is_running else _('Disconnected'),
+                'status_text': _('Connected') if is_running else (
+                    _('Connecting') if status == 'connecting' else _('Disconnected')),
                 'instance_id': ha_instance_id,
                 'instance_name': instance.name,
             }

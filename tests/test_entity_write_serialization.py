@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # Part of odoo_ha_addon. See LICENSE file for full copyright and licensing details.
 """
-How the WebSocket service writes entities, and how long its thread lives.
+How the WebSocket service writes entities.
 
 Every Home Assistant message is handled in its own asyncio task and written in
 its own database transaction by a thread pool. Two events for one entity must
@@ -9,9 +9,9 @@ not be written at once: under REPEATABLE READ PostgreSQL rejects the second one
 ("could not serialize access due to concurrent update") and that state change
 is lost.
 
-Home Assistant is never contacted. In TestEntityWrites and TestServiceThread a
-small in-memory table plays the transactions with the same first-committer-wins
-rule; TestEntityWritesDatabase uses the real database.
+Home Assistant is never contacted. In TestEntityWrites a small in-memory table
+plays the transactions with the same first-committer-wins rule;
+TestEntityWritesDatabase uses the real database.
 """
 import asyncio
 import logging
@@ -29,11 +29,9 @@ from odoo.sql_db import db_connect
 from odoo.tests import BaseCase, get_db_name, tagged
 
 from odoo.addons.odoo_ha_addon.models.common import hass_websocket_service as service_module
-from odoo.addons.odoo_ha_addon.models.common import websocket_thread_manager as manager
 
 HassWebSocketService = service_module.HassWebSocketService
 SERVICE_LOGGER = service_module.__name__
-MANAGER_LOGGER = manager.__name__
 DB_NAME = 'ha_entity_write_test'
 
 
@@ -391,71 +389,135 @@ class TestEntityWritesDatabase(BaseCase):
         with self._transaction() as env:
             self.assertEqual(self._entity(env).name, 'Changed meanwhile')
 
+    def _while_another_transaction_changes(self, table, write, *args):
+        """Run a write of the service that finds the rows locked and then changed"""
+        with self.assertNoLogs('odoo.sql_db', level='ERROR'), self.assertNoLogs(SERVICE_LOGGER, level='ERROR'), \
+                self.assertLogs(SERVICE_LOGGER, level=logging.INFO) as logs:
+            with self._transaction() as env:
+                env.cr.execute(f"UPDATE {table} SET write_date = now() WHERE ha_instance_id = %s", [self.instance_id])
+                writer = threading.Thread(target=write, args=args)
+                writer.start()
+                time.sleep(0.2)
+            writer.join(10)
+        self.assertFalse(writer.is_alive())
+        self.assertIn('retrying (1/4)', ''.join(logs.output))
 
-@tagged('post_install', '-at_install', 'ha_entity_write')
-class TestServiceThread(BaseCase):
+    def test_registry_changes_while_another_transaction_changes_the_same_rows(self):
+        service = self.service
+        service._batch_sync_labels_from_ha([{'label_id': 'indoor', 'name': 'Indoor'}])
+        service._batch_sync_areas_from_ha([{'area_id': 'attic', 'name': 'Attic'}])
+        service._batch_sync_devices_from_ha([{'id': 'meter', 'name': 'Meter'}])
 
-    def setUp(self):
-        super().setUp()
-        self.addCleanup(manager._websocket_connections.pop, DB_NAME, None)
-        for name, value in (('WS_RETRY_SLEEP', 0.01), ('WS_GIVE_UP_COOLDOWN', 0.05)):
-            patcher = patch.object(manager, name, value)
-            patcher.start()
-            self.addCleanup(patcher.stop)
+        for write, args in (
+            (service._sync_entity_name_from_ha, ('sensor.power', 'Renamed')),
+            (service._sync_entity_area_from_ha, ('sensor.power', 'attic')),
+            (service._sync_entity_labels_from_ha, ('sensor.power', ['indoor'])),
+            (service._update_entities_device_relationship, ('meter', ['sensor.power'])),
+        ):
+            self._while_another_transaction_changes('ha_entity', write, *args)
+        with self._transaction() as env:
+            entity = self._entity(env)
+            self.assertEqual(
+                (entity.name, entity.area_id.name, entity.label_ids.name, entity.device_id.name),
+                ('Renamed', 'Attic', 'Indoor', 'Meter'))
 
-    def _start_thread(self, connect_and_listen):
-        patcher = patch.object(HassWebSocketService, 'connect_and_listen', connect_and_listen)
-        patcher.start()
-        self.addCleanup(patcher.stop)
-        stop_event = threading.Event()
-        thread = threading.Thread(
-            target=manager._run_websocket_in_thread,
-            args=(DB_NAME, 1, 'http://127.0.0.1:9', 'token', stop_event), daemon=True)
-        manager._websocket_connections[DB_NAME] = {1: {'thread': thread, 'stop_event': stop_event, 'config': {}}}
-        thread.start()
-        self.addCleanup(thread.join, 5)
-        self.addCleanup(stop_event.set)
-        return thread, stop_event
+        self._while_another_transaction_changes(
+            'ha_entity', service._sync_entity_registry_full_from_ha, 'sensor.power', None, None, 'Full', [])
+        with self._transaction() as env:
+            entity = self._entity(env)
+            self.assertEqual((entity.name, entity.area_id, entity.label_ids, entity.device_id), (
+                'Full', env['ha.area'], env['ha.label'], env['ha.device']))
 
-    def test_thread_ends_after_the_service_gave_up(self):
-        """A thread that stays alive counts as running: the cron monitor would
-        never reconnect the instance again."""
-        async def gave_up(service):
-            return
+        for table, write, item in (
+            ('ha_label', service._batch_sync_labels_from_ha, {'label_id': 'indoor', 'name': 'Inside'}),
+            ('ha_area', service._batch_sync_areas_from_ha, {'area_id': 'attic', 'name': 'Loft'}),
+            ('ha_device', service._batch_sync_devices_from_ha, {'id': 'meter', 'name': 'Plug'}),
+        ):
+            self._while_another_transaction_changes(table, write, [item])
+        with self._transaction() as env:
+            self.assertEqual(
+                [env[model].search([('ha_instance_id', '=', self.instance_id)]).name
+                 for model in ('ha.label', 'ha.area', 'ha.device')],
+                ['Inside', 'Loft', 'Plug'])
 
-        with self.assertLogs(MANAGER_LOGGER, level='WARNING'):
-            thread, _stop_event = self._start_thread(gave_up)
-            thread.join(5)
+        for table, write, item in (
+            ('ha_label', service._sync_label_remove_from_ha, 'indoor'),
+            ('ha_area', service._sync_area_remove_from_ha, 'attic'),
+            ('ha_device', service._sync_device_remove_from_ha, 'meter'),
+            ('ha_entity', service._sync_entity_remove_from_ha, 'sensor.power'),
+        ):
+            self._while_another_transaction_changes(table, write, item)
+        with self._transaction() as env:
+            for model in ('ha.label', 'ha.area', 'ha.device', 'ha.entity'):
+                self.assertFalse(env[model].search([('ha_instance_id', '=', self.instance_id)]), model)
 
-        self.assertFalse(thread.is_alive())
-        self.assertNotIn(DB_NAME, manager._websocket_connections)
+    def test_states_are_fetched_after_a_connect(self):
+        """What changed without a connection is written once; a newer event wins over the answer"""
+        service = self.service
+        websocket = service._websocket = object()
+        old, new, newest = ('2026-01-01T00:00:0%d+00:00' % second for second in range(3))
+        with self._transaction() as env:
+            env['ha.entity'].create([{
+                'entity_id': entity_id, 'domain': 'sensor', 'entity_state': state, 'attributes': {'a': 1},
+                'enable_record': True, 'ha_instance_id': self.instance_id,
+            } for entity_id, state in (('sensor.same', 'same'), ('sensor.missed', 'before'))])
 
-    def test_stop_ends_the_cool_down(self):
-        async def gave_up(service):
-            return
+        def state(entity_id, value, updated=new):
+            return {'entity_id': entity_id, 'state': value, 'attributes': {'a': 1},
+                    'last_changed': old, 'last_updated': updated}
 
-        with patch.object(manager, 'WS_GIVE_UP_COOLDOWN', 600):
-            thread, stop_event = self._start_thread(gave_up)
-            time.sleep(0.1)
-            self.assertTrue(thread.is_alive(), 'the instance is not retried during the cool-down')
-            stop_event.set()
-            thread.join(5)
+        def event(entity_id, value, updated):
+            service._tasks.add(asyncio.create_task(service._handle_state_changed(
+                {'entity_id': entity_id, 'new_state': state(entity_id, value, updated)})))
 
-        self.assertFalse(thread.is_alive())
+        async def send_request(message_type, **kwargs):
+            if message_type != 'get_states':
+                return []
+            # These were on their way before the answer, or arrive just after it
+            event('sensor.power', 'older', old)
+            asyncio.get_running_loop().call_soon(event, 'sensor.missed', 'newest', newest)
+            return [state('sensor.same', 'same'), state('sensor.power', 'answer'), state('sensor.missed', 'answer'),
+                    state('sensor.created', 'answer'), state('Not valid', 'x')]
+        service.send_request = send_request
+        writes = []
+        write = service._sync_update_entity
+        service._sync_update_entity = lambda entity_id, *args: writes.append(entity_id) or write(entity_id, *args)
 
-    def test_old_thread_leaves_the_record_of_its_successor(self):
-        stopped = []
+        async def connect():
+            await service._initial_sync(websocket)
+            await service.drain(10)
+        asyncio.run(connect())
 
-        async def run(service):
-            while not stopped:
-                await asyncio.sleep(0.01)
+        with self._transaction() as env:
+            entities = {entity.entity_id: entity for entity in self._entity(env)}
+            self.assertEqual({entity_id: entity.entity_state for entity_id, entity in entities.items()}, {
+                'sensor.same': 'same', 'sensor.power': 'answer', 'sensor.missed': 'newest', 'sensor.created': 'answer'})
+            self.assertEqual(entities['sensor.power'].history_ids.sorted('id').mapped('entity_state'), ['older', 'answer'])
+            # With the times of Home Assistant, as in the history that is fetched from it
+            self.assertEqual(str(entities['sensor.created'].last_changed), '2026-01-01 00:00:00')
+        self.assertNotIn('sensor.same', writes)
 
-        with patch.object(HassWebSocketService, 'stop', lambda service: stopped.append(True)):
-            thread, stop_event = self._start_thread(run)
-            successor = {'thread': threading.current_thread(), 'stop_event': threading.Event(), 'config': {}}
-            manager._websocket_connections[DB_NAME][1] = successor
-            stop_event.set()
-            thread.join(5)
+    def test_registry_change_cut_off_by_a_restart(self):
+        """The answer of Home Assistant is lost with the connection: the next one gets the change"""
+        service = self.service
+        first, second = object(), object()
 
-        self.assertFalse(thread.is_alive())
-        self.assertIs(manager._websocket_connections[DB_NAME][1], successor)
+        async def lost(*args, **kwargs):
+            raise ConnectionError('lost')
+
+        async def answers(message_type, **kwargs):
+            return [{'entity_id': 'sensor.power', 'name': 'Renamed'}, {'entity_id': 'sensor.other', 'name': 'Other'}] \
+                if message_type == 'config/entity_registry/list' else []
+
+        async def run():
+            service._websocket, service.send_request = first, lost
+            with self.assertLogs(SERVICE_LOGGER, level='ERROR'):
+                await service._handle_entity_registry_updated(
+                    {'action': 'update', 'entity_id': 'sensor.power', 'changes': {'name': 'Power'}})
+            service._websocket, service.send_request = second, answers
+            await service._initial_sync(second)
+        asyncio.run(run())
+
+        self.assertFalse(service._unfinished_entities)
+        with self._transaction() as env:
+            self.assertEqual(self._entity(env).name, 'Renamed')

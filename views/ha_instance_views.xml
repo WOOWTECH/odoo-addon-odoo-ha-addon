@@ -107,6 +107,10 @@
                     <field name="websocket_status" widget="statusbar"
                            statusbar_visible="disconnected,connecting,connected"/>
                 </header>
+                <div class="alert alert-warning mb-0" role="status"
+                     invisible="not id or not websocket_message">
+                    <field name="websocket_message" nolabel="1" readonly="1"/>
+                </div>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
                         <button name="%(entity_action)d"

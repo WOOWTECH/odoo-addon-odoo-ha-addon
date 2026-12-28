@@ -39,6 +39,7 @@ class WoowHaInfoDashboard extends Component {
     this.state = useState({
       websocket: {
         connected: false,
+        connecting: false,
         url: _t("Loading data..."),
         lastUpdate: _t("Loading data..."),
         error: null,
@@ -68,13 +69,8 @@ class WoowHaInfoDashboard extends Component {
     // 訂閱 WebSocket 狀態變更（通過 Service callback）
     this.wsStatusHandler = ({ status, message }) => {
       debug('Dashboard: HA WebSocket Status', status, message);
-      if (status === 'connected') {
-        this.state.websocket.connected = true;
-        this.state.websocket.error = null;
-      } else if (status === 'disconnected') {
-        this.state.websocket.connected = false;
-        this.state.websocket.error = message;
-      }
+      // The event can be about another instance, and its message is technical
+      this.loadWebSocketStatus();
     };
     this.haDataService.onGlobalState('websocket_status', this.wsStatusHandler);
 
@@ -229,9 +225,11 @@ class WoowHaInfoDashboard extends Component {
           : (result.data.current_url || _t("Not set"));
         this.state.websocket.configSynced = result.data.config_synced;
         this.state.websocket.lastUpdate = result.data.status_text;
-        this.state.websocket.error = null;
+        this.state.websocket.connecting = result.data.connecting;
+        this.state.websocket.error = result.data.message || null;
       } else {
         this.state.websocket.connected = false;
+        this.state.websocket.connecting = false;
         this.state.websocket.lastUpdate = _t("Not started");
         this.state.websocket.error = result.error;
       }
