@@ -93,6 +93,10 @@ WS_THREAD_JOIN_TIMEOUT = 10
 # Sleep interval for retry loops (seconds)
 WS_RETRY_SLEEP = 1
 
+# After a service gave up (too many failed attempts in a row), its thread waits
+# this long before it ends and the cron monitor starts a new one (seconds)
+WS_GIVE_UP_COOLDOWN = 300
+
 # Brief delay for HA to process operations (seconds)
 WS_PROCESS_DELAY = 0.5
 
