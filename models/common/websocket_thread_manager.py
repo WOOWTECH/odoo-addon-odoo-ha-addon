@@ -394,6 +394,8 @@ def _restart_instance(env, instance_id, force):
 
         _logger.info(f"Restarting WebSocket service for {db_name} instance {instance_id}")
         request = request_restart(db_name, instance_id)
+        if not request:
+            return _restart_result(env._('The module is being uninstalled.'))
         deadline = time.monotonic() + WS_RESTART_TIMEOUT
         while True:
             # Whoever has the claim reports the last request when it connects again

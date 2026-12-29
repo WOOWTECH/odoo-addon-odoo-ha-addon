@@ -5658,6 +5658,12 @@ msgstr ""
 
 #. module: odoo_ha_addon
 #. odoo-python
+#: code:addons/odoo_ha_addon/models/common/websocket_thread_manager.py:0
+msgid "The module is being uninstalled."
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-python
 #: code:addons/odoo_ha_addon/models/ha_instance.py:0
 msgid "The next automatic attempt is at %s."
 msgstr ""

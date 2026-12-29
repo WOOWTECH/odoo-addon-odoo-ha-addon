@@ -5,6 +5,7 @@ When the WebSocket service connects, waits and stops, which process may do it,
 and what the user is told. Home Assistant is never contacted.
 """
 import asyncio
+import contextlib
 import json
 import logging
 import threading
@@ -418,6 +419,19 @@ class TestClaim(_ClaimMixin, BaseCase):
         self.assertIsNone(claim.read_config())
         claim._connection.rollback()
 
+    def test_nothing_is_saved_while_the_module_is_being_uninstalled(self):
+        key = websocket_state.parameter_key('state', get_db_name(), INSTANCE_ID)
+        queries = (websocket_state._SAVE_PARAMETER, websocket_state._REQUEST_RESTART)
+        with contextlib.closing(db_connect(get_db_name()).cursor()) as cr:  # never committed
+            for state, saved in (('installed', 1), ('to upgrade', 1), ('to remove', 0), ('uninstalled', 0)):
+                cr.execute("UPDATE ir_module_module SET state = %s WHERE name = 'odoo_ha_addon'", [state])
+                for query in queries:
+                    with self.subTest(state=state, query=query):
+                        cr.execute(query, [key, '1.000'])
+                        self.assertEqual(cr.rowcount, saved)
+                        cr.execute("DELETE FROM ir_config_parameter WHERE key = %s", [key])
+                        self.assertEqual(cr.rowcount, saved)
+
     def test_state_as_other_processes_see_it(self):
         def status():
             return get_connection_state(get_db_name(), INSTANCE_ID)['status']
@@ -595,6 +609,15 @@ class TestStatus(_ClaimMixin, TransactionCase):
             return first
         with patch.object(manager, 'request_restart', request_restart), patch.object(manager, 'WS_RESTART_TIMEOUT', 0):
             self.assertTrue(manager.restart_websocket_service(self.env, self.instance.id)['success'])
+
+    def test_restart_while_the_module_is_being_uninstalled(self):
+        with patch.object(websocket_state, '_REQUEST_RESTART', websocket_state._REQUEST_RESTART.replace(
+                "'uninstalled'", "'uninstalled', 'installed'")), \
+                patch.object(manager.threading, 'Thread') as thread:
+            result = manager.restart_websocket_service(self.env, self.instance.id)
+        self.assertFalse(result['success'])
+        self.assertIn('being uninstalled', result['message'])
+        thread.assert_not_called()
 
     def test_restart_without_an_answer(self):
         self._acquire(self.instance.id)

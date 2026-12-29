@@ -34,16 +34,25 @@ _LOCK_CLASS = 0x48415753
 
 _PARAMETER_KINDS = ('heartbeat', 'state', 'restart')
 
-_SAVE_PARAMETER = """
+# Nothing is saved while the module is being uninstalled or once it is gone:
+# another process can still run the code, and the row would stay for ever. The
+# state 'to remove' is committed before the uninstallation deletes the parameters.
+_PARAMETER_ROW = """
+         SELECT %s, %s, 1, 1, now() AT TIME ZONE 'UTC', now() AT TIME ZONE 'UTC'
+          WHERE EXISTS (SELECT FROM ir_module_module
+                         WHERE name = 'odoo_ha_addon' AND state NOT IN ('to remove', 'uninstalled'))
+"""
+
+_SAVE_PARAMETER = f"""
     INSERT INTO ir_config_parameter (key, value, create_uid, write_uid, create_date, write_date)
-         VALUES (%s, %s, 1, 1, now() AT TIME ZONE 'UTC', now() AT TIME ZONE 'UTC')
+         {_PARAMETER_ROW}
     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, write_date = EXCLUDED.write_date
 """
 
 # Every request gets a higher number than the one before (the time, if possible)
-_REQUEST_RESTART = """
+_REQUEST_RESTART = f"""
     INSERT INTO ir_config_parameter AS p (key, value, create_uid, write_uid, create_date, write_date)
-         VALUES (%s, %s, 1, 1, now() AT TIME ZONE 'UTC', now() AT TIME ZONE 'UTC')
+         {_PARAMETER_ROW}
     ON CONFLICT (key) DO UPDATE SET write_date = EXCLUDED.write_date, value = CASE
            WHEN p.value ~ '^[0-9]+[.][0-9]+$'
            THEN GREATEST(p.value::numeric + 0.001, EXCLUDED.value::numeric)::text
@@ -165,14 +174,17 @@ class InstanceClaim:
 
 
 def request_restart(db_name, instance_id):
-    """Ask the process that holds the claim to connect again; returns the number of the request"""
+    """
+    Ask the process that holds the claim to connect again. Returns the number
+    of the request, or None when the module is being uninstalled.
+    """
     with db_connect(db_name).cursor() as cr:
         # Wait for a request that is made at the same time instead of failing
         cr.execute("SET TRANSACTION ISOLATION LEVEL READ COMMITTED")
         cr.execute(_REQUEST_RESTART, [parameter_key('restart', db_name, instance_id), f'{time.time():.3f}'])
-        request = cr.fetchone()[0]
+        row = cr.fetchone()
         cr.commit()
-    return request
+    return row and row[0]
 
 
 def is_restart_done(state, request):
