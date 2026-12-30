@@ -5762,6 +5762,12 @@ msgstr "您嘗試存取的實例不存在或已停用，已切換至預設實例
 
 #. module: odoo_ha_addon
 #. odoo-python
+#: code:addons/odoo_ha_addon/models/common/websocket_thread_manager.py:0
+msgid "The module is being uninstalled."
+msgstr "模組正在移除。"
+
+#. module: odoo_ha_addon
+#. odoo-python
 #: code:addons/odoo_ha_addon/models/ha_instance.py:0
 msgid "The next automatic attempt is at %s."
 msgstr "下次自動嘗試的時間：%s。"
