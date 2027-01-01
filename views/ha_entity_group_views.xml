@@ -6,6 +6,10 @@
         <field name="model">ha.entity.group</field>
         <field name="arch" type="xml">
             <list string="Entity Groups">
+                <header>
+                    <button name="%(odoo_ha_addon.ha_entity_group_setup_action)d" type="action" string="Guided Setup"
+                            class="btn-secondary" display="always" groups="odoo_ha_addon.group_ha_manager"/>
+                </header>
                 <field name="sequence" widget="handle"/>
                 <field name="name"/>
                 <field name="ha_instance_id"/>

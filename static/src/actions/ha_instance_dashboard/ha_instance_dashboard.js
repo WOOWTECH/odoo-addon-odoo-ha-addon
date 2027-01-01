@@ -138,16 +138,11 @@ export class HaInstanceDashboard extends Component {
     }
 
     /**
-     * 開啟新增 Entity Group 的表單（HA Manager）
+     * 引導 HA Manager 建立 Entity Group：選人、選裝置，確認清單後才授權
      */
     createEntityGroup() {
-        const { instances } = this.state;
-        this.actionService.doAction({
-            type: 'ir.actions.act_window',
-            name: _t("Create Entity Group"),
-            res_model: 'ha.entity.group',
-            views: [[false, 'form']],
-            context: instances.length === 1 ? { default_ha_instance_id: instances[0].id } : {},
+        this.actionService.doAction("odoo_ha_addon.ha_entity_group_setup_action", {
+            onClose: () => this.refreshInstances(),
         });
     }
 

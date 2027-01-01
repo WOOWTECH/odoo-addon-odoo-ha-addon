@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [18.0.7.15] - 2027-01-02
+
+### Added
+
+- Guided setup of an entity group, from the dashboard ("Create Entity Group") and the list of entity groups: select users, devices and entities, check the complete list, then confirm. Nothing is preselected. Users without the Home Assistant User role get it if the person who confirms may manage access rights
+- Number entities have an input for exact values next to the slider
+- Entity cards show when the state was last updated; the portal shows the unit beside the state
+
+### Fixed
+
+- Portal: the plus and minus buttons of number entities work
+- Sliders keep the new value until Home Assistant has reported it, and an earlier change no longer resets a slider that is being moved. Plus and minus add exact steps (0.3, not 0.30000000000000004)
+- Target temperature and humidity use the step and the limits of the device, color temperature can be set to every value. An empty temperature is no longer sent as 0
+
 ## [18.0.7.14] - 2027-01-02
 
 ### Added

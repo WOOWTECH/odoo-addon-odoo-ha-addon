@@ -1,8 +1,10 @@
 /** @odoo-module **/
 
-import { Component, useState } from "@odoo/owl";
+import { Component } from "@odoo/owl";
 import { useEntityControl } from "./hooks/useEntityControl";
+import { formatUtcDateTime } from "../../util/date_time";
 import { repeatTitle, stateLabel } from "../../util/state_label";
+import { numberRange, parseNumber, stepNumber, useControlValues } from "../../util/control_values";
 
 /**
  * EntityController - Shared component for rendering domain-specific entity controls
@@ -31,13 +33,19 @@ export class EntityController extends Component {
     this.domain = domain;
 
     // Temporary slider values for immediate visual feedback
-    this.sliderValues = useState({
-      fanPercentage: null,
-      brightness: null,
-      colorTemp: null,
-      coverPosition: null,
-      coverTiltPosition: null,
-    });
+    this.control = useControlValues([
+      'fanPercentage',
+      'brightness',
+      'colorTemp',
+      'coverPosition',
+      'coverTiltPosition',
+      'humidity',
+      'number',
+      'temperature',
+      'valvePosition',
+      'volume',
+    ]);
+    this.sliderValues = this.control.values;
   }
 
   // Helper methods for templates
@@ -48,6 +56,10 @@ export class EntityController extends Component {
   // 狀態與模式的顯示名稱；判斷狀態仍使用 state.entityState 原始值
   get entityStateLabel() {
     return stateLabel(this.state.entityState, this.domain);
+  }
+
+  get lastChangedLabel() {
+    return formatUtcDateTime(this.state.lastChanged);
   }
 
   getStateLabel(state) {
@@ -113,50 +125,129 @@ export class EntityController extends Component {
     return '#ffffff';
   }
 
+  // Number: the slider shows the same value as the input, which takes exact numbers
+  get numberRange() {
+    return numberRange(this.state.attributes);
+  }
+
+  get numberValue() {
+    const { number } = this.sliderValues;
+    return number !== null ? number : parseNumber(stateLabel(this.state.entityState, this.domain)) ?? "";
+  }
+
+  get numberLabel() {
+    return this.sliderValues.number !== null ? this.sliderValues.number : this.entityStateLabel;
+  }
+
+  onNumberInput(text) {
+    this.control.input('number', text);
+  }
+
+  async onSetNumber(text) {
+    const value = parseNumber(text, this.numberRange);
+    if (value === null) {
+      // Not a number: show the current value again
+      this.control.input('number', null);
+      return;
+    }
+    await this.control.send('number', value, this.actions.setValue);
+  }
+
+  async onStepNumber(direction) {
+    await this.onSetNumber(stepNumber(this.numberValue, direction, this.numberRange));
+  }
+
+  // Climate and water heater: target temperature
+  getTemperatureStep(fallback) {
+    return this.state.attributes?.target_temp_step || fallback;
+  }
+
+  get currentTemperature() {
+    return this.sliderValues.temperature !== null ? this.sliderValues.temperature : this.state.attributes?.temperature;
+  }
+
+  onTemperatureInput(text) {
+    this.control.input('temperature', text);
+  }
+
+  async onSetTemperature(text) {
+    const value = parseNumber(text);
+    if (value === null) {
+      this.control.input('temperature', null);
+      return;
+    }
+    await this.control.send('temperature', value, this.actions.setTemperature);
+  }
+
+  async onStepTemperature(direction, fallback) {
+    await this.onSetTemperature(
+      stepNumber(this.currentTemperature, direction, { step: this.getTemperatureStep(fallback) })
+    );
+  }
+
+  // No unit beside "Not available"
+  get unit() {
+    const isNumber = this.sliderValues.number !== null || parseNumber(this.state.entityState) !== null;
+    return isNumber ? this.state.attributes?.unit_of_measurement : undefined;
+  }
+
+  get currentHumidity() {
+    return this.sliderValues.humidity !== null ? this.sliderValues.humidity : this.state.attributes?.humidity;
+  }
+
+  onHumidityInput(humidity) {
+    this.control.input('humidity', parseInt(humidity));
+  }
+
+  async onSetHumidity(humidity) {
+    await this.control.send('humidity', parseInt(humidity), this.actions.setHumidity);
+  }
+
+  get currentVolume() {
+    return this.sliderValues.volume !== null ? this.sliderValues.volume : this.state.attributes?.volume_level || 0;
+  }
+
+  onVolumeInput(volume) {
+    this.control.input('volume', parseFloat(volume));
+  }
+
+  async onSetVolume(volume) {
+    await this.control.send('volume', parseFloat(volume), this.actions.setVolume);
+  }
+
+  get currentValvePosition() {
+    return this.sliderValues.valvePosition !== null
+      ? this.sliderValues.valvePosition
+      : this.state.attributes?.current_position || 0;
+  }
+
+  onValvePositionInput(position) {
+    this.control.input('valvePosition', parseInt(position));
+  }
+
+  async onSetValvePosition(position) {
+    await this.control.send('valvePosition', parseInt(position), this.actions.setValvePosition);
+  }
+
   // Domain-specific action wrappers (called from templates)
   async onToggle() {
     await this.actions.toggle();
   }
 
-  onBrightnessInput(brightness) {
-    // Update temporary value for immediate visual feedback
-    this.sliderValues.brightness = parseInt(brightness);
+  onBrightnessInput(value) {
+    this.control.input('brightness', parseInt(value));
   }
 
-  async onSetBrightness(brightness) {
-    // Optimistic update: keep the slider at final position
-    const finalValue = parseInt(brightness);
-    this.sliderValues.brightness = finalValue;
-
-    // Call API when user releases the slider
-    try {
-      await this.actions.setBrightness(finalValue);
-      // Clear temporary value after a short delay to allow WebSocket update
-      setTimeout(() => {
-        this.sliderValues.brightness = null;
-      }, 1000);
-    } catch (error) {
-      // On error, immediately clear temporary value to show actual state
-      this.sliderValues.brightness = null;
-    }
+  async onSetBrightness(value) {
+    await this.control.send('brightness', parseInt(value), this.actions.setBrightness);
   }
 
-  onColorTempInput(colorTemp) {
-    this.sliderValues.colorTemp = parseInt(colorTemp);
+  onColorTempInput(value) {
+    this.control.input('colorTemp', parseInt(value));
   }
 
-  async onSetColorTemp(colorTemp) {
-    const finalValue = parseInt(colorTemp);
-    this.sliderValues.colorTemp = finalValue;
-
-    try {
-      await this.actions.setColorTemp(finalValue);
-      setTimeout(() => {
-        this.sliderValues.colorTemp = null;
-      }, 1000);
-    } catch (error) {
-      this.sliderValues.colorTemp = null;
-    }
+  async onSetColorTemp(value) {
+    await this.control.send('colorTemp', parseInt(value), this.actions.setColorTemp);
   }
 
   // RGB color control - converts hex color to [r, g, b] array
@@ -170,10 +261,6 @@ export class EntityController extends Component {
   // Effect control
   async onSetEffect(effect) {
     await this.actions.setEffect({ effect });
-  }
-
-  async onSetTemperature(temp) {
-    await this.actions.setTemperature(temp);
   }
 
   // Automation domain actions
@@ -212,27 +299,12 @@ export class EntityController extends Component {
     await this.actions.stopCover();
   }
 
-  onCoverPositionInput(position) {
-    // Update temporary value for immediate visual feedback
-    this.sliderValues.coverPosition = parseInt(position);
+  onCoverPositionInput(value) {
+    this.control.input('coverPosition', parseInt(value));
   }
 
-  async onSetCoverPosition(position) {
-    // Optimistic update: keep the slider at final position
-    const finalValue = parseInt(position);
-    this.sliderValues.coverPosition = finalValue;
-
-    // Call API when user releases the slider
-    try {
-      await this.actions.setCoverPosition(finalValue);
-      // Clear temporary value after a short delay to allow WebSocket update
-      setTimeout(() => {
-        this.sliderValues.coverPosition = null;
-      }, 1000);
-    } catch (error) {
-      // On error, immediately clear temporary value to show actual state
-      this.sliderValues.coverPosition = null;
-    }
+  async onSetCoverPosition(value) {
+    await this.control.send('coverPosition', parseInt(value), this.actions.setCoverPosition);
   }
 
   // Cover tilt actions
@@ -248,46 +320,21 @@ export class EntityController extends Component {
     await this.actions.stopCoverTilt();
   }
 
-  onCoverTiltPositionInput(position) {
-    this.sliderValues.coverTiltPosition = parseInt(position);
+  onCoverTiltPositionInput(value) {
+    this.control.input('coverTiltPosition', parseInt(value));
   }
 
-  async onSetCoverTiltPosition(position) {
-    const finalValue = parseInt(position);
-    this.sliderValues.coverTiltPosition = finalValue;
-
-    try {
-      await this.actions.setCoverTiltPosition(finalValue);
-      setTimeout(() => {
-        this.sliderValues.coverTiltPosition = null;
-      }, 1000);
-    } catch (error) {
-      this.sliderValues.coverTiltPosition = null;
-    }
+  async onSetCoverTiltPosition(value) {
+    await this.control.send('coverTiltPosition', parseInt(value), this.actions.setCoverTiltPosition);
   }
 
   // Fan domain actions
-  onPercentageInput(percentage) {
-    // Update temporary value for immediate visual feedback
-    this.sliderValues.fanPercentage = parseInt(percentage);
+  onPercentageInput(value) {
+    this.control.input('fanPercentage', parseInt(value));
   }
 
-  async onSetPercentage(percentage) {
-    // Optimistic update: keep the slider at final position
-    const finalValue = parseInt(percentage);
-    this.sliderValues.fanPercentage = finalValue;
-
-    // Call API when user releases the slider
-    try {
-      await this.actions.setPercentage(finalValue);
-      // Clear temporary value after a short delay to allow WebSocket update
-      setTimeout(() => {
-        this.sliderValues.fanPercentage = null;
-      }, 1000);
-    } catch (error) {
-      // On error, immediately clear temporary value to show actual state
-      this.sliderValues.fanPercentage = null;
-    }
+  async onSetPercentage(value) {
+    await this.control.send('fanPercentage', parseInt(value), this.actions.setPercentage);
   }
 
   async onSetDirection(direction) {
@@ -334,43 +381,12 @@ export class EntityController extends Component {
     await this.actions.open();
   }
 
-  async onSetHumidity(humidity) {
-    await this.actions.setHumidity(parseInt(humidity));
-  }
-
   async onSetMode(mode) {
     await this.actions.setMode(mode);
   }
 
-  // Number increment/decrement helpers (parseFloat not available in OWL templates)
-  async onDecrementValue() {
-    const current = parseFloat(this.state.entityState) || 0;
-    const step = this.state.attributes?.step || 1;
-    const min = this.state.attributes?.min;
-    const newVal = current - step;
-    await this.actions.setValue(min != null ? Math.max(min, newVal) : newVal);
-  }
-
-  async onIncrementValue() {
-    const current = parseFloat(this.state.entityState) || 0;
-    const step = this.state.attributes?.step || 1;
-    const max = this.state.attributes?.max;
-    const newVal = current + step;
-    await this.actions.setValue(max != null ? Math.min(max, newVal) : newVal);
-  }
-
   // Phase 2: Number / Text / Select / Datetime actions
   async onSetValue(value) {
-    // Clamp to min/max for number-like domains
-    if (this.domain === 'input_number' || this.domain === 'number') {
-      let numVal = parseFloat(value);
-      const min = this.state.attributes?.min;
-      const max = this.state.attributes?.max;
-      if (min != null) numVal = Math.max(min, numVal);
-      if (max != null) numVal = Math.min(max, numVal);
-      await this.actions.setValue(numVal);
-      return;
-    }
     await this.actions.setValue(value);
   }
 
@@ -401,10 +417,6 @@ export class EntityController extends Component {
 
   async onMediaPreviousTrack() {
     await this.actions.mediaPreviousTrack();
-  }
-
-  async onSetVolume(volume) {
-    await this.actions.setVolume(parseFloat(volume));
   }
 
   async onVolumeMute(mute) {
@@ -466,10 +478,6 @@ export class EntityController extends Component {
 
   async onStopValve() {
     await this.actions.stopValve();
-  }
-
-  async onSetValvePosition(position) {
-    await this.actions.setValvePosition(parseInt(position));
   }
 
   // Water Heater actions

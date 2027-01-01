@@ -507,6 +507,16 @@ class HAEntity(models.Model):
             _logger.error(f"Failed to update entity labels {effective_entity_id} in HA: {e}", exc_info=True)
             raise
 
+    def _get_state_with_unit(self):
+        """同 static/src/util/state_label.js 的 stateWithUnit()：數值加上單位，例如 "21.4 °C\""""
+        label = self._get_state_label()
+        unit = (self.attributes or {}).get('unit_of_measurement')
+        try:
+            float(self.entity_state or '')
+        except ValueError:
+            return label
+        return f'{label} {unit}' if unit else label
+
     def _get_state_label(self):
         """
         entity_state 在使用者語言的顯示名稱，供 Portal 樣板使用。

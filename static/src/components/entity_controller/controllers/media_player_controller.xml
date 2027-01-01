@@ -65,12 +65,13 @@
                         </button>
                         <input type="range" class="form-range flex-grow-1"
                             min="0" max="1" step="0.01"
-                            t-att-value="state.attributes.volume_level"
+                            t-att-value="currentVolume"
+                            t-on-input.stop="(ev) => this.onVolumeInput(ev.target.value)"
                             t-on-change.stop="(ev) => this.onSetVolume(ev.target.value)"
                             t-att-disabled="state.isLoading"
                         />
                         <span class="badge bg-secondary">
-                            <t t-esc="Math.round((state.attributes.volume_level || 0) * 100)"/>%
+                            <t t-esc="Math.round(currentVolume * 100)"/>%
                         </span>
                     </div>
                 </t>

@@ -1,6 +1,6 @@
 {
     'name': 'WOOW Dashboard',
-    'version': '18.0.7.14',
+    'version': '18.0.7.15',
     'category': 'WOOW/Extra Tools',
     'summary': 'Dashboard with Home Assistant integration',
     'description': 'Connect Odoo to one or more Home Assistant instances: see and control entities, devices and areas in real time, keep their history, and share them with portal users.',
@@ -21,6 +21,7 @@
         'views/area_dashboard_views.xml',  # area_dashboard_action
         'views/ha_entity_views.xml',  # entity_action
         'views/ha_entity_history_views.xml',  # entity_history_action
+        'views/ha_entity_group_setup_wizard_views.xml',  # ha_entity_group_setup_action
         'views/ha_entity_group_views.xml',  # ha_entity_group_action
         'views/ha_entity_group_tag_views.xml',  # ha_entity_group_tag_action
         'views/ha_entity_tag_views.xml',  # ha_entity_tag_action
@@ -56,6 +57,7 @@
             'odoo_ha_addon/static/src/util/color.js',
             'odoo_ha_addon/static/src/util/state_label.js',
             'odoo_ha_addon/static/src/util/date_time.js',
+            'odoo_ha_addon/static/src/util/control_values.js',
 
             # 3. 共用 Hooks - Entity Control Core
             'odoo_ha_addon/static/src/hooks/entity_control/domain_config.js',
@@ -187,6 +189,7 @@
             'odoo_ha_addon/static/src/util/color.js',
             'odoo_ha_addon/static/src/util/state_label.js',
             'odoo_ha_addon/static/src/util/date_time.js',
+            'odoo_ha_addon/static/src/util/control_values.js',
 
             # Shared Hooks - Entity Control Core (shared with backend)
             'odoo_ha_addon/static/src/hooks/entity_control/domain_config.js',

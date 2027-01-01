@@ -3,7 +3,7 @@
 import { Component, useState, onMounted, onWillUnmount } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { formatUtcDateTime, staleDataText } from "../util/date_time";
-import { stateLabel } from "../util/state_label";
+import { stateWithUnit } from "../util/state_label";
 import { fetchState } from "./portal_entity_service";
 
 /**
@@ -85,7 +85,7 @@ export class PortalEntityInfo extends Component {
     }
 
     get entityStateLabel() {
-        return stateLabel(this.state.entityState, this.domain);
+        return stateWithUnit(this.state.entityState, this.domain, this.state.attributes);
     }
 
     get lastChangedLabel() {

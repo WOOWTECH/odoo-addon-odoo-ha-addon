@@ -8,9 +8,9 @@
                 <span class="sensor-value fs-4 fw-bold">
                     <t t-esc="entityStateLabel"/>
                 </span>
-                <t t-if="state.attributes?.unit_of_measurement">
+                <t t-if="unit">
                     <span class="sensor-unit text-muted ms-1">
-                        <t t-esc="state.attributes.unit_of_measurement"/>
+                        <t t-esc="unit"/>
                     </span>
                 </t>
             </div>

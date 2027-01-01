@@ -119,6 +119,11 @@
             <t t-else="">
                 <t t-call="odoo_ha_addon.EntityController.Generic"/>
             </t>
+
+            <div t-if="lastChangedLabel" class="entity-last-changed text-muted small mt-2">
+                <i class="fa fa-clock-o me-1"/>
+                Last updated: <t t-esc="lastChangedLabel"/>
+            </div>
         </div>
     </t>
 </templates>

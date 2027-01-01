@@ -605,6 +605,12 @@ msgid "All clear"
 msgstr "正常"
 
 #. module: odoo_ha_addon
+#: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity_group_setup_wizard__device_ids
+msgid ""
+"All entities these devices have now. Entities added later are not included."
+msgstr "這些裝置目前的所有實體。之後新增的實體不會自動加入。"
+
+#. module: odoo_ha_addon
 #. odoo-python
 #: code:addons/odoo_ha_addon/wizard/ha_entity_share_wizard.py:0
 msgid ""
@@ -616,6 +622,14 @@ msgstr "所有選取的使用者已有 \"%(target)s\" 的存取權限。已更�
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_share_wizard__existing_share_users
 msgid "Already Shared With"
 msgstr "已共享給"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/wizard/ha_entity_group_setup_wizard.py:0
+msgid ""
+"An administrator must give these users the Home Assistant User role first: "
+"%s"
+msgstr "請先由系統管理員給這些使用者 Home Assistant 使用者的權限：%s"
 
 #. module: odoo_ha_addon
 #. odoo-python
@@ -819,8 +833,10 @@ msgstr "授權實體群組"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group__user_ids
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group_setup_wizard__user_ids
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_group_view_form
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_group_view_list
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_entity_group_setup_wizard_form
 msgid "Authorized Users"
 msgstr "授權使用者"
 
@@ -981,6 +997,7 @@ msgid ""
 msgstr "可以查看授權的 Home Assistant 實體和數據。需明確授權才能訪問 HA 功能。"
 
 #. module: odoo_ha_addon
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_entity_group_setup_wizard_form
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_entity_share_wizard_form
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_instance_clear_wizard_form
 msgid "Cancel"
@@ -1017,6 +1034,11 @@ msgstr "無法指定多個目標。請只選擇一個：實體、群組或裝置
 #: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
 msgid "Capacity:"
 msgstr "容量:"
+
+#. module: odoo_ha_addon
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_entity_group_setup_wizard_form
+msgid "Change Selection"
+msgstr "修改選擇"
 
 #. module: odoo_ha_addon
 #: model:ir.actions.server,name:odoo_ha_addon.cron_check_expiring_shares_ir_actions_server
@@ -1197,6 +1219,11 @@ msgstr ""
 "                您可以管理多個 Home Assistant 伺服器並在它們之間切換。"
 
 #. module: odoo_ha_addon
+#: model:ir.model.fields.selection,name:odoo_ha_addon.selection__ha_entity_group_setup_wizard__state__confirm
+msgid "Confirm"
+msgstr "確認"
+
+#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_instance_clear_wizard_form
 msgid "Confirm Clear"
 msgstr "確認清除"
@@ -1207,6 +1234,11 @@ msgstr "確認清除"
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_instance_clear_wizard_form
 msgid "Confirm Clear Instance Data"
 msgstr "確認清除實例資料"
+
+#. module: odoo_ha_addon
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_entity_group_setup_wizard_form
+msgid "Confirm and Create Group"
+msgstr "確認並建立群組"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -1341,7 +1373,6 @@ msgstr "窗簾與門窗"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.js:0
 #: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
 msgid "Create Entity Group"
 msgstr "建立實體群組"
@@ -1384,6 +1415,7 @@ msgstr "建立時間"
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device_tag__create_uid
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__create_uid
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group__create_uid
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group_setup_wizard__create_uid
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group_tag__create_uid
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_history__create_uid
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_share__create_uid
@@ -1403,6 +1435,7 @@ msgstr "建立者"
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device_tag__create_date
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__create_date
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group__create_date
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group_setup_wizard__create_date
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group_tag__create_date
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_history__create_date
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_share__create_date
@@ -1705,6 +1738,7 @@ msgstr "查無裝置"
 #: code:addons/odoo_ha_addon/models/ha_instance.py:0
 #: code:addons/odoo_ha_addon/static/src/actions/area_dashboard/area_dashboard.xml:0
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device_tag__device_ids
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group_setup_wizard__device_ids
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_instance_clear_wizard__device_count
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_label__device_ids
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_tag_view_form
@@ -1783,6 +1817,7 @@ msgstr "顯示分區"
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device_tag__display_name
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__display_name
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group__display_name
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group_setup_wizard__display_name
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group_tag__display_name
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_history__display_name
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_share__display_name
@@ -1945,6 +1980,12 @@ msgid "Entities in This Area"
 msgstr "此分區的實體"
 
 #. module: odoo_ha_addon
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group_setup_wizard__granted_entity_ids
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_entity_group_setup_wizard_form
+msgid "Entities to Authorize"
+msgstr "要授權的實體"
+
+#. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/portal/portal_group_info.xml:0
 msgid "Entities unavailable"
@@ -2024,6 +2065,15 @@ msgstr "實體群組"
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_group_view_search
 msgid "Entity Group Search"
 msgstr "搜尋實體群組"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/wizard/ha_entity_group_setup_wizard.py:0
+#: model:ir.actions.act_window,name:odoo_ha_addon.ha_entity_group_setup_action
+#: model:ir.model,name:odoo_ha_addon.model_ha_entity_group_setup_wizard
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_entity_group_setup_wizard_form
+msgid "Entity Group Setup"
+msgstr "實體群組設定"
 
 #. module: odoo_ha_addon
 #: model:ir.ui.menu,name:odoo_ha_addon.config_entity_group_tag_menu
@@ -2128,11 +2178,23 @@ msgid "Entity domain"
 msgstr "網域"
 
 #. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/wizard/ha_entity_group_setup_wizard.py:0
+msgid "Entity group \"%(name)s\" created: %(users)s users, %(entities)s entities."
+msgstr "已建立實體群組「%(name)s」：%(users)s 位使用者、%(entities)s 個實體。"
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_res_users__ha_entity_group_ids
 msgid ""
 "Entity groups accessible by this user. Users can only view entities within "
 "their authorized groups."
 msgstr "此使用者可存取的實體群組。使用者只能查看其授權群組中的實體。"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/wizard/ha_entity_group_setup_wizard.py:0
+msgid "Entity groups are for internal users. Share with portal users instead."
+msgstr "實體群組只給內部使用者；Portal 使用者請改用分享。"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity__group_ids
@@ -2279,6 +2341,13 @@ msgstr "事件數量"
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_ws_request_queue__events
 msgid "Events"
 msgstr "事件"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/number_controller.xml:0
+#: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
+msgid "Exact value"
+msgstr "精確數值"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -2632,7 +2701,9 @@ msgstr "群組實體"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group__name
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group_setup_wizard__name
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_group_view_form
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_entity_group_setup_wizard_form
 msgid "Group Name"
 msgstr "群組名稱"
 
@@ -2683,6 +2754,11 @@ msgstr "群組"
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_view_form
 msgid "Groups, Tags & Labels"
 msgstr "群組、標記與標籤"
+
+#. module: odoo_ha_addon
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_group_view_list
+msgid "Guided Setup"
+msgstr "引導建立"
 
 #. module: odoo_ha_addon
 #: model:ir.actions.act_window,name:odoo_ha_addon.ha_area_action
@@ -2741,6 +2817,7 @@ msgstr "HA 資訊 - %s"
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device_tag__ha_instance_id
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__ha_instance_id
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group__ha_instance_id
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group_setup_wizard__ha_instance_id
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group_tag__ha_instance_id
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_history__ha_instance_id
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_share__ha_instance_id
@@ -3132,6 +3209,7 @@ msgstr "濕度："
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device_tag__id
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__id
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group__id
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group_setup_wizard__id
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group_tag__id
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_history__id
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_share__id
@@ -3531,6 +3609,7 @@ msgstr "最後更新"
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device_tag__write_uid
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__write_uid
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group__write_uid
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group_setup_wizard__write_uid
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group_tag__write_uid
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_history__write_uid
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_share__write_uid
@@ -3550,6 +3629,7 @@ msgstr "最後更新者"
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_device_tag__write_date
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__write_date
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group__write_date
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group_setup_wizard__write_date
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group_tag__write_date
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_history__write_date
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_share__write_date
@@ -3573,6 +3653,12 @@ msgstr "最後更新："
 #: code:addons/odoo_ha_addon/static/src/portal/portal_entity_info.xml:0
 msgid "Last updated"
 msgstr "上次更新"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/entity_controller/entity_controller.xml:0
+msgid "Last updated:"
+msgstr "上次更新："
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -4515,6 +4601,12 @@ msgid "Please ask an administrator to give you the Home Assistant User role"
 msgstr "請管理員給您 Home Assistant 使用者的權限"
 
 #. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/wizard/ha_entity_group_setup_wizard.py:0
+msgid "Please check the list of users and entities first."
+msgstr "請先確認使用者與實體清單。"
+
+#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.odoo_ha_addon_settings_view
 msgid ""
 "Please create/select a Home Assistant instance above to show the "
@@ -4796,6 +4888,11 @@ msgid "Reverse direction"
 msgstr "反轉"
 
 #. module: odoo_ha_addon
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_entity_group_setup_wizard_form
+msgid "Review"
+msgstr "檢查清單"
+
+#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_view_form
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_group_view_form
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_view_form
@@ -4899,6 +4996,11 @@ msgid "Security Token"
 msgstr "安全令牌"
 
 #. module: odoo_ha_addon
+#: model:ir.model.fields.selection,name:odoo_ha_addon.selection__ha_entity_group_setup_wizard__state__select
+msgid "Select"
+msgstr "選擇"
+
+#. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/instance_selector/instance_selector.xml:0
 msgid "Select HA Instance"
@@ -4930,6 +5032,12 @@ msgstr "選擇來源"
 #: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
 msgid "Select an instance to see its details"
 msgstr "選擇一個實例查看詳細資訊"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/wizard/ha_entity_group_setup_wizard.py:0
+msgid "Select at least one user and one device or entity."
+msgstr "請至少選一位使用者，以及一個裝置或實體。"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -5171,6 +5279,11 @@ msgid "Shuffle"
 msgstr "隨機播放"
 
 #. module: odoo_ha_addon
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group_setup_wizard__entity_ids
+msgid "Single Entities"
+msgstr "個別實體"
+
+#. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/update_controller.xml:0
 #: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
@@ -5244,6 +5357,7 @@ msgstr "啟動失敗：%s"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/portal/portal_entity_info.xml:0
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group_setup_wizard__state
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_ws_request_queue__state
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_view_form
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_group_view_form
@@ -5936,6 +6050,11 @@ msgid ""
 msgstr "目前沒有任何實體群組。其他使用者只看得到所屬群組裡的實體。"
 
 #. module: odoo_ha_addon
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_entity_group_setup_wizard_form
+msgid "These users will be able to see and control all entities listed below."
+msgstr "這些使用者可以查看並控制下方列出的所有實體。"
+
+#. module: odoo_ha_addon
 #. odoo-python
 #: code:addons/odoo_ha_addon/models/common/error_policy.py:0
 msgid "This Home Assistant does not support this function."
@@ -6246,6 +6365,11 @@ msgid "User-defined device name (can be updated)"
 msgstr "使用者定義的裝置名稱（可更新）"
 
 #. module: odoo_ha_addon
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group_setup_wizard__new_role_user_ids
+msgid "Users Without Home Assistant Role"
+msgstr "沒有 Home Assistant 權限的使用者"
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_device__share_ids
 msgid "Users this device has been shared with"
 msgstr "已分享此裝置的使用者"
@@ -6546,6 +6670,11 @@ msgid "Whether this share has expired based on expiry_date."
 msgstr "此共享是否已依據 expiry_date 過期。"
 
 #. module: odoo_ha_addon
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_entity_group_setup_wizard_form
+msgid "Who may see and control the entities?"
+msgstr "誰可以查看並控制這些實體？"
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_device__disabled_by
 msgid ""
 "Who/what disabled this device (e.g., \"user\", \"integration\"). Managed by "
@@ -6558,6 +6687,11 @@ msgstr ""
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_instance__websocket_message
 msgid "Why there is no WebSocket connection, and when the next attempt is"
 msgstr "沒有 WebSocket 連線的原因，以及下次嘗試的時間"
+
+#. module: odoo_ha_addon
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_entity_group_setup_wizard_form
+msgid "Will also get the Home Assistant User role"
+msgstr "同時給予 Home Assistant 使用者權限"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -6656,6 +6790,7 @@ msgstr "例如：重要、監控"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_group_view_form
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_entity_group_setup_wizard_form
 msgid "e.g., Living Room Sensors"
 msgstr "例如：客廳感測器"
 

@@ -107,3 +107,12 @@ export function repeatTitle(mode = "off") {
   };
   return titles[mode] || _t("Repeat: %s", mode);
 }
+
+/**
+ * 狀態加上單位，例如 "21.4 °C"；不是數值的狀態（無法使用、未知）沒有單位
+ */
+export function stateWithUnit(state, domain, attributes) {
+  const label = stateLabel(state, domain);
+  const unit = attributes?.unit_of_measurement;
+  return unit && state !== "" && Number.isFinite(Number(state)) ? `${label} ${unit}` : label;
+}

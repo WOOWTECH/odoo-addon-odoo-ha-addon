@@ -1,10 +1,11 @@
 /** @odoo-module **/
 
-import { Component, useState, onMounted, onWillUnmount, onWillUpdateProps } from "@odoo/owl";
+import { Component, onMounted, onWillUnmount, onWillUpdateProps } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { _t } from "@web/core/l10n/translation";
 import { usePortalEntityControl } from "./hooks/usePortalEntityControl";
 import { repeatTitle, stateLabel } from "../util/state_label";
+import { numberRange, parseNumber, stepNumber, useControlValues } from "../util/control_values";
 
 /**
  * PortalEntityController - Entity control component for Portal pages
@@ -72,13 +73,19 @@ export class PortalEntityController extends Component {
         }
 
         // Temporary slider values for immediate visual feedback
-        this.sliderValues = useState({
-            fanPercentage: null,
-            brightness: null,
-            colorTemp: null,
-            coverPosition: null,
-            coverTiltPosition: null,
-        });
+        this.control = useControlValues([
+            'fanPercentage',
+            'brightness',
+            'colorTemp',
+            'coverPosition',
+            'coverTiltPosition',
+            'humidity',
+            'number',
+            'temperature',
+            'valvePosition',
+            'volume',
+        ]);
+        this.sliderValues = this.control.values;
     }
 
     // Computed properties
@@ -175,6 +182,110 @@ export class PortalEntityController extends Component {
         return '#ffffff';
     }
 
+    // Number: the slider shows the same value as the input, which takes exact numbers
+    get numberRange() {
+        return numberRange(this.attributes);
+    }
+
+    get numberValue() {
+        const { number } = this.sliderValues;
+        return number !== null ? number : parseNumber(stateLabel(this.entityState, this.domain)) ?? "";
+    }
+
+    get numberLabel() {
+        return this.sliderValues.number !== null ? this.sliderValues.number : this.entityStateLabel;
+    }
+
+    onNumberInput(text) {
+        this.control.input('number', text);
+    }
+
+    async onSetNumber(text) {
+        const value = parseNumber(text, this.numberRange);
+        if (value === null) {
+            // Not a number: show the current value again
+            this.control.input('number', null);
+            return;
+        }
+        await this.control.send('number', value, this.actions.setValue);
+    }
+
+    async onStepNumber(direction) {
+        await this.onSetNumber(stepNumber(this.numberValue, direction, this.numberRange));
+    }
+
+    // Climate and water heater: target temperature
+    getTemperatureStep(fallback) {
+        return this.attributes?.target_temp_step || fallback;
+    }
+
+    get currentTemperature() {
+        return this.sliderValues.temperature !== null ? this.sliderValues.temperature : this.attributes?.temperature;
+    }
+
+    onTemperatureInput(text) {
+        this.control.input('temperature', text);
+    }
+
+    async onSetTemperature(text) {
+        const value = parseNumber(text);
+        if (value === null) {
+            this.control.input('temperature', null);
+            return;
+        }
+        await this.control.send('temperature', value, this.actions.setTemperature);
+    }
+
+    async onStepTemperature(direction, fallback) {
+        await this.onSetTemperature(
+            stepNumber(this.currentTemperature, direction, { step: this.getTemperatureStep(fallback) })
+        );
+    }
+
+    // No unit beside "Not available"
+    get unit() {
+        const isNumber = this.sliderValues.number !== null || parseNumber(this.entityState) !== null;
+        return isNumber ? this.attributes?.unit_of_measurement : undefined;
+    }
+
+    get currentHumidity() {
+        return this.sliderValues.humidity !== null ? this.sliderValues.humidity : this.attributes?.humidity;
+    }
+
+    onHumidityInput(humidity) {
+        this.control.input('humidity', parseInt(humidity));
+    }
+
+    async onSetHumidity(humidity) {
+        await this.control.send('humidity', parseInt(humidity), this.actions.setHumidity);
+    }
+
+    get currentVolume() {
+        return this.sliderValues.volume !== null ? this.sliderValues.volume : this.attributes?.volume_level || 0;
+    }
+
+    onVolumeInput(volume) {
+        this.control.input('volume', parseFloat(volume));
+    }
+
+    async onSetVolume(volume) {
+        await this.control.send('volume', parseFloat(volume), this.actions.setVolume);
+    }
+
+    get currentValvePosition() {
+        return this.sliderValues.valvePosition !== null
+            ? this.sliderValues.valvePosition
+            : this.attributes?.current_position || 0;
+    }
+
+    onValvePositionInput(position) {
+        this.control.input('valvePosition', parseInt(position));
+    }
+
+    async onSetValvePosition(position) {
+        await this.control.send('valvePosition', parseInt(position), this.actions.setValvePosition);
+    }
+
     // Action handlers for templates
     async onToggle() {
         await this.actions.toggle();
@@ -189,41 +300,21 @@ export class PortalEntityController extends Component {
     }
 
     // Brightness controls
-    onBrightnessInput(brightness) {
-        this.sliderValues.brightness = parseInt(brightness);
+    onBrightnessInput(value) {
+        this.control.input('brightness', parseInt(value));
     }
 
-    async onSetBrightness(brightness) {
-        const finalValue = parseInt(brightness);
-        this.sliderValues.brightness = finalValue;
-
-        try {
-            await this.actions.setBrightness(finalValue);
-            setTimeout(() => {
-                this.sliderValues.brightness = null;
-            }, 1000);
-        } catch (e) {
-            this.sliderValues.brightness = null;
-        }
+    async onSetBrightness(value) {
+        await this.control.send('brightness', parseInt(value), this.actions.setBrightness);
     }
 
     // Color temperature controls
-    onColorTempInput(colorTemp) {
-        this.sliderValues.colorTemp = parseInt(colorTemp);
+    onColorTempInput(value) {
+        this.control.input('colorTemp', parseInt(value));
     }
 
-    async onSetColorTemp(colorTemp) {
-        const finalValue = parseInt(colorTemp);
-        this.sliderValues.colorTemp = finalValue;
-
-        try {
-            await this.actions.setColorTemp(finalValue);
-            setTimeout(() => {
-                this.sliderValues.colorTemp = null;
-            }, 1000);
-        } catch (e) {
-            this.sliderValues.colorTemp = null;
-        }
+    async onSetColorTemp(value) {
+        await this.control.send('colorTemp', parseInt(value), this.actions.setColorTemp);
     }
 
     // RGB color control - converts hex color to [r, g, b] array
@@ -240,22 +331,12 @@ export class PortalEntityController extends Component {
     }
 
     // Fan controls
-    onPercentageInput(percentage) {
-        this.sliderValues.fanPercentage = parseInt(percentage);
+    onPercentageInput(value) {
+        this.control.input('fanPercentage', parseInt(value));
     }
 
-    async onSetPercentage(percentage) {
-        const finalValue = parseInt(percentage);
-        this.sliderValues.fanPercentage = finalValue;
-
-        try {
-            await this.actions.setPercentage(finalValue);
-            setTimeout(() => {
-                this.sliderValues.fanPercentage = null;
-            }, 1000);
-        } catch (e) {
-            this.sliderValues.fanPercentage = null;
-        }
+    async onSetPercentage(value) {
+        await this.control.send('fanPercentage', parseInt(value), this.actions.setPercentage);
     }
 
     // Cover controls
@@ -271,22 +352,12 @@ export class PortalEntityController extends Component {
         await this.actions.stopCover();
     }
 
-    onCoverPositionInput(position) {
-        this.sliderValues.coverPosition = parseInt(position);
+    onCoverPositionInput(value) {
+        this.control.input('coverPosition', parseInt(value));
     }
 
-    async onSetCoverPosition(position) {
-        const finalValue = parseInt(position);
-        this.sliderValues.coverPosition = finalValue;
-
-        try {
-            await this.actions.setCoverPosition(finalValue);
-            setTimeout(() => {
-                this.sliderValues.coverPosition = null;
-            }, 1000);
-        } catch (e) {
-            this.sliderValues.coverPosition = null;
-        }
+    async onSetCoverPosition(value) {
+        await this.control.send('coverPosition', parseInt(value), this.actions.setCoverPosition);
     }
 
     // Media player: tooltip of the repeat button
@@ -307,29 +378,15 @@ export class PortalEntityController extends Component {
         await this.actions.stopCoverTilt();
     }
 
-    onCoverTiltPositionInput(position) {
-        this.sliderValues.coverTiltPosition = parseInt(position);
+    onCoverTiltPositionInput(value) {
+        this.control.input('coverTiltPosition', parseInt(value));
     }
 
-    async onSetCoverTiltPosition(position) {
-        const finalValue = parseInt(position);
-        this.sliderValues.coverTiltPosition = finalValue;
-
-        try {
-            await this.actions.setCoverTiltPosition(finalValue);
-            setTimeout(() => {
-                this.sliderValues.coverTiltPosition = null;
-            }, 1000);
-        } catch (e) {
-            this.sliderValues.coverTiltPosition = null;
-        }
+    async onSetCoverTiltPosition(value) {
+        await this.control.send('coverTiltPosition', parseInt(value), this.actions.setCoverTiltPosition);
     }
 
     // Climate controls
-    async onSetTemperature(temperature) {
-        await this.actions.setTemperature(parseFloat(temperature));
-    }
-
     async onSetHvacMode(mode) {
         await this.actions.setHvacMode(mode);
     }
@@ -392,10 +449,6 @@ export class PortalEntityController extends Component {
         await this.actions.open();
     }
 
-    async onSetHumidity(humidity) {
-        await this.actions.setHumidity(parseInt(humidity));
-    }
-
     async onSetMode(mode) {
         await this.actions.setMode(mode);
     }
@@ -432,10 +485,6 @@ export class PortalEntityController extends Component {
 
     async onMediaPreviousTrack() {
         await this.actions.mediaPreviousTrack();
-    }
-
-    async onSetVolume(volume) {
-        await this.actions.setVolume(parseFloat(volume));
     }
 
     async onVolumeMute(mute) {
@@ -497,10 +546,6 @@ export class PortalEntityController extends Component {
 
     async onStopValve() {
         await this.actions.stopValve();
-    }
-
-    async onSetValvePosition(position) {
-        await this.actions.setValvePosition(parseInt(position));
     }
 
     // Water Heater controls

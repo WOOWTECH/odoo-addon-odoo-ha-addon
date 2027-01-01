@@ -58,6 +58,7 @@ Whether you manage a smart office, a fleet of industrial sensors, or a building 
 - **Entity Management & Control** — Full control for 10 device domains: switch, light, sensor, climate, cover, fan, automation, scene, script, and a generic fallback.
 - **Entity Kanban View** — Custom Odoo kanban view with real-time state display, domain-specific controls, and inline entity interaction.
 - **Entity History** — Record and visualize entity state changes over time with a dedicated chart-based timeline view. Recording is off by default; turn on **Enable Record** for the entities you need, as every state change is stored.
+- **Guided Entity Groups** — HA Managers choose users, devices and entities, check the complete list and confirm. Only then do the users see and control them.
 
 ### Device & Area Organization
 

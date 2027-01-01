@@ -23,6 +23,7 @@ export function useEntityControl(entityData) {
     const state = useState({
         entityState: entityData.entity_state || "unknown",
         attributes: entityData.attributes || {},
+        lastChanged: entityData.last_changed || null,
         isLoading: false,
         error: null,
     });
@@ -33,6 +34,9 @@ export function useEntityControl(entityData) {
             if (typeof data.new_state === "object") {
                 if (data.new_state.state) {
                     state.entityState = data.new_state.state;
+                }
+                if (data.new_state.last_changed) {
+                    state.lastChanged = data.new_state.last_changed;
                 }
                 if (data.new_state.attributes) {
                     state.attributes = { ...state.attributes, ...data.new_state.attributes };
