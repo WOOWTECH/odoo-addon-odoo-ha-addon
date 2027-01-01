@@ -35,6 +35,7 @@ class _HAFixtureMixin:
             'name': login,
             'login': login,
             'password': PASSWORD,
+            'lang': 'en_US',  # the texts of the pages are compared
             'groups_id': [(6, 0, [cls.env.ref(g).id for g in groups])],
         })
 
