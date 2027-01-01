@@ -181,6 +181,7 @@ class TestFivePaths(_ControllerCase):
         self.assertTrue(self._portal_paths(self.portal_device)['control'])
         migration = load_script(
             file_path('odoo_ha_addon/migrations/18.0.7.21/pre-migrate.py'), 'odoo_ha_addon_migration_18_0_7_21')
+        self.assertEqual(migration.UNKNOWN, ENTITY_CATEGORY_UNKNOWN)
         self.env.flush_all()
         self.env.cr.execute("ALTER TABLE ha_entity DROP COLUMN entity_category")
         migration.migrate(self.env.cr, '18.0.7.12')
