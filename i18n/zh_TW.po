@@ -28,6 +28,13 @@ msgid " (and %d more)"
 msgstr "（還有 %d 個）"
 
 #. module: odoo_ha_addon
+#: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity__entity_category
+msgid ""
+"\"config\" or \"diagnostic\" for the settings and the technical data of a "
+"device (synced from HA)"
+msgstr "裝置的設定為 \"config\"，技術資料為 \"diagnostic\"（由 HA 同步）"
+
+#. module: odoo_ha_addon
 #. odoo-python
 #: code:addons/odoo_ha_addon/models/ha_instance.py:0
 msgid "%(count)s of %(total)s entities were synced from %(instance)s."
@@ -146,6 +153,13 @@ msgstr "<i class=\"fa fa-gamepad me-2\"/>實體控制"
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.odoo_ha_addon_settings_view
 msgid "<i class=\"fa fa-globe\" title=\"Global\"/> Global Settings"
 msgstr "<i class=\"fa fa-globe\" title=\"Global\"/> 全域設定"
+
+#. module: odoo_ha_addon
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_device_detail
+msgid ""
+"<i class=\"fa fa-info-circle me-1\"/>Some entities of this device can only "
+"be viewed."
+msgstr "<i class=\"fa fa-info-circle me-1\"/>此裝置的部分實體只能檢視。"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_group_view_form
@@ -977,10 +991,20 @@ msgid "CPU"
 msgstr "CPU"
 
 #. module: odoo_ha_addon
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_share_wizard__controllable_entity_ids
+msgid "Can Be Controlled"
+msgstr "可操作"
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields.selection,name:odoo_ha_addon.selection__ha_entity_share__permission__control
 #: model:ir.model.fields.selection,name:odoo_ha_addon.selection__ha_entity_share_wizard__permission__control
 msgid "Can Control"
 msgstr "可控制"
+
+#. module: odoo_ha_addon
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_share_wizard__view_only_entity_ids
+msgid "Can Only Be Viewed"
+msgstr "只能檢視"
 
 #. module: odoo_ha_addon
 #: model:res.groups,comment:odoo_ha_addon.group_ha_manager
@@ -1980,6 +2004,20 @@ msgid "Entities in This Area"
 msgstr "此分區的實體"
 
 #. module: odoo_ha_addon
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_entity_share_wizard_form
+msgid ""
+"Entities that are added to the device later are included.\n"
+"                    <span invisible=\"permission != 'control'\">Locks, buttons and the configuration and diagnostic entities of a device can only be viewed. To allow control, share such an entity on its own. Updates cannot be installed by the users.</span>"
+msgstr ""
+"之後加入此裝置的實體也會包含在內。\n"
+"                    <span invisible=\"permission != 'control'\">裝置的門鎖、按鈕，以及設定類與診斷類實體只能檢視。需要開放操作時，請單獨分享該實體。使用者無法安裝更新。</span>"
+
+#. module: odoo_ha_addon
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_entity_share_wizard_form
+msgid "Entities the Users Will Get"
+msgstr "使用者將取得的實體"
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group_setup_wizard__granted_entity_ids
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_entity_group_setup_wizard_form
 msgid "Entities to Authorize"
@@ -2037,6 +2075,11 @@ msgstr ""
 "實體「%s」屬於實例「%s」，\n"
 "但以下標記屬於不同的實例：%s\n"
 "一個實體只能使用同一個實例的標記。"
+
+#. module: odoo_ha_addon
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__entity_category
+msgid "Entity Category"
+msgstr "實體類別"
 
 #. module: odoo_ha_addon
 #. odoo-python
@@ -5826,6 +5869,12 @@ msgstr "此標記所屬的 Home Assistant 實例"
 
 #. module: odoo_ha_addon
 #. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "The WebSocket URL cannot be searched. Use the API URL instead."
+msgstr "無法以 WebSocket URL 搜尋，請改用 API URL。"
+
+#. module: odoo_ha_addon
+#. odoo-python
 #: code:addons/odoo_ha_addon/models/common/error_policy.py:0
 msgid ""
 "The WebSocket service is not connected. Please check that it is running."
@@ -6061,6 +6110,12 @@ msgstr "此實體/群組共享的使用者。"
 #: code:addons/odoo_ha_addon/static/src/util/control_values.js:0
 msgid "The value must be between %s and %s."
 msgstr "數值必須介於 %s 到 %s 之間。"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/util/control_values.js:0
+msgid "There is no current value yet: enter a number"
+msgstr "還沒有目前的數值，請直接輸入數字"
 
 #. module: odoo_ha_addon
 #. odoo-javascript

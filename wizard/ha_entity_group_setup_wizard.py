@@ -49,6 +49,28 @@ class HAEntityGroupSetupWizard(models.TransientModel):
             wizard.new_role_user_ids = wizard.user_ids.filtered(
                 lambda user: not user.has_group('odoo_ha_addon.group_ha_user'))
 
+    # Only the buttons write these two, past write() of this class
+    _REVIEW_FIELDS = {'state', 'granted_entity_ids'}
+
+    def _check_review_fields(self, vals):
+        if self._REVIEW_FIELDS.intersection(vals):
+            raise UserError(_("Please check the list of users and entities first."))
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            # The form sends the default values as well
+            self._check_review_fields({
+                name for name in self._REVIEW_FIELDS if vals.get(name) not in (None, False, [], 'select')})
+        return super().create(vals_list)
+
+    def write(self, vals):
+        self._check_review_fields(vals)
+        # Other users or entities than those of the confirmation have to be confirmed again
+        if {'ha_instance_id', 'user_ids', 'device_ids', 'entity_ids'}.intersection(vals):
+            vals = dict(vals, state='select')
+        return super().write(vals)
+
     @api.onchange('ha_instance_id')
     def _onchange_ha_instance_id(self):
         self.device_ids = self.device_ids.filtered(lambda device: device.ha_instance_id == self.ha_instance_id)
@@ -75,12 +97,12 @@ class HAEntityGroupSetupWizard(models.TransientModel):
         entities = self.entity_ids | self.device_ids.entity_ids
         if not self.user_ids or not entities:
             raise UserError(_("Select at least one user and one device or entity."))
-        self.write({'granted_entity_ids': [fields.Command.set(entities.ids)], 'state': 'confirm'})
+        super().write({'granted_entity_ids': [fields.Command.set(entities.ids)], 'state': 'confirm'})
         return self._reopen()
 
     def action_back(self):
         self.ensure_one()
-        self.state = 'select'
+        super().write({'state': 'select'})
         return self._reopen()
 
     def action_create_group(self):

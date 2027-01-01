@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [18.0.7.18] - 2027-01-02
+
+### Added
+
+- The share window lists which entities the users will be able to control and which they can only view
+
+### Changed
+
+- A device that is shared with control: its locks, buttons, updates, and configuration and diagnostic entities can only be viewed. Share a lock, button or setting on its own (or in an entity group) to allow control. This applies to existing device shares as well. The categories come from Home Assistant with the next connection
+- Entities with an unknown state can be used again; only an unavailable device disables its controls
+- Plus and minus are disabled while there is no current value, for example the target temperature of a climate device that is off. They used to start from 0. A number can still be typed
+- Entity group setup: the list is checked again when the selection changes after the review
+
+### Fixed
+
+- Buttons and switches on the entity cards and in the entity form send their command. Before, only sliders, selections and inputs did
+
 ## [18.0.7.17] - 2027-01-02
 
 ### Changed

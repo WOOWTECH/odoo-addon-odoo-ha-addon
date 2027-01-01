@@ -11,6 +11,9 @@ from .common.utils import (
     notify_ha_not_updated,
 )
 from .common.error_policy import public_error
+from .common.service_policy import (
+    CONTROL_SERVICES, DEVICE_SHARE_VIEW_ONLY_CATEGORIES, DEVICE_SHARE_VIEW_ONLY_DOMAINS,
+)
 from .common.hass_rest_api import HassRestApi
 
 _logger = logging.getLogger(__name__)
@@ -96,6 +99,12 @@ class HAEntity(models.Model):
         domain="[('ha_instance_id', '=', ha_instance_id)]",
         help='The device this entity belongs to (synced from HA, read-only)'
     )
+    entity_category = fields.Char(
+        string='Entity Category',
+        readonly=True,
+        copy=False,
+        help='"config" or "diagnostic" for the settings and the technical data of a device (synced from HA)'
+    )
     history_ids = fields.One2many('ha.entity.history', 'entity_id', string='History Records')
 
     # One2many relationship with ha.entity.share
@@ -144,6 +153,13 @@ class HAEntity(models.Model):
         compute='_compute_tag_count',
         help='Number of tags'
     )
+
+    def _is_view_only_in_device_share(self):
+        """Commands that a share of the device does not allow, see DEVICE_SHARE_VIEW_ONLY_DOMAINS"""
+        self.ensure_one()
+        return bool(CONTROL_SERVICES.get(self.domain)) and (
+            self.domain in DEVICE_SHARE_VIEW_ONLY_DOMAINS
+            or self.entity_category in DEVICE_SHARE_VIEW_ONLY_CATEGORIES)
 
     @api.depends('tag_ids')
     def _compute_tag_count(self):
@@ -861,6 +877,10 @@ class HAEntity(models.Model):
                     # 清空 labels
                     update_vals['label_ids'] = [(5, 0, 0)]
                     label_updated_count += 1
+
+                # 更新 entity_category（一般實體為 null）
+                if (entity.entity_category or None) != (entry.get('entity_category') or None):
+                    update_vals['entity_category'] = entry.get('entity_category')
 
                 # 更新 device_id
                 if ha_device_id and ha_device_id in device_map:

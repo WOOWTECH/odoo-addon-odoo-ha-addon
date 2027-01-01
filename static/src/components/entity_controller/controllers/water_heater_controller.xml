@@ -20,7 +20,8 @@
                     <div class="d-flex align-items-center gap-2">
                         <button class="btn btn-outline-secondary btn-sm"
                             t-on-click.stop="() => this.onStepTemperature(-1, 1)"
-                            t-att-disabled="state.isLoading">
+                            t-att-disabled="state.isLoading || !temperatureInput.canStep()"
+                            t-att-title="temperatureInput.stepHint()">
                             <i class="fa fa-minus"/>
                         </button>
                         <input type="number" class="form-control text-center" style="width: 80px;"
@@ -34,7 +35,8 @@
                         />
                         <button class="btn btn-outline-secondary btn-sm"
                             t-on-click.stop="() => this.onStepTemperature(1, 1)"
-                            t-att-disabled="state.isLoading">
+                            t-att-disabled="state.isLoading || !temperatureInput.canStep()"
+                            t-att-title="temperatureInput.stepHint()">
                             <i class="fa fa-plus"/>
                         </button>
                     </div>

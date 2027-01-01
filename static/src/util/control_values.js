@@ -87,7 +87,7 @@ export function useControlValues(reports) {
  * @param {Function} options.getLimits - { min, max }; other numbers are not sent
  * @param {Function} options.action - called with the number
  * @param {Function} options.showError - called with a message
- * @returns {Object} { input(element), change(element), step(direction, size) }
+ * @returns {Object} { input(element), change(element), canStep(), stepHint(), step(direction, size) }
  */
 export function useNumberInput(name, control, { getValue, getLimits, action, showError }) {
     const ref = useRef(name);
@@ -130,7 +130,17 @@ export function useNumberInput(name, control, { getValue, getLimits, action, sho
                 refuse();
             }
         },
+        // Without a number there is nothing to add to, e.g. the target temperature of a climate device that is off
+        canStep() {
+            return parseNumber(getValue()) !== null;
+        },
+        stepHint() {
+            return this.canStep() ? undefined : _t("There is no current value yet: enter a number");
+        },
         async step(direction, size) {
+            if (!this.canStep()) {
+                return;
+            }
             const number = stepNumber(getValue(), direction, { ...getLimits(), step: size });
             if (number === null) {
                 refuse();
@@ -141,15 +151,12 @@ export function useNumberInput(name, control, { getValue, getLimits, action, sho
     };
 }
 
-// Commands that make sense before there is any state
-const NO_STATE_NEEDED_DOMAINS = new Set([
-    "button", "input_button", "scene", "event", "tts",
-    "text", "input_text", "date", "time", "datetime", "input_datetime",
-]);
-
-/** Home Assistant cannot reach the device, or does not know its state */
-export function isUnavailable(state, domain) {
-    return state === "unavailable" || (state === "unknown" && !NO_STATE_NEEDED_DOMAINS.has(domain));
+/**
+ * Home Assistant cannot reach the device. An unknown state is no reason to
+ * refuse commands: some devices only have a state after the first one.
+ */
+export function isUnavailable(state) {
+    return state === "unavailable";
 }
 
 /** 0.1 + 0.2 = 0.3, not 0.30000000000000004 */
@@ -171,7 +178,8 @@ export function numberRange(attributes) {
  * @returns {number|null} the exact number; null when it is not a number
  */
 export function parseNumber(text) {
-    const number = String(text).trim() === "" ? NaN : Number(text);
+    // Number(null) is 0
+    const number = String(text ?? "").trim() === "" ? NaN : Number(text);
     return Number.isFinite(number) ? number : null;
 }
 

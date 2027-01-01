@@ -199,7 +199,7 @@ export class PortalEntityController extends Component {
 
     // The controls are disabled then
     get isUnavailable() {
-        return isUnavailable(this.entityState, this.domain);
+        return isUnavailable(this.entityState);
     }
 
     // Number: the slider shows the same value as the input, which takes exact numbers

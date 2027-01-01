@@ -74,6 +74,30 @@ class TestEntityGroupSetup(_HAFixtureMixin, TransactionCase):
             wizard.action_create_group()
         self.assertFalse(self._groups())
 
+    def test_confirmation_cannot_be_skipped_or_changed(self):
+        wizard = self._wizard(self.manager)
+        for values in ({'state': 'confirm'}, {'granted_entity_ids': [(6, 0, self.number_n.ids)]}):
+            with self.subTest(values=values), self.assertRaises(UserError):
+                wizard.write(values)
+            with self.subTest(create=values), self.assertRaises(UserError):
+                self._wizard(self.manager, **values)
+        wizard.action_review()
+        with self.assertRaises(UserError):
+            wizard.write({'granted_entity_ids': [(4, self.number_n.id)]})
+        for values in ({'user_ids': [(6, 0, self.ha_user.ids)]}, {'entity_ids': [(4, self.number_n.id)]}):
+            with self.subTest(changed=values):
+                wizard.action_review()
+                wizard.write(values)
+                with self.assertRaises(UserError):
+                    wizard.action_create_group()
+        self.assertFalse(self._groups())
+        # The name is not part of what is granted
+        wizard.action_review()
+        wizard.write({'name': 'Guided'})
+        wizard.action_create_group()
+        self.assertEqual(self._groups().entity_ids, self.light_a + self.switch_b + self.number_n)
+        self.assertEqual(self._groups().user_ids, self.ha_user)
+
     def test_role_is_only_given_by_administrators(self):
         users = [(6, 0, (self.internal + self.ha_user2).ids)]
         wizard = self._wizard(self.manager, user_ids=users)
@@ -239,6 +263,31 @@ class TestTypedNumbers(_ControllerCase):
         })().catch((error) => console.error(error.message));
     """
 
+    NO_NUMBER = """
+        (async () => {
+            const until = async (what, condition) => {
+                for (let i = 0; i < 100; i++) {
+                    if (condition()) {
+                        return;
+                    }
+                    await new Promise((resolve) => setTimeout(resolve, 100));
+                }
+                throw new Error("timeout: " + what + " " + document.body.textContent.slice(0, 1500));
+            };
+            const box = () => document.querySelector(".entity-controller input[type=number], .portal-entity-controller input[type=number]");
+            const steps = () => [...box().parentElement.querySelectorAll("button")];
+            await until("the input", () => box()?.matches(":enabled") && box().value === "");
+            if (steps().length !== 2 || !steps().every((button) => button.matches(":disabled") && button.title)) {
+                throw new Error("the steps are not disabled");
+            }
+            box().value = "7";
+            box().dispatchEvent(new Event("input", { bubbles: true }));
+            box().dispatchEvent(new Event("change", { bubbles: true }));
+            await new Promise((resolve) => setTimeout(resolve, 1500));
+            console.log("test successful");
+        })().catch((error) => console.error(error.message));
+    """
+
     def setUp(self):
         super().setUp()
         temperature = {'temperature': 5, 'min_temp': -30, 'max_temp': 30, 'target_temp_step': 0.5}
@@ -282,8 +331,81 @@ class TestTypedNumbers(_ControllerCase):
                     self.assertEqual([values.get('value', values.get('temperature')) for values in data], [-18, -2.5, 10])
 
     def test_nothing_can_be_sent_to_a_missing_device(self):
-        for entity, state in zip(self.entities, ('unavailable', 'unknown', 'unavailable')):
-            entity.with_context(from_ha_sync=True).entity_state = state
+        for entity in self.entities:
+            entity.with_context(from_ha_sync=True).entity_state = 'unavailable'
             for url, login in self._pages(entity):
                 with self.subTest(domain=entity.domain, login=login):
                     self.browser_js(url, self.DISABLED, login=login)
+
+    def test_without_a_number_only_the_steps_are_disabled(self):
+        """The state is unknown until the first command, a climate device that is off has no target temperature"""
+        nothing = {'temperature': None, 'min_temp': -30, 'max_temp': 30}
+        for entity, state in zip(self.entities, ('unknown', 'off', 'unknown')):
+            entity.with_context(from_ha_sync=True).write({
+                'entity_state': state, 'attributes': {**entity.attributes, **nothing}})
+            for url, login in self._pages(entity):
+                with self.subTest(domain=entity.domain, login=login):
+                    self.ws_calls.clear()
+                    self.browser_js(url, self.NO_NUMBER, login=login)
+                    [call] = self._service_calls()
+                    self.assertIn(7, call['service_data'].values())
+
+
+@tagged('post_install', '-at_install', 'ha_controls')
+class TestClicks(_ControllerCase):
+    """Buttons and switches in the list of cards and in the form: one command each, and no card is opened"""
+
+    SCRIPT = """
+        (async () => {
+            const until = async (what, condition) => {
+                for (let i = 0; i < 100; i++) {
+                    if (condition()) {
+                        return;
+                    }
+                    await new Promise((resolve) => setTimeout(resolve, 100));
+                }
+                throw new Error("timeout: " + what + " " + document.body.textContent.slice(0, 1500));
+            };
+            const controls = () => [...document.querySelectorAll(
+                ".entity-controller .fa-plus, .entity-controller input[type=checkbox], .entity-controller button")]
+                .map((element) => element.closest("button") || element);
+            await until("a control", () => controls().some((control) => !control.matches(":disabled")));
+            const card = Boolean(document.querySelector(".o_kanban_view"));
+            const path = location.pathname;
+            const plus = document.querySelector(".entity-controller .fa-plus")?.closest("button");
+            (plus || controls()[0]).click();
+            await new Promise((resolve) => setTimeout(resolve, 1500));
+            document.querySelector(".entity-demo-widget h6").click();
+            await new Promise((resolve) => setTimeout(resolve, 1500));
+            if (location.pathname !== path || Boolean(document.querySelector(".o_kanban_view")) !== card) {
+                throw new Error("another page was opened: " + location.pathname);
+            }
+            console.log("test successful");
+        })().catch((error) => console.error(error.message));
+    """
+
+    def test_every_click_is_sent_once(self):
+        self.manager.password = self.manager.login
+        button = self.env['ha.entity'].create({
+            'name': 'Button', 'entity_id': 'button.click', 'domain': 'button', 'entity_state': 'unknown',
+            'ha_instance_id': self.inst_a.id})
+        self.number_n.with_context(from_ha_sync=True).write({
+            'entity_state': '5', 'attributes': {'min': 0, 'max': 10, 'step': 1}})
+        for entity, state, services in (
+            (self.switch_b, 'off', ('toggle', 'turn_on')),
+            # Some devices have no state before the first command
+            (self.switch_b, 'unknown', ('toggle', 'turn_on')),
+            (button, 'unknown', ('press',)),
+            (self.number_n, '5', ('set_value',)),
+        ):
+            entity.with_context(from_ha_sync=True).entity_state = state
+            views = self.env['ir.actions.act_window'].create([{
+                'name': 'Click', 'res_model': 'ha.entity', 'view_mode': mode, 'domain': [('id', '=', entity.id)],
+            } for mode in ('kanban,form', 'form')])
+            for url in (f'/odoo/action-{views[0].id}', f'/odoo/action-{views[1].id}/{entity.id}'):
+                with self.subTest(entity=entity.entity_id, state=state, url=url):
+                    self.ws_calls.clear()
+                    self.browser_js(url, self.SCRIPT, login=self.manager.login)
+                    [call] = self._service_calls()
+                    self.assertEqual((call['domain'], call['service_data']['entity_id']), (entity.domain, entity.entity_id))
+                    self.assertIn(call['service'], services)

@@ -68,7 +68,7 @@ Whether you manage a smart office, a fleet of industrial sensors, or a building 
 
 ### Portal & Sharing
 
-- **Portal Sharing** — Share entities and entity groups with portal users. User-based permissions with configurable access levels (read-only or full control) and optional expiry dates.
+- **Portal Sharing** — Share entities and entity groups with portal users. User-based permissions with configurable access levels (read-only or control) and optional expiry dates. A shared device includes all its entities; its locks, buttons, updates, and configuration and diagnostic entities can only be viewed unless they are shared on their own.
 - **Portal Entity Control** — Full device control on the portal with the same controller components as the backend, adapted for public access.
 
 ### Advanced Features

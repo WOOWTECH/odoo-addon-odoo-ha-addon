@@ -106,7 +106,8 @@ class HAPortalController(CustomerPortal):
         Check if user has access to entity via a share of the entity itself, of
         a group that contains it or of its device. The pages of a shared group
         and of a shared device show their entities, with controls when the
-        share allows it, so those shares count here as well.
+        share allows it, so those shares count here as well. A share of the
+        device does not allow to control all of them.
 
         Args:
             entity_id: ha.entity record ID
@@ -119,7 +120,10 @@ class HAPortalController(CustomerPortal):
         groups = request.env['ha.entity.group'].sudo().search([
             ('entity_ids', 'in', [entity_id])
         ])
-        device = request.env['ha.entity'].sudo().browse(entity_id).exists().device_id
+        entity = request.env['ha.entity'].sudo().browse(entity_id).exists()
+        device = entity.device_id
+        if required_permission == 'control' and entity and entity._is_view_only_in_device_share():
+            device = device.browse()
         return self._find_share(OR([
             [('entity_id', '=', entity_id)],
             [('group_id', 'in', groups.ids)],
@@ -556,9 +560,9 @@ class HAPortalController(CustomerPortal):
 
         _logger.info(f"Portal access granted for entity: {entity.entity_id} (user: {user.login})")
 
-        controllable_domains = []
-        if share.permission == 'control':
-            controllable_domains = list(PORTAL_CONTROL_SERVICES.keys())
+        # The share that allows to view it may be one of the device that does not allow to control it
+        can_control = bool(self._check_entity_share_access(entity_id, user.id, required_permission='control'))
+        controllable_domains = list(PORTAL_CONTROL_SERVICES.keys()) if can_control else []
 
         entity._portal_ensure_token()
 
@@ -585,7 +589,7 @@ class HAPortalController(CustomerPortal):
         return request.render('odoo_ha_addon.portal_entity_detail', {
             'entity': entity,
             'instance': entity.ha_instance_id,
-            'permission': share.permission,
+            'permission': 'control' if can_control else 'view',
             'page_name': 'portal_entity',
             'controllable_domains': controllable_domains,
             'token': entity.access_token,
@@ -919,11 +923,10 @@ class HAPortalController(CustomerPortal):
 
         _logger.info(f"Portal access granted for device: {device.name} (user: {user.login})")
 
-        controllable_domains = []
-        if share.permission == 'control':
-            controllable_domains = list(PORTAL_CONTROL_SERVICES.keys())
-
         entities = device.entity_ids
+        controllable_entities = entities.filtered(
+            lambda entity: entity.domain in PORTAL_CONTROL_SERVICES
+            and self._check_entity_share_access(entity.id, user.id, required_permission='control'))
         device._portal_ensure_token()
 
         # Prev/Next navigation within this instance's shared devices
@@ -950,9 +953,11 @@ class HAPortalController(CustomerPortal):
             'device': device,
             'instance': device.ha_instance_id,
             'entities': entities,
+            'controllable_entities': controllable_entities,
+            'has_view_only_entities': share.permission == 'control' and any(
+                entity._is_view_only_in_device_share() for entity in entities - controllable_entities),
             'permission': share.permission,
             'page_name': 'portal_device',
-            'controllable_domains': controllable_domains,
             'token': device.access_token,
             'sanitize_attrs': _sanitize_portal_attributes,
             'prev_record': prev_record,

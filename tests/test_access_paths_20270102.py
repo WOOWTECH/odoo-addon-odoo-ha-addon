@@ -19,7 +19,6 @@ from unittest.mock import patch
 from odoo import fields
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import TransactionCase, tagged
-from odoo.tools import mute_logger
 
 from odoo.addons.odoo_ha_addon.models.common import websocket_client, websocket_thread_manager
 from odoo.addons.odoo_ha_addon.models.common.instance_helper import HAInstanceHelper
@@ -173,6 +172,54 @@ class TestFivePaths(_ControllerCase):
         self.assertEqual(self._portal_paths(self.portal_device, self.script_c),
                          {'state': False, 'bus': False, 'control': False})
 
+    def test_device_share_does_not_allow_sensitive_commands(self):
+        """Locks, buttons, updates and the settings of a device: to see, and to control when shared on their own"""
+        Entity, Share = self.env['ha.entity'].sudo(), self.env['ha.entity.share'].sudo()
+        entities = {domain: Entity.create({
+            'name': f'Device {domain}', 'entity_id': f'{domain}.sweep_d', 'domain': domain, 'entity_state': 'unknown',
+            'ha_instance_id': self.inst_a.id, 'device_id': self.device_d.id, 'entity_category': category,
+        }) for domain, category in (
+            ('lock', False), ('button', False), ('update', False), ('number', 'config'), ('sensor', 'diagnostic'),
+            ('fan', False))}
+        services = {'lock': ('unlock', {}), 'button': ('press', {}), 'update': ('install', {}),
+                    'number': ('set_value', {'value': 1}), 'fan': ('turn_on', {})}
+
+        def call(domain):
+            self.ws_calls.clear()
+            service, data = services[domain]
+            answer = self._rpc(f'/my/ha/{self.inst_a.id}/entity/{entities[domain].id}/service',
+                               domain=domain, service=service, service_data=data)
+            self.assertEqual(len(self._service_calls()), int(answer['success']), answer)
+            return answer.get('error_code') or 'sent'
+
+        def page(path):
+            return self.url_open(f'/my/ha/{self.inst_a.id}/{path}').text
+
+        self.share_device.permission = 'control'
+        self.authenticate(self.portal_device.login, PASSWORD)
+        denied = dict.fromkeys(('lock', 'button', 'update', 'number'), 'access_denied')
+        self.assertEqual({domain: call(domain) for domain in services}, {**denied, 'fan': 'sent'})
+        text = page(f'device/{self.device_d.id}')
+        for domain, entity in entities.items():
+            with self.subTest(domain=domain):
+                self.assertTrue(self._rpc(f'/my/ha/{self.inst_a.id}/entity/{entity.id}/state')['success'])
+                self.assertIn(entity.name, text)
+                has_controls = domain in ('fan', 'sensor')
+                for html in (text, page(f'entity/{entity.id}')):
+                    self.assertEqual(f'/entity/{entity.id}/service' in html, has_controls)
+        self.assertIn('can only be viewed', text)
+
+        # On its own, or in a group somebody has put together
+        Share.create({'entity_id': entities['lock'].id, 'user_id': self.portal_device.id, 'permission': 'control'})
+        group = self.env['ha.entity.group'].sudo().create({
+            'name': 'Settings', 'ha_instance_id': self.inst_a.id, 'entity_ids': [(6, 0, entities['number'].ids)]})
+        share = Share.create({'group_id': group.id, 'user_id': self.portal_device.id, 'permission': 'control'})
+        self.assertEqual({domain: call(domain) for domain in services},
+                         {**denied, 'lock': 'sent', 'number': 'sent', 'fan': 'sent'})
+        self.assertIn(f"/entity/{entities['lock'].id}/service", page(f'device/{self.device_d.id}'))
+        share.permission = 'view'
+        self.assertEqual(call('number'), 'access_denied')
+
     def test_highest_permission_counts(self):
         groups = self.env['ha.entity.group'].sudo().create([{
             'name': name, 'ha_instance_id': self.inst_a.id, 'entity_ids': [(6, 0, self.light_a.ids)],
@@ -281,14 +328,13 @@ class TestManagerOnlyFields(_HAFixtureMixin, TransactionCase):
                         refused(model.search, [], order=name)
                         refused(model.read_group, [], [], [name])
                     else:
-                        # Not stored: Odoo cannot sort or group by it, and
-                        # ignores the condition. A hit and a miss look the same.
+                        # Not stored: Odoo cannot sort or group by it, the search method refuses
                         refused(model.search, [], order=name, error=ValueError)
                         refused(model.read_group, [], [], [name], error=ValueError)
-                        with mute_logger('odoo.osv.expression'):
+                        with self.assertNoLogs('odoo.osv.expression', 'ERROR'):
                             for condition in ((name, 'like', 'sweep-a.invalid'), (name, 'like', 'no such value'),
                                               (name, '=', False)):
-                                self.assertEqual(model.search([condition]), model.search([]), condition)
+                                refused(model.search, [condition], error=UserError)
 
         # Through a record that belongs to the instance
         entity = self.light_a.with_user(self.ha_user)
@@ -297,9 +343,10 @@ class TestManagerOnlyFields(_HAFixtureMixin, TransactionCase):
                 self.env.invalidate_all()
                 with self.assertRaises(AccessError):
                     entity.export_data(['ha_instance_id/' + name])
-                if self.inst_a._fields[name].store:
+                if name in self.inst_a._fields:
+                    error = AccessError if self.inst_a._fields[name].store else UserError
                     for user, model in ((self.ha_user, 'ha.entity'), (self.portal_share, 'ha.entity.share')):
-                        with self.assertRaises(AccessError):
+                        with self.assertRaises(error):
                             self.env[model].with_user(user).search([('ha_instance_id.' + name, '!=', False)])
         self.assertFalse(self.env['ha.instance'].with_user(self.ha_user).name_search('sweep-a.invalid'))
 

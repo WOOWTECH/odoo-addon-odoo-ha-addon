@@ -244,6 +244,12 @@ def check_domain_service(domain, service, allow_any=False, denied_domains=MANAGE
 # administrative action (owner decision 2026-11-07).
 PORTAL_DENIED_DOMAINS = frozenset({'update'})
 
+# A share of a device covers entities its owner may not think of, so these can
+# only be viewed through it. They can be controlled through a share of the
+# entity itself or of an entity group. To allow more, remove it here.
+DEVICE_SHARE_VIEW_ONLY_DOMAINS = frozenset({'lock', 'update', 'button'})
+DEVICE_SHARE_VIEW_ONLY_CATEGORIES = frozenset({'config', 'diagnostic'})  # of the entity registry
+
 
 def check_portal_domain_service(domain, service):
     """

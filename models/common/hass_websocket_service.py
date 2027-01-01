@@ -1301,8 +1301,9 @@ class HassWebSocketService:
                 name_changed = 'name' in changes
                 labels_changed = 'labels' in changes
                 device_changed = 'device_id' in changes
+                category_changed = 'entity_category' in changes
 
-                if area_changed or name_changed or labels_changed or device_changed:
+                if area_changed or name_changed or labels_changed or device_changed or category_changed:
                     changed_fields = []
                     if area_changed:
                         changed_fields.append('area_id')
@@ -1312,6 +1313,8 @@ class HassWebSocketService:
                         changed_fields.append('labels')
                     if device_changed:
                         changed_fields.append('device_id')
+                    if category_changed:
+                        changed_fields.append('entity_category')
 
                     self._logger.info(
                         f"Entity registry changed in HA: {entity_id}, "
@@ -1319,7 +1322,7 @@ class HassWebSocketService:
                     )
 
                     # device_id 變更會影響 follows_device_area，需要完整同步
-                    if device_changed or area_changed:
+                    if device_changed or area_changed or category_changed:
                         await self._fetch_and_sync_entity_registry_full(entity_id)
                     else:
                         # 只同步 name 或 labels
@@ -1638,15 +1641,16 @@ class HassWebSocketService:
             entry.get('device_id'),
             entry.get('name') or entry.get('original_name'),
             entry.get('labels', []),
+            entry.get('entity_category'),
             skip_if=skip_if,
         )
 
     def _sync_entity_registry_full_from_ha(
-        self, entity_id: str, ha_area_id, ha_device_id, ha_name, ha_labels
+        self, entity_id: str, ha_area_id, ha_device_id, ha_name, ha_labels, ha_entity_category=None
     ):
         """
         同步方法：從 HA 完整更新 Entity 的 registry 欄位到 Odoo
-        包含 area_id、device_id、follows_device_area、name 和 labels
+        包含 area_id、device_id、follows_device_area、name、labels 和 entity_category
 
         Args:
             entity_id: HA 的 entity_id
@@ -1654,6 +1658,7 @@ class HassWebSocketService:
             ha_device_id: HA 的 device_id（可為 None）
             ha_name: HA 的顯示名稱
             ha_labels: HA 的 labels 列表
+            ha_entity_category: "config"、"diagnostic" 或 None
         """
         def write(env):
             entity = self._entity_to_update(env, entity_id)
@@ -1661,6 +1666,9 @@ class HassWebSocketService:
                 return
 
             update_vals = {}
+
+            if (entity.entity_category or None) != (ha_entity_category or None):
+                update_vals['entity_category'] = ha_entity_category
 
             # 處理 area_id 和 follows_device_area
             if ha_area_id:
@@ -1903,13 +1911,15 @@ class HassWebSocketService:
     async def _sync_unfinished_registry_changes(self, websocket, created):
         """
         Name, area, labels and device of entities that are new, or whose
-        change was announced but not written before the connection was lost
+        change was announced but not written before the connection was lost.
+        The category of all entities: device shares depend on it, and entities
+        from before the field was added do not have it.
         """
         entity_ids = self._unfinished_entities | created
         device_ids = set(self._unfinished_devices)
-        if not entity_ids and not device_ids:
-            return
         entries = await self.send_request('config/entity_registry/list', timeout=WS_DEVICE_LIST_TIMEOUT)
+        if self._websocket is websocket and entries:
+            await self._run_sync(self._sync_entity_categories_from_ha, entries)
         for entry in entries or []:
             entity_id = entry.get('entity_id')
             if entity_id in entity_ids or entry.get('device_id') in device_ids:
@@ -1919,6 +1929,26 @@ class HassWebSocketService:
             # Entities without a registry entry have nothing to write
             self._unfinished_entities -= entity_ids
             self._unfinished_devices -= device_ids
+
+    def _sync_entity_categories_from_ha(self, entries):
+        """Write the category of the entities that have another one in Home Assistant"""
+        categories = {entry.get('entity_id'): entry.get('entity_category') or None for entry in entries}
+
+        def write(env):
+            env.cr.execute(
+                "SELECT entity_id, entity_category FROM ha_entity WHERE ha_instance_id = %s AND entity_id = ANY(%s)",
+                [self.instance_id, list(categories)])
+            changed = {}
+            for entity_id, category in env.cr.fetchall():
+                if (category or None) != categories[entity_id]:
+                    changed.setdefault(categories[entity_id], []).append(entity_id)
+            for category, entity_ids in changed.items():
+                self._lock_rows(env, 'ha_entity', 'entity_id = ANY(%s)', [entity_ids])
+                env['ha.entity'].sudo().search([
+                    ('entity_id', 'in', entity_ids), ('ha_instance_id', '=', self.instance_id),
+                ]).with_context(from_ha_sync=True).write({'entity_category': category})
+
+        self._write_from_ha(write, "Update of the entity categories")
 
     async def _initial_label_sync(self):
         """

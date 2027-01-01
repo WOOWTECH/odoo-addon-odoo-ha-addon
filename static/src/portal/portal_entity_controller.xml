@@ -381,7 +381,8 @@
                         <button
                             class="btn btn-light"
                             t-on-click.stop="() => this.onStepTemperature(-1, 0.5)"
-                            t-att-disabled="isLoading"
+                            t-att-disabled="isLoading || !temperatureInput.canStep()"
+                            t-att-title="temperatureInput.stepHint()"
                         >
                             <i class="fa fa-minus"/>
                         </button>
@@ -400,7 +401,8 @@
                         <button
                             class="btn btn-light"
                             t-on-click.stop="() => this.onStepTemperature(1, 0.5)"
-                            t-att-disabled="isLoading"
+                            t-att-disabled="isLoading || !temperatureInput.canStep()"
+                            t-att-title="temperatureInput.stepHint()"
                         >
                             <i class="fa fa-plus"/>
                         </button>
@@ -788,7 +790,8 @@
             <div class="d-flex align-items-center gap-2">
                 <button class="btn btn-light btn-sm"
                     t-on-click.stop="() => this.onStepNumber(-1)"
-                    t-att-disabled="isLoading">
+                    t-att-disabled="isLoading || !numberInput.canStep()"
+                    t-att-title="numberInput.stepHint()">
                     <i class="fa fa-minus"/>
                 </button>
                 <input
@@ -804,7 +807,8 @@
                 />
                 <button class="btn btn-light btn-sm"
                     t-on-click.stop="() => this.onStepNumber(1)"
-                    t-att-disabled="isLoading">
+                    t-att-disabled="isLoading || !numberInput.canStep()"
+                    t-att-title="numberInput.stepHint()">
                     <i class="fa fa-plus"/>
                 </button>
                 <!-- The slider moves in steps of its width on the screen: exact numbers go here -->
@@ -1127,7 +1131,7 @@
                     </label>
                     <div class="d-flex align-items-center gap-2">
                         <button class="btn btn-light btn-sm"
-                            t-on-click.stop="() => this.onStepTemperature(-1, 1)" t-att-disabled="isLoading">
+                            t-on-click.stop="() => this.onStepTemperature(-1, 1)" t-att-disabled="isLoading || !temperatureInput.canStep()" t-att-title="temperatureInput.stepHint()">
                             <i class="fa fa-minus"/>
                         </button>
                         <input type="number" class="form-control text-center" style="width: 80px;"
@@ -1136,7 +1140,7 @@
                             t-on-input.stop="(ev) => this.temperatureInput.input(ev.target)"
                             t-on-change.stop="(ev) => this.temperatureInput.change(ev.target)" t-att-disabled="isLoading"/>
                         <button class="btn btn-light btn-sm"
-                            t-on-click.stop="() => this.onStepTemperature(1, 1)" t-att-disabled="isLoading">
+                            t-on-click.stop="() => this.onStepTemperature(1, 1)" t-att-disabled="isLoading || !temperatureInput.canStep()" t-att-title="temperatureInput.stepHint()">
                             <i class="fa fa-plus"/>
                         </button>
                     </div>

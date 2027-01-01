@@ -27,6 +27,13 @@ msgid " (and %d more)"
 msgstr ""
 
 #. module: odoo_ha_addon
+#: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity__entity_category
+msgid ""
+"\"config\" or \"diagnostic\" for the settings and the technical data of a "
+"device (synced from HA)"
+msgstr ""
+
+#. module: odoo_ha_addon
 #. odoo-python
 #: code:addons/odoo_ha_addon/models/ha_instance.py:0
 msgid "%(count)s of %(total)s entities were synced from %(instance)s."
@@ -143,6 +150,13 @@ msgstr ""
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.odoo_ha_addon_settings_view
 msgid "<i class=\"fa fa-globe\" title=\"Global\"/> Global Settings"
+msgstr ""
+
+#. module: odoo_ha_addon
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_device_detail
+msgid ""
+"<i class=\"fa fa-info-circle me-1\"/>Some entities of this device can only "
+"be viewed."
 msgstr ""
 
 #. module: odoo_ha_addon
@@ -947,9 +961,19 @@ msgid "CPU"
 msgstr ""
 
 #. module: odoo_ha_addon
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_share_wizard__controllable_entity_ids
+msgid "Can Be Controlled"
+msgstr ""
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields.selection,name:odoo_ha_addon.selection__ha_entity_share__permission__control
 #: model:ir.model.fields.selection,name:odoo_ha_addon.selection__ha_entity_share_wizard__permission__control
 msgid "Can Control"
+msgstr ""
+
+#. module: odoo_ha_addon
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_share_wizard__view_only_entity_ids
+msgid "Can Only Be Viewed"
 msgstr ""
 
 #. module: odoo_ha_addon
@@ -1933,6 +1957,18 @@ msgid "Entities in This Area"
 msgstr ""
 
 #. module: odoo_ha_addon
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_entity_share_wizard_form
+msgid ""
+"Entities that are added to the device later are included.\n"
+"                    <span invisible=\"permission != 'control'\">Locks, buttons and the configuration and diagnostic entities of a device can only be viewed. To allow control, share such an entity on its own. Updates cannot be installed by the users.</span>"
+msgstr ""
+
+#. module: odoo_ha_addon
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_entity_share_wizard_form
+msgid "Entities the Users Will Get"
+msgstr ""
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group_setup_wizard__granted_entity_ids
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_entity_group_setup_wizard_form
 msgid "Entities to Authorize"
@@ -1983,6 +2019,11 @@ msgid ""
 "Entity \"%s\" belongs to instance \"%s\",\n"
 "but the following tags belong to different instances: %s\n"
 "An entity can only use tags from the same instance."
+msgstr ""
+
+#. module: odoo_ha_addon
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__entity_category
+msgid "Entity Category"
 msgstr ""
 
 #. module: odoo_ha_addon
@@ -5726,6 +5767,12 @@ msgstr ""
 
 #. module: odoo_ha_addon
 #. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "The WebSocket URL cannot be searched. Use the API URL instead."
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-python
 #: code:addons/odoo_ha_addon/models/common/error_policy.py:0
 msgid ""
 "The WebSocket service is not connected. Please check that it is running."
@@ -5954,6 +6001,12 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/util/control_values.js:0
 msgid "The value must be between %s and %s."
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/util/control_values.js:0
+msgid "There is no current value yet: enter a number"
 msgstr ""
 
 #. module: odoo_ha_addon

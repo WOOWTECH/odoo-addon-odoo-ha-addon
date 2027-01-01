@@ -26,7 +26,8 @@
                         <button
                             class="btn btn-outline-secondary"
                             t-on-click.stop="() => this.onStepTemperature(-1, 0.5)"
-                            t-att-disabled="state.isLoading"
+                            t-att-disabled="state.isLoading || !temperatureInput.canStep()"
+                            t-att-title="temperatureInput.stepHint()"
                         >
                             <i class="fa fa-minus"/>
                         </button>
@@ -45,7 +46,8 @@
                         <button
                             class="btn btn-outline-secondary"
                             t-on-click.stop="() => this.onStepTemperature(1, 0.5)"
-                            t-att-disabled="state.isLoading"
+                            t-att-disabled="state.isLoading || !temperatureInput.canStep()"
+                            t-att-title="temperatureInput.stepHint()"
                         >
                             <i class="fa fa-plus"/>
                         </button>

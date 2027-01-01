@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
 from odoo import models, fields, api, _
-from odoo.exceptions import ValidationError, AccessError
+from odoo.exceptions import ValidationError, AccessError, UserError
 from odoo.tools import format_datetime
 import logging
 import math
@@ -79,6 +79,7 @@ class HAInstance(models.Model):
         string='WebSocket URL',
         groups='odoo_ha_addon.group_ha_manager',
         compute='_compute_ws_url',
+        search='_search_ws_url',
         store=False,
         help='WebSocket connection URL (computed from the API URL)'
     )
@@ -200,6 +201,10 @@ class HAInstance(models.Model):
                 record.ws_url = f"{ws_url}/api/websocket"
             else:
                 record.ws_url = False
+
+    def _search_ws_url(self, operator, value):
+        """Without this, Odoo ignores the condition and returns all instances"""
+        raise UserError(_("The WebSocket URL cannot be searched. Use the API URL instead."))
 
     def _compute_entity_count(self):
         """計算此實例下的實體數量"""

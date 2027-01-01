@@ -13,7 +13,8 @@
             <div class="mt-3 d-flex align-items-center gap-2">
                 <button class="btn btn-outline-secondary btn-sm"
                     t-on-click.stop="() => this.onStepNumber(-1)"
-                    t-att-disabled="state.isLoading">
+                    t-att-disabled="state.isLoading || !numberInput.canStep()"
+                    t-att-title="numberInput.stepHint()">
                     <i class="fa fa-minus"/>
                 </button>
                 <input
@@ -29,7 +30,8 @@
                 />
                 <button class="btn btn-outline-secondary btn-sm"
                     t-on-click.stop="() => this.onStepNumber(1)"
-                    t-att-disabled="state.isLoading">
+                    t-att-disabled="state.isLoading || !numberInput.canStep()"
+                    t-att-title="numberInput.stepHint()">
                     <i class="fa fa-plus"/>
                 </button>
                 <!-- The slider moves in steps of its width on the screen: exact numbers go here -->

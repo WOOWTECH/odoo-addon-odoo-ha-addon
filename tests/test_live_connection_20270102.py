@@ -207,6 +207,30 @@ class TestLiveConnection(_CommittedCase):
         with self._transaction() as env:
             self.assertEqual(self._entities(env, self.instance_id)['sensor.added'].name, 'Added')
 
+    def test_category_of_the_entities(self):
+        """Entities from before the field was added get it with the next connection"""
+        def entry(category):
+            return [{'entity_id': 'number.live', 'name': 'Live', 'labels': [], 'entity_category': category}]
+
+        home_assistant = self._connect(
+            states={'number.live': '0', 'light.live': 'on'}, registries={'entity': entry('config')})
+
+        def category():
+            with self._transaction() as env:
+                entities = self._entities(env, self.instance_id)
+                self.assertFalse(entities['light.live'].entity_category)
+                return entities['number.live'].entity_category
+        self._wait(lambda: category() == 'config', "the category did not arrive")
+        home_assistant.registries['entity'] = entry(None)
+        home_assistant.event('entity_registry_updated', {
+            'action': 'update', 'entity_id': 'number.live', 'changes': {'entity_category': 'config'}})
+        self._wait(lambda: not category(), "the change did not arrive")
+
+        with self._transaction() as env:
+            env.cr.execute("UPDATE ha_entity SET entity_category = 'config' WHERE ha_instance_id = %s", [self.instance_id])
+        self.service._sync_entity_categories_from_ha(entry('diagnostic'))
+        self.assertEqual(category(), 'diagnostic')
+
     def test_data_time_follows_the_answers(self):
         """An open connection is no proof: the time stands still as soon as Home Assistant is silent"""
         home_assistant = self._connect(states={'sensor.live': '0'})

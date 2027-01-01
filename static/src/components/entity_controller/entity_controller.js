@@ -142,7 +142,7 @@ export class EntityController extends Component {
 
   // The controls are disabled then
   get isUnavailable() {
-    return isUnavailable(this.state.entityState, this.domain);
+    return isUnavailable(this.state.entityState);
   }
 
   // Number: the slider shows the same value as the input, which takes exact numbers
