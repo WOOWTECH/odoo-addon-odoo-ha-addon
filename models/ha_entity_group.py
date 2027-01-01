@@ -13,6 +13,9 @@ class HAEntityGroup(models.Model):
     _description = 'Home Assistant Entity Group'
     _order = 'sequence, name'
 
+    # portal.mixin: whoever has it reads and writes the messages of the record
+    access_token = fields.Char(groups='odoo_ha_addon.group_ha_manager')
+
     ha_instance_id = fields.Many2one(
         'ha.instance',
         string='HA Instance',
@@ -66,7 +69,7 @@ class HAEntityGroup(models.Model):
         'user_id',                    # res.users 的 ID 欄位
         string='Authorized Users',
         help='Users who can access this entity group and its entities. '
-             'Leave empty to make this group public (accessible by all users with instance access).',
+             'Without users only Home Assistant Managers can access it.',
         tracking=True
     )
 
@@ -115,14 +118,23 @@ class HAEntityGroup(models.Model):
         return records
 
     def write(self, vals):
+        # The portal tokens of the entities that leave, or of all of them when
+        # the group is archived: the token that came with the share ends too
+        entities = self.sudo().entity_ids if {'entity_ids', 'active'} & set(vals) else self.env['ha.entity']
         res = super().write(vals)
         if self._AUTHZ_FIELDS.intersection(vals):
             self.env.registry.clear_cache()
+        if not vals.get('active', True):
+            self.env['ha.entity.share']._reset_portal_tokens(entities, self)
+        elif 'entity_ids' in vals:
+            self.env['ha.entity.share']._reset_portal_tokens(entities - self.sudo().entity_ids)
         return res
 
     def unlink(self):
+        entities = self.sudo().entity_ids
         res = super().unlink()
         self.env.registry.clear_cache()
+        self.env['ha.entity.share']._reset_portal_tokens(entities)
         return res
 
     # ========================================

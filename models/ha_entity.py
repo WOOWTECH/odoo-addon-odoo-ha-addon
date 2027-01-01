@@ -7,6 +7,7 @@ from .common.utils import (
     parse_iso_datetime, parse_domain_from_entitiy_id, ensure_ha_manager, ensure_ha_entity_control,
     notify_ha_not_updated,
 )
+from .common.error_policy import public_error
 from .common.hass_rest_api import HassRestApi
 
 _logger = logging.getLogger(__name__)
@@ -28,6 +29,9 @@ class HAEntity(models.Model):
          'unique(entity_id, ha_instance_id)',
          'Entity ID must be unique per HA instance')
     ]
+
+    # portal.mixin: whoever has it reads and writes the messages of the record
+    access_token = fields.Char(groups='odoo_ha_addon.group_ha_manager')
 
     entity_id = fields.Char(string='Entity ID', required=True, index=True, copy=False)
     domain = fields.Char(string='Domain', required=True)
@@ -239,6 +243,14 @@ class HAEntity(models.Model):
                           )
                     )
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        records = super().create(vals_list)
+        if any(vals.get('group_ids') for vals in vals_list):
+            # As in write(): the grant applies immediately
+            self.env.registry.clear_cache()
+        return records
+
     def write(self, vals):
         """
         覆寫 write 方法，限制一般用戶只能修改特定欄位。
@@ -265,6 +277,8 @@ class HAEntity(models.Model):
             # Entity-group membership drives the HA User ir.rules; drop the
             # cached rule domains so a grant/revoke applies immediately.
             self.env.registry.clear_cache()
+            # Removed from a shared group: the token that came with it ends too
+            self.env['ha.entity.share']._reset_portal_tokens(self)
 
         # 若是從 HA 同步過來的，不再回傳給 HA（防止循環）
         if not self.env.context.get('from_ha_sync'):
@@ -1101,13 +1115,13 @@ class HAEntity(models.Model):
                 }
             }
         except Exception as e:
-            _logger.error(f"Failed to start WebSocket service: {e}")
+            reason, _code = public_error(self.env, e, "Failed to start WebSocket service", _logger)
             return {
                 'type': 'ir.actions.client',
                 'tag': 'display_notification',
                 'params': {
                     'title': _('WebSocket Service'),
-                    'message': _('Start failed: %s') % str(e),
+                    'message': _('Start failed: %s') % reason,
                     'type': 'danger'
                 }
             }
@@ -1133,13 +1147,13 @@ class HAEntity(models.Model):
                 }
             }
         except Exception as e:
-            _logger.error(f"Failed to stop WebSocket service: {e}")
+            reason, _code = public_error(self.env, e, "Failed to stop WebSocket service", _logger)
             return {
                 'type': 'ir.actions.client',
                 'tag': 'display_notification',
                 'params': {
                     'title': _('WebSocket Service'),
-                    'message': _('Stop failed: %s') % str(e),
+                    'message': _('Stop failed: %s') % reason,
                     'type': 'danger'
                 }
             }
@@ -1248,13 +1262,13 @@ class HAEntity(models.Model):
             }
 
         except Exception as e:
-            _logger.error(f"Failed to toggle automation {self.entity_id}: {e}", exc_info=True)
+            reason, _code = public_error(self.env, e, f"Failed to toggle automation {self.entity_id}", _logger)
             return {
                 'type': 'ir.actions.client',
                 'tag': 'display_notification',
                 'params': {
                     'title': _('Toggle Failed'),
-                    'message': _('Failed to toggle automation: %s') % str(e),
+                    'message': _('Failed to toggle automation: %s') % reason,
                     'type': 'danger',
                     'sticky': True,
                 }
@@ -1299,13 +1313,13 @@ class HAEntity(models.Model):
             }
 
         except Exception as e:
-            _logger.error(f"Failed to trigger automation {self.entity_id}: {e}", exc_info=True)
+            reason, _code = public_error(self.env, e, f"Failed to trigger automation {self.entity_id}", _logger)
             return {
                 'type': 'ir.actions.client',
                 'tag': 'display_notification',
                 'params': {
                     'title': _('Trigger Failed'),
-                    'message': _('Failed to trigger automation: %s') % str(e),
+                    'message': _('Failed to trigger automation: %s') % reason,
                     'type': 'danger',
                     'sticky': True,
                 }
@@ -1352,13 +1366,13 @@ class HAEntity(models.Model):
             }
 
         except Exception as e:
-            _logger.error(f"Failed to run script {self.entity_id}: {e}", exc_info=True)
+            reason, _code = public_error(self.env, e, f"Failed to run script {self.entity_id}", _logger)
             return {
                 'type': 'ir.actions.client',
                 'tag': 'display_notification',
                 'params': {
                     'title': _('Script Failed'),
-                    'message': _('Failed to run script: %s') % str(e),
+                    'message': _('Failed to run script: %s') % reason,
                     'type': 'danger',
                     'sticky': True,
                 }
@@ -1403,13 +1417,13 @@ class HAEntity(models.Model):
             }
 
         except Exception as e:
-            _logger.error(f"Failed to toggle script {self.entity_id}: {e}", exc_info=True)
+            reason, _code = public_error(self.env, e, f"Failed to toggle script {self.entity_id}", _logger)
             return {
                 'type': 'ir.actions.client',
                 'tag': 'display_notification',
                 'params': {
                     'title': _('Toggle Failed'),
-                    'message': _('Failed to toggle script: %s') % str(e),
+                    'message': _('Failed to toggle script: %s') % reason,
                     'type': 'danger',
                     'sticky': True,
                 }
@@ -1463,13 +1477,13 @@ class HAEntity(models.Model):
             }
 
         except Exception as e:
-            _logger.error(f"Failed to activate scene {self.entity_id}: {e}", exc_info=True)
+            reason, _code = public_error(self.env, e, f"Failed to activate scene {self.entity_id}", _logger)
             return {
                 'type': 'ir.actions.client',
                 'tag': 'display_notification',
                 'params': {
                     'title': _('Activation Failed'),
-                    'message': _('Failed to activate scene: %s') % str(e),
+                    'message': _('Failed to activate scene: %s') % reason,
                     'type': 'danger',
                     'sticky': True,
                 }

@@ -16,6 +16,7 @@ import time
 
 import psycopg2
 
+from odoo.addons.odoo_ha_addon.models.common.error_policy import public_error
 from odoo.addons.odoo_ha_addon.models.common.websocket_state import (
     CONNECTED,
     CONNECTING,
@@ -410,7 +411,8 @@ def _restart_instance(env, instance_id, force):
                     'The current connection did not end in time. It is replaced as soon as it ends.'))
             time.sleep(0.1)
     except Exception as e:
-        _logger.error(f"Failed to restart WebSocket service for {db_name} instance {instance_id}: {e}")
-        return _restart_result(env._('Restart failed: %s') % str(e))
+        reason, _code = public_error(
+            env, e, f"Failed to restart WebSocket service for {db_name} instance {instance_id}", _logger)
+        return _restart_result(env._('Restart failed: %s') % reason)
 
     return _restart_result(env._('WebSocket service restarted (instance %d)') % instance_id, success=True, count=1)

@@ -466,7 +466,7 @@ The addon implements a two-tier permission system inspired by Odoo's Point of Sa
 | 6 | `ha.entity.history` | HA Manager | Full CRUD | All history |
 | 7 | `ha.area` | HA User | Read | Areas of instances reachable via groups |
 | 8 | `ha.area` | HA Manager | Full CRUD | All areas |
-| 9 | `ha.entity.group` | HA User | Full CRUD | Public groups OR groups assigned to user |
+| 9 | `ha.entity.group` | HA User | Read | Active groups assigned to user |
 | 10 | `ha.entity.group` | HA Manager | Full CRUD | All groups |
 | 11-12 | `ha.entity.group.tag` | User/Manager | Read / Full | Tags reachable via groups / All tags |
 | 13-14 | `ha.entity.tag` | User/Manager | Read / Full | Tags on authorized entities / All tags |

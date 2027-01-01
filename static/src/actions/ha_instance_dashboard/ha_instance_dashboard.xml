@@ -77,8 +77,8 @@
 
                     <!-- Card Body -->
                     <div class="card-body">
-                      <!-- Instance URL -->
-                      <div class="mb-3">
+                      <!-- Instance URL：後端只給 HA Manager -->
+                      <div t-if="instance.api_url" class="mb-3">
                         <small class="text-muted d-block mb-1">
                           <i class="fa fa-link me-1"/>
                           Connection URL

@@ -10,7 +10,7 @@
             <list string="HA Instances" decoration-muted="not active">
                 <field name="sequence" widget="handle"/>
                 <field name="name"/>
-                <field name="api_url"/>
+                <field name="api_url" groups="odoo_ha_addon.group_ha_manager"/>
                 <field name="websocket_status" widget="badge"
                        decoration-success="websocket_status == 'connected'"
                        decoration-danger="websocket_status == 'error'"
@@ -66,6 +66,7 @@
                             string="Test Connection"
                             type="object"
                             class="oe_highlight"
+                            groups="odoo_ha_addon.group_ha_manager"
                             icon="fa-plug"/>
                     <button name="action_sync_registry"
                             string="Sync Registry"
@@ -135,8 +136,8 @@
 
                     <group>
                         <group name="connection_info" string="Connection Information">
-                            <field name="api_url" placeholder="http://homeassistant.local:8123"/>
-                            <field name="ws_url" readonly="1"/>
+                            <field name="api_url" placeholder="http://homeassistant.local:8123" groups="odoo_ha_addon.group_ha_manager"/>
+                            <field name="ws_url" readonly="1" groups="odoo_ha_addon.group_ha_manager"/>
                             <field name="api_token" password="True" groups="odoo_ha_addon.group_ha_manager"/>
                         </group>
                         <group name="settings" string="Settings">
@@ -146,7 +147,7 @@
                         </group>
                     </group>
 
-                    <group string="Instance Identification" invisible="not ha_instance_uuid">
+                    <group string="Instance Identification" invisible="not ha_instance_uuid" groups="odoo_ha_addon.group_ha_manager">
                         <group>
                             <field name="ha_instance_uuid" readonly="1" string="URL Fingerprint"/>
                             <field name="last_api_url" readonly="1" string="Previous URL"/>
@@ -175,7 +176,7 @@
         <field name="arch" type="xml">
             <kanban class="o_kanban_mobile">
                 <field name="name"/>
-                <field name="api_url"/>
+                <field name="api_url" groups="odoo_ha_addon.group_ha_manager"/>
                 <field name="websocket_status"/>
                 <field name="entity_count"/>
                 <field name="active"/>
@@ -188,7 +189,7 @@
                                         <field name="name"/>
                                     </strong>
                                     <div class="o_kanban_record_subtitle">
-                                        <field name="api_url"/>
+                                        <field name="api_url" groups="odoo_ha_addon.group_ha_manager"/>
                                     </div>
                                 </div>
                                 <div>
@@ -228,7 +229,7 @@
             <search string="Search HA Instances">
                 <field name="name" string="Instance Name"
                        filter_domain="['|', ('name', 'ilike', self), ('description', 'ilike', self)]"/>
-                <field name="api_url"/>
+                <field name="api_url" groups="odoo_ha_addon.group_ha_manager"/>
                 <separator/>
                 <filter string="Active" name="active" domain="[('active', '=', True)]"/>
                 <filter string="Inactive" name="inactive" domain="[('active', '=', False)]"/>

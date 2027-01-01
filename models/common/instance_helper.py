@@ -12,6 +12,8 @@ HA Instance Helper - 統一的實例選擇邏輯
 """
 import logging
 
+from odoo.exceptions import AccessError
+
 _logger = logging.getLogger(__name__)
 
 
@@ -24,6 +26,19 @@ class HAInstanceHelper:
     2. User preference (res.users.current_ha_instance_id)
     3. 第一個可存取的活躍實例 (ordered by sequence, id, filtered by user permissions)
     """
+
+    @staticmethod
+    def _accessible(env, instance_id):
+        """
+        The active instance with this id if the user of ``env`` may still read
+        it (record rules), else an empty recordset: after a revoked access the
+        next choice is used instead of an instance that only gives errors.
+        """
+        Instance = env['ha.instance']
+        try:
+            return Instance.search([('id', '=', instance_id), ('active', '=', True)], limit=1)
+        except AccessError:
+            return Instance
 
     @staticmethod
     def get_current_instance(env, logger=None):
@@ -60,11 +75,8 @@ class HAInstanceHelper:
         if request and hasattr(request, 'session'):
             session_instance_id = request.session.get('current_ha_instance_id')
             if session_instance_id:
-                # 驗證該實例是否存在且活躍
-                instance = env['ha.instance'].sudo().search([
-                    ('id', '=', session_instance_id),
-                    ('active', '=', True)
-                ], limit=1)
+                # 驗證該實例是否存在、活躍，且目前使用者仍有權限
+                instance = HAInstanceHelper._accessible(env, session_instance_id)
                 if instance:
                     logger.debug(f"Using instance from session: {instance.name} (ID: {instance.id})")
                     return instance.id
@@ -86,11 +98,8 @@ class HAInstanceHelper:
         user_preference_id = None
         if hasattr(env.user, 'current_ha_instance_id') and env.user.current_ha_instance_id:
             user_preference_id = env.user.current_ha_instance_id.id
-            # 驗證該實例是否存在且活躍
-            instance = env['ha.instance'].sudo().search([
-                ('id', '=', user_preference_id),
-                ('active', '=', True)
-            ], limit=1)
+            # 驗證該實例是否存在、活躍，且目前使用者仍有權限
+            instance = HAInstanceHelper._accessible(env, user_preference_id)
             if instance:
                 # 如果有 session 失效，發送 fallback 通知
                 if session_instance_id:
@@ -112,7 +121,10 @@ class HAInstanceHelper:
                 logger.warning(f"User preference instance ID {user_preference_id} is invalid")
 
         # 3. 使用第一個可存取的活躍實例（按 sequence, id 排序，考慮使用者權限）
-        accessible_instances = env['ha.instance'].get_accessible_instances()
+        try:
+            accessible_instances = env['ha.instance'].get_accessible_instances()
+        except AccessError:
+            accessible_instances = None  # no Home Assistant rights at all
         first_instance = accessible_instances[:1] if accessible_instances else env['ha.instance'].browse()
         if first_instance:
             # 如果是從其他來源降級，發送 fallback 通知

@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [18.0.7.13] - 2027-01-02
+
+### Changed
+
+- An entity group without authorized users is visible to HA Managers only, in the list as well as its entities, history, live updates and controls. Before, HA Users saw the group in the list but could not open its entities. **After the upgrade, add the users to the groups that are meant for them**
+- Archiving an entity group or an instance takes effect everywhere at once. Archived instances no longer appear for HA Users
+- Connection settings (API URL, WebSocket URL, configuration URL of devices) and the connection test are for HA Managers. Everybody else sees the name and the status of an instance
+- On the portal, a shared device gives access to its entities with the permission of the share, as its page shows them. If several shares cover an entity, the highest permission counts
+
+### Fixed
+
+- Error messages are plain sentences ("Home Assistant did not answer in time. Please try again.") instead of technical texts. The server log has the details
+- Administrators who are not HA Managers can open and save the Odoo settings
+- A user who lost access to the instance selected last gets another available instance instead of an error
+
 ## [18.0.7.12] - 2026-12-29
 
 ### Fixed

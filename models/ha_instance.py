@@ -6,6 +6,7 @@ from odoo.tools import format_datetime
 import logging
 from datetime import datetime
 from odoo.addons.odoo_ha_addon.models.common.hass_rest_api import HassRestApi
+from odoo.addons.odoo_ha_addon.models.common.error_policy import public_error
 from odoo.addons.odoo_ha_addon.models.common.utils import ensure_ha_manager
 from odoo.addons.odoo_ha_addon.models.common.ws_config import (
     WS_CLOSE_TIMEOUT,
@@ -47,6 +48,7 @@ class HAInstance(models.Model):
     api_url = fields.Char(
         string='API URL',
         required=True,
+        groups='odoo_ha_addon.group_ha_manager',  # Connection settings are for HA managers only
         help='Home Assistant API URL, for example: http://homeassistant.local:8123'
     )
 
@@ -68,6 +70,7 @@ class HAInstance(models.Model):
 
     ws_url = fields.Char(
         string='WebSocket URL',
+        groups='odoo_ha_addon.group_ha_manager',
         compute='_compute_ws_url',
         store=False,
         help='WebSocket connection URL (computed from the API URL)'
@@ -143,6 +146,7 @@ class HAInstance(models.Model):
 
     ha_instance_uuid = fields.Char(
         string='HA Instance UUID',
+        groups='odoo_ha_addon.group_ha_manager',
         help='Unique identifier of the Home Assistant instance (SHA256 hash of the API URL)',
         readonly=True,
         copy=False,
@@ -151,6 +155,7 @@ class HAInstance(models.Model):
 
     last_api_url = fields.Char(
         string='Previous API URL',
+        groups='odoo_ha_addon.group_ha_manager',
         help='API URL used last time (to detect URL changes)',
         readonly=True,
         copy=False
@@ -264,6 +269,14 @@ class HAInstance(models.Model):
     def write(self, vals):
         """更新實例時的處理"""
         result = super(HAInstance, self).write(vals)
+
+        if 'active' in vals:
+            # 停用的實例不再授權任何人：規則快取與 portal 令牌立即失效
+            self.env.registry.clear_cache()
+            if not vals['active']:
+                Share = self.env['ha.entity.share'].sudo()
+                shares = Share.search([('ha_instance_id', 'in', self.ids)])
+                Share._reset_portal_tokens(*shares._get_share_targets())
 
         # 如果修改了 API URL，自動更新 fingerprint
         # 使用 context flag 避免無限遞迴
@@ -435,6 +448,7 @@ class HAInstance(models.Model):
         Returns:
             dict: 測試結果 {success: bool, message: str, data: dict}
         """
+        ensure_ha_manager(self.env)
         self.ensure_one()
 
         try:
@@ -471,7 +485,7 @@ class HAInstance(models.Model):
                         if auth_msg.get('type') != 'auth_required':
                             return {
                                 'success': False,
-                                'message': _("Expected auth_required, got %s", auth_msg.get('type')),
+                                'message': _("The server at this API URL does not answer like Home Assistant."),
                                 'data': {}
                             }
 
@@ -502,7 +516,7 @@ class HAInstance(models.Model):
                         else:
                             return {
                                 'success': False,
-                                'message': _("Authentication failed: %s", auth_result.get('message') or _('Unknown error')),
+                                'message': _("Authentication failed: Home Assistant did not accept the access token."),
                                 'data': {}
                             }
 
@@ -513,15 +527,18 @@ class HAInstance(models.Model):
                         'data': {}
                     }
                 except websockets.exceptions.WebSocketException as e:
+                    _logger.warning(f"Connection test of instance {self.id}: no WebSocket: {e}")
                     return {
                         'success': False,
-                        'message': _('WebSocket error: %s', e),
+                        'message': _("The server at this API URL does not answer like Home Assistant."),
                         'data': {}
                     }
                 except Exception as e:
+                    _logger.warning(f"Connection test of instance {self.id} failed: {e}", exc_info=True)
                     return {
                         'success': False,
-                        'message': _('Connection error: %s', e),
+                        'message': _("Home Assistant cannot be reached. Please check that it is running and that "
+                                     "the API URL is correct."),
                         'data': {}
                     }
 
@@ -532,10 +549,10 @@ class HAInstance(models.Model):
             return result
 
         except Exception as e:
-            _logger.error(f"Failed to test HA connection: {str(e)}")
+            message, _code = public_error(self.env, e, "Failed to test the HA connection", _logger)
             return {
                 'success': False,
-                'message': str(e),
+                'message': message,
                 'data': {}
             }
 
@@ -549,6 +566,7 @@ class HAInstance(models.Model):
         Note: 此方法只測試連接，不會寫入資料庫。
               Fingerprint 會在 Save 時自動更新（透過 write() 方法）。
         """
+        ensure_ha_manager(self.env)
         self.ensure_one()
 
         # 計算當前 URL 的 fingerprint
@@ -791,13 +809,13 @@ class HAInstance(models.Model):
             }
 
         except Exception as e:
-            _logger.error(f"Failed to sync entities for {self.name}: {str(e)}", exc_info=True)
+            reason, _code = public_error(self.env, e, f"Failed to sync entities for {self.name}", _logger)
             return {
                 'type': 'ir.actions.client',
                 'tag': 'display_notification',
                 'params': {
                     'title': _('Entity Sync Failed'),
-                    'message': _("Failed to sync entities: %s", e),
+                    'message': _("Failed to sync entities: %s", reason),
                     'type': 'danger',
                     'sticky': True,
                 }
@@ -888,13 +906,13 @@ class HAInstance(models.Model):
             }
 
         except Exception as e:
-            _logger.error(f"Failed to sync history for {self.name}: {str(e)}", exc_info=True)
+            reason, _code = public_error(self.env, e, f"Failed to sync history for {self.name}", _logger)
             return {
                 'type': 'ir.actions.client',
                 'tag': 'display_notification',
                 'params': {
                     'title': _('History Sync Failed'),
-                    'message': _("Failed to sync history: %s", e),
+                    'message': _("Failed to sync history: %s", reason),
                     'type': 'danger',
                     'sticky': True,
                 }
@@ -940,9 +958,9 @@ class HAInstance(models.Model):
                     _logger.warning(f"Failed to restart WebSocket for instance {instance.id}: {error_msg}")
 
             except Exception as e:
-                error_str = str(e)
-                failed_instances.append(f"{instance.name} (Exception: {error_str})")
-                _logger.error(f"Exception while restarting WebSocket for instance {instance.id}: {error_str}")
+                reason, _code = public_error(
+                    self.env, e, f"Exception while restarting WebSocket for instance {instance.id}", _logger)
+                failed_instances.append(f"{instance.name} ({reason})")
 
         # 構建通知訊息
         if total_count == 1:
@@ -1149,10 +1167,10 @@ class HAInstance(models.Model):
             }
 
         except Exception as e:
-            _logger.error(f"清除實例資料失敗: {str(e)}", exc_info=True)
+            error, _code = public_error(self.env, e, "清除實例資料失敗", _logger)
             return {
                 'success': False,
-                'error': str(e)
+                'error': error
             }
 
     def action_clear_data(self):

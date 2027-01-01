@@ -12,7 +12,9 @@ class ResConfigSettings(models.TransientModel):
     # ==================== HA Instance 選擇器 ====================
 
     def _default_ha_instance(self):
-        """預設選擇最近修改的 HA Instance"""
+        """預設選擇最近修改的 HA Instance；不是 HA 管理員的系統管理員沒有這個區塊"""
+        if not self.env.user.has_group('odoo_ha_addon.group_ha_manager'):
+            return self.env['ha.instance']
         active_model = self.env.context.get('active_model', '')
         if active_model == 'ha.instance':
             return self.env.context.get('active_id')

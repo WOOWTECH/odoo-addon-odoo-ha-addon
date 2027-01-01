@@ -290,7 +290,7 @@ env.user.current_ha_instance_id
 2. **Verify Entity Group Access**:
    - Go to: Settings > Home Assistant > Entity Groups
    - Check which groups user is assigned to
-   - Public groups (no users assigned) are visible to all HA users
+   - Groups without users are visible to HA Managers only
 
 3. **Check Instance Permissions**:
    ```python

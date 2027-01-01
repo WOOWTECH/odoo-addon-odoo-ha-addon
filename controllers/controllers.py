@@ -6,6 +6,7 @@ from odoo.http import request
 import logging
 import time
 from psycopg2 import errors as psycopg2_errors
+from odoo.addons.odoo_ha_addon.models.common.error_policy import SYSTEM_ERROR, error_sentence, public_error
 from odoo.addons.odoo_ha_addon.models.common.instance_helper import HAInstanceHelper
 from odoo.addons.odoo_ha_addon.models.common.service_policy import (
     ENTITY_REFERENCE_KEYS,
@@ -61,6 +62,20 @@ def _manager_required_response():
         'success': False,
         'error': _('Home Assistant Manager permission required'),
         'error_type': 'access_denied',
+    }
+
+
+def _error_response(error, context):
+    """The answer for an exception: the details go to the log, never to the browser"""
+    message, code = public_error(request.env, error, context, _logger)
+    return {'success': False, 'error': message, 'error_type': code}
+
+
+def _instance_denied_response():
+    return {
+        'success': False,
+        'error': _('HA instance not found or access denied'),
+        'error_type': 'instance_not_found',
     }
 
 
@@ -175,13 +190,14 @@ class AwesomeDashboard(http.Controller):
             }
 
         # 檢查實例是否已配置（有 API URL 和 token）
-        # api_token 欄位只開放給 group_ha_manager；這裡只需要「是否存在」，
+        # api_url、api_token 欄位只開放給 group_ha_manager；這裡只需要「是否存在」，
         # 用 sudo 讀布林值，避免一般 HA User 因欄位權限而無法使用已授權的實例。
         # （存取授權由上方套用 ir.rule 的 search 與各路由自己的檢查負責）
         has_token = bool(instance.sudo().api_token)
-        if not instance.api_url or not has_token:
+        has_url = bool(instance.sudo().api_url)
+        if not has_url or not has_token:
             missing_fields = []
-            if not instance.api_url:
+            if not has_url:
                 missing_fields.append('API URL')
             if not has_token:
                 missing_fields.append('API Token')
@@ -229,7 +245,7 @@ class AwesomeDashboard(http.Controller):
             _logger.debug("Request environment not available")
             return {
                 'success': False,
-                'error': 'Request environment not available',
+                'error': error_sentence(request.env, SYSTEM_ERROR),
                 'error_type': 'system_error'
             }
 
@@ -268,7 +284,8 @@ class AwesomeDashboard(http.Controller):
                 _logger.error(f"WebSocket client returned invalid format: {type(result)}")
                 return {
                     'success': False,
-                    'error': 'Invalid response format from WebSocket client'
+                    'error': error_sentence(request.env, SYSTEM_ERROR),
+                    'error_type': SYSTEM_ERROR
                 }
 
             # 確保有 success 欄位
@@ -276,12 +293,13 @@ class AwesomeDashboard(http.Controller):
                 _logger.warning("WebSocket client response missing 'success' field")
                 return {
                     'success': False,
-                    'error': 'Invalid response structure'
+                    'error': error_sentence(request.env, SYSTEM_ERROR),
+                    'error_type': SYSTEM_ERROR
                 }
 
             # 確保失敗時有 error 欄位
             if not result.get('success') and 'error' not in result:
-                result['error'] = 'Unknown error'
+                result['error'] = error_sentence(request.env, SYSTEM_ERROR)
 
             # 確保成功時有 data 欄位
             if result.get('success') and 'data' not in result:
@@ -297,12 +315,7 @@ class AwesomeDashboard(http.Controller):
             return result
 
         except Exception as e:
-            _logger.error(f"Controller WebSocket API call failed: {e}")
-            _logger.debug(f"Exception details: {str(e)}", exc_info=True)
-            return {
-                'success': False,
-                'error': str(e)
-            }
+            return _error_response(e, f"Controller WebSocket API call failed ({message_type})")
 
     def _standardize_response(self, result):
         """
@@ -319,7 +332,8 @@ class AwesomeDashboard(http.Controller):
             _logger.warning(f"Standardizing non-dict response: {type(result)}")
             return {
                 'success': False,
-                'error': 'Invalid response format'
+                'error': error_sentence(request.env, SYSTEM_ERROR),
+                'error_type': SYSTEM_ERROR
             }
 
         success = result.get('success', False)
@@ -330,10 +344,14 @@ class AwesomeDashboard(http.Controller):
                 'data': result.get('data', {})
             }
         else:
-            return {
+            response = {
                 'success': False,
-                'error': result.get('error', 'Unknown error')
+                'error': result.get('error') or error_sentence(request.env, SYSTEM_ERROR)
             }
+            error_type = result.get('error_type') or result.get('error_code')
+            if error_type:
+                response['error_type'] = error_type
+            return response
 
     @http.route('/odoo_ha_addon/hardware_info', type='json', auth='user')
     def get_hardware_info(self, ha_instance_id=None):
@@ -498,10 +516,7 @@ class AwesomeDashboard(http.Controller):
         else:
             # 確保失敗時也返回一致的格式
             _logger.error(f"Failed to get HA URLs: {result.get('error')}")
-            return self._standardize_response({
-                'success': False,
-                'error': result.get('error', 'Unknown error')
-            })
+            return self._standardize_response(result)
 
     @http.route('/odoo_ha_addon/websocket_restart', type='json', auth='user')
     def restart_websocket(self, ha_instance_id=None, force=False):
@@ -558,7 +573,8 @@ class AwesomeDashboard(http.Controller):
                 if ha_instance_id is None:
                     return {
                         'success': False,
-                        'error': 'No active HA instance available'
+                        'error': _('No active HA instance available'),
+                        'error_type': 'no_instance'
                     }
 
             # 必須是正整數：0/False/'' 不能落入「重啟所有實例」分支
@@ -606,11 +622,7 @@ class AwesomeDashboard(http.Controller):
             }
 
         except Exception as e:
-            _logger.error(f"Failed to restart WebSocket: {e}")
-            return {
-                'success': False,
-                'error': str(e)
-            }
+            return _error_response(e, "Failed to restart WebSocket")
 
     @http.route('/odoo_ha_addon/websocket_status', type='json', auth='user')
     def get_websocket_status(self, ha_instance_id=None):
@@ -662,17 +674,15 @@ class AwesomeDashboard(http.Controller):
                 if ha_instance_id is None:
                     return self._standardize_response({
                         'success': False,
-                        'error': 'No active HA instance available'
+                        'error': _('No active HA instance available'),
+                        'error_type': 'no_instance'
                     })
 
             # 取得實例資料（ir.rule 會自動檢查權限）
             # 移除 .sudo() 以確保只能訪問授權的實例
             instance = self._search_visible_instance(ha_instance_id)
             if not instance:
-                return self._standardize_response({
-                    'success': False,
-                    'error': f'HA instance with ID {ha_instance_id} not found or access denied'
-                })
+                return _instance_denied_response()
             ha_instance_id = instance.id
 
             # 使用 thread manager 的狀態檢查（更準確）
@@ -705,11 +715,7 @@ class AwesomeDashboard(http.Controller):
             })
 
         except Exception as e:
-            _logger.error(f"Failed to get WebSocket status: {e}")
-            return self._standardize_response({
-                'success': False,
-                'error': str(e)
-            })
+            return _error_response(e, "Failed to get WebSocket status")
 
     @http.route('/odoo_ha_addon/areas', type='json', auth='user')
     def get_areas(self, ha_instance_id=None):
@@ -762,16 +768,14 @@ class AwesomeDashboard(http.Controller):
             if ha_instance_id is None:
                 return self._standardize_response({
                     'success': False,
-                    'error': 'No active HA instance available'
+                    'error': _('No active HA instance available'),
+                    'error_type': 'no_instance'
                 })
 
         # Phase 3: 取得實例（search 會套用 ir.rule；browse().exists() 不會）
         instance = self._search_visible_instance(ha_instance_id)
         if not instance:
-            return self._standardize_response({
-                'success': False,
-                'error': f'HA instance with ID {ha_instance_id} not found or access denied'
-            })
+            return _instance_denied_response()
         ha_instance_id = instance.id
 
         # 只有 HA Manager 觸發從 HA 的完整 sudo 同步；一般使用者只讀現有 areas
@@ -819,16 +823,12 @@ class AwesomeDashboard(http.Controller):
                     _logger.error(f"Failed to get areas after {max_retries} attempts due to serialization conflicts")
                     return self._standardize_response({
                         'success': False,
-                        'error': 'Database conflict, please try again'
+                        'error': _('Somebody else is changing the same data. Please try again.')
                     })
 
             except Exception as e:
-                _logger.error(f"Failed to get areas: {e}", exc_info=True)
                 request.env.cr.rollback()
-                return self._standardize_response({
-                    'success': False,
-                    'error': str(e)
-                })
+                return _error_response(e, "Failed to get areas")
 
         try:
             # 4. 讀取該實例的 areas (Phase 3: 過濾 ha_instance_id)
@@ -849,11 +849,7 @@ class AwesomeDashboard(http.Controller):
                 }
             })
         except Exception as e:
-            _logger.error(f"Failed to read areas: {e}", exc_info=True)
-            return self._standardize_response({
-                'success': False,
-                'error': str(e)
-            })
+            return _error_response(e, "Failed to read areas")
 
     @http.route('/odoo_ha_addon/entities_by_area', type='json', auth='user')
     def get_entities_by_area(self, area_id, ha_instance_id=None):
@@ -903,7 +899,7 @@ class AwesomeDashboard(http.Controller):
             if not area_id:
                 return self._standardize_response({
                     'success': False,
-                    'error': 'area_id is required'
+                    'error': _('%(field)s is required') % {'field': 'area_id'}
                 })
 
             # Validate area_id is a valid integer
@@ -921,7 +917,8 @@ class AwesomeDashboard(http.Controller):
                 if ha_instance_id is None:
                     return self._standardize_response({
                         'success': False,
-                        'error': 'No active HA instance available'
+                        'error': _('No active HA instance available'),
+                        'error_type': 'no_instance'
                     })
 
             # 查詢該 area 下的所有 entities (Phase 3: 加上 ha_instance_id 過濾)
@@ -947,11 +944,7 @@ class AwesomeDashboard(http.Controller):
             })
 
         except Exception as e:
-            _logger.error(f"Failed to get entities by area: {e}", exc_info=True)
-            return self._standardize_response({
-                'success': False,
-                'error': str(e)
-            })
+            return _error_response(e, "Failed to get entities by area")
 
     @http.route('/odoo_ha_addon/area_dashboard_data', type='json', auth='user')
     def get_area_dashboard_data(self, area_id=None, ha_instance_id=None):
@@ -1028,16 +1021,14 @@ class AwesomeDashboard(http.Controller):
                 if ha_instance_id is None:
                     return self._standardize_response({
                         'success': False,
-                        'error': _('No active HA instance available')
+                        'error': _('No active HA instance available'),
+                        'error_type': 'no_instance'
                     })
 
             # 實例必須是目前用戶看得到的（search 會套用 ir.rule）
             instance = self._search_visible_instance(ha_instance_id)
             if not instance:
-                return self._standardize_response({
-                    'success': False,
-                    'error': f'HA instance with ID {ha_instance_id} not found or access denied'
-                })
+                return _instance_denied_response()
             ha_instance_id = instance.id
 
             # 檢查是否為「未分區」查詢
@@ -1189,11 +1180,7 @@ class AwesomeDashboard(http.Controller):
             })
 
         except Exception as e:
-            _logger.error(f"Failed to get area dashboard data: {e}", exc_info=True)
-            return self._standardize_response({
-                'success': False,
-                'error': str(e)
-            })
+            return _error_response(e, "Failed to get area dashboard data")
 
     def _get_unassigned_area_data(self, ha_instance_id):
         """
@@ -1358,6 +1345,7 @@ class AwesomeDashboard(http.Controller):
                     return self._standardize_response({
                         'success': False,
                         'error': _('No HA instance available'),
+                        'error_type': 'no_instance'
                     })
             instance_id = _positive_int(ha_instance_id)
             validation = self._validate_instance(instance_id)
@@ -1399,11 +1387,7 @@ class AwesomeDashboard(http.Controller):
             return self._standardize_response(result)
 
         except Exception as e:
-            _logger.error(f"Failed to call service {domain}.{service}: {e}", exc_info=True)
-            return self._standardize_response({
-                'success': False,
-                'error': str(e)
-            })
+            return _error_response(e, f"Failed to call service {domain}.{service}")
 
     def _authorize_service_call(self, instance, domain, service, service_data):
         """
@@ -1524,6 +1508,7 @@ class AwesomeDashboard(http.Controller):
 
             # 取得當前實例 ID
             current_instance_id = self._get_current_instance()
+            is_manager = _is_ha_manager()
 
             return self._standardize_response({
                 'success': True,
@@ -1531,7 +1516,8 @@ class AwesomeDashboard(http.Controller):
                     'instances': [{
                         'id': inst.id,
                         'name': inst.name,
-                        'api_url': inst.api_url,
+                        # 網址是連線設定，只給 manager
+                        **({'api_url': inst.api_url} if is_manager else {}),
                         'description': inst.description or '',
                         'is_active': inst.active,
                         'websocket_status': inst.websocket_status,
@@ -1633,11 +1619,7 @@ class AwesomeDashboard(http.Controller):
             })
 
         except Exception as e:
-            _logger.error(f"Failed to switch HA instance: {e}", exc_info=True)
-            return self._standardize_response({
-                'success': False,
-                'error': str(e)
-            })
+            return _error_response(e, "Failed to switch HA instance")
 
     # ====================================
     # Glances Dashboard APIs
@@ -1682,6 +1664,7 @@ class AwesomeDashboard(http.Controller):
                 return self._standardize_response({
                     'success': False,
                     'error': _('No HA instance available'),
+                    'error_type': 'no_instance'
                 })
         ha_instance_id = _positive_int(ha_instance_id)
         if not ha_instance_id:
@@ -1793,6 +1776,7 @@ class AwesomeDashboard(http.Controller):
                 return self._standardize_response({
                     'success': False,
                     'error': _('No HA instance available'),
+                    'error_type': 'no_instance'
                 })
         ha_instance_id = _positive_int(ha_instance_id)
         if not ha_instance_id:
@@ -1941,7 +1925,8 @@ class AwesomeDashboard(http.Controller):
             if ha_instance_id is None:
                 return self._standardize_response({
                     'success': False,
-                    'error': _('No active HA instance available')
+                    'error': _('No active HA instance available'),
+                    'error_type': 'no_instance'
                 })
 
         # 非 manager 只能查詢自己 ORM 可見（ir.rule）的 entity

@@ -606,6 +606,12 @@ msgid "An unexpected error occurred. Please try again."
 msgstr ""
 
 #. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/common/error_policy.py:0
+msgid "An unexpected error occurred. The server log has the details."
+msgstr ""
+
+#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_tag_view_form
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_group_tag_view_form
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_group_view_form
@@ -773,7 +779,7 @@ msgstr ""
 #. module: odoo_ha_addon
 #. odoo-python
 #: code:addons/odoo_ha_addon/models/ha_instance.py:0
-msgid "Authentication failed: %s"
+msgid "Authentication failed: Home Assistant did not accept the access token."
 msgstr ""
 
 #. module: odoo_ha_addon
@@ -1210,12 +1216,6 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
 msgid "Connection URL"
-msgstr ""
-
-#. module: odoo_ha_addon
-#. odoo-python
-#: code:addons/odoo_ha_addon/models/ha_instance.py:0
-msgid "Connection error: %s"
 msgstr ""
 
 #. module: odoo_ha_addon
@@ -2202,12 +2202,6 @@ msgid "Existing Shares"
 msgstr ""
 
 #. module: odoo_ha_addon
-#. odoo-python
-#: code:addons/odoo_ha_addon/models/ha_instance.py:0
-msgid "Expected auth_required, got %s"
-msgstr ""
-
-#. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_share__expiry_date
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_share_wizard__expiry_date
 msgid "Expiry Date"
@@ -2673,6 +2667,12 @@ msgid "HA Managers can always view and manage all groups"
 msgstr ""
 
 #. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/controllers/controllers.py:0
+msgid "HA instance not found or access denied"
+msgstr ""
+
+#. module: odoo_ha_addon
 #: model:ir.model,name:odoo_ha_addon.model_ir_http
 msgid "HTTP Routing"
 msgstr ""
@@ -2919,6 +2919,34 @@ msgid "Home Assistant device ID"
 msgstr ""
 
 #. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/common/error_policy.py:0
+msgid ""
+"Home Assistant did not accept the request. Please check the device in Home "
+"Assistant."
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/common/error_policy.py:0
+msgid "Home Assistant did not answer in time. Please try again."
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/common/error_policy.py:0
+msgid ""
+"Home Assistant does not allow this with the access token that is configured."
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/common/error_policy.py:0
+msgid ""
+"Home Assistant does not know this item any more. Please synchronize again."
+msgstr ""
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity_group__entity_ids
 msgid "Home Assistant entities in this group"
 msgstr ""
@@ -3068,13 +3096,6 @@ msgstr ""
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity_group__message_has_error
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity_group__message_has_sms_error
 msgid "If checked, some messages have a delivery error."
-msgstr ""
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_group_view_form
-msgid ""
-"If no users are specified, all users with instance access can view this "
-"group"
 msgstr ""
 
 #. module: odoo_ha_addon
@@ -4819,12 +4840,6 @@ msgstr ""
 #. module: odoo_ha_addon
 #. odoo-python
 #: code:addons/odoo_ha_addon/controllers/portal.py:0
-msgid "Service call failed"
-msgstr ""
-
-#. module: odoo_ha_addon
-#. odoo-python
-#: code:addons/odoo_ha_addon/controllers/portal.py:0
 msgid "Service not allowed for this domain: %s.%s"
 msgstr ""
 
@@ -5026,6 +5041,12 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/device_card/device_card.js:0
 msgid "Some entities moved to other areas"
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/controllers/controllers.py:0
+msgid "Somebody else is changing the same data. Please try again."
 msgstr ""
 
 #. module: odoo_ha_addon
@@ -5501,7 +5522,7 @@ msgstr ""
 
 #. module: odoo_ha_addon
 #. odoo-python
-#: code:addons/odoo_ha_addon/models/common/websocket_client.py:0
+#: code:addons/odoo_ha_addon/models/common/error_policy.py:0
 msgid ""
 "The WebSocket service is not connected. Please check that it is running."
 msgstr ""
@@ -5562,6 +5583,12 @@ msgstr ""
 msgid ""
 "The device being shared. Only one of entity_id, group_id, or device_id must "
 "be set."
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/controllers/portal.py:0
+msgid "The device could not be controlled. Please try again later."
 msgstr ""
 
 #. module: odoo_ha_addon
@@ -5669,18 +5696,6 @@ msgid "The next automatic attempt is at %s."
 msgstr ""
 
 #. module: odoo_ha_addon
-#. odoo-python
-#: code:addons/odoo_ha_addon/models/common/websocket_client.py:0
-msgid "The request record is missing"
-msgstr ""
-
-#. module: odoo_ha_addon
-#. odoo-python
-#: code:addons/odoo_ha_addon/models/common/websocket_client.py:0
-msgid "The request timed out"
-msgstr ""
-
-#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_error_404
 msgid ""
 "The requested resource does not exist or has been removed.\n"
@@ -5689,21 +5704,15 @@ msgstr ""
 
 #. module: odoo_ha_addon
 #. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "The server at this API URL does not answer like Home Assistant."
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-python
 #: code:addons/odoo_ha_addon/models/common/websocket_thread_manager.py:0
 #: code:addons/odoo_ha_addon/models/ha_instance.py:0
 msgid "The server log has the details."
-msgstr ""
-
-#. module: odoo_ha_addon
-#. odoo-python
-#: code:addons/odoo_ha_addon/models/common/websocket_client.py:0
-msgid "The subscription record is missing"
-msgstr ""
-
-#. module: odoo_ha_addon
-#. odoo-python
-#: code:addons/odoo_ha_addon/models/common/websocket_client.py:0
-msgid "The subscription timed out"
 msgstr ""
 
 #. module: odoo_ha_addon
@@ -5717,6 +5726,12 @@ msgstr ""
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity_share__user_id
 msgid "The user this entity/group is shared with."
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/common/error_policy.py:0
+msgid "This Home Assistant does not support this function."
 msgstr ""
 
 #. module: odoo_ha_addon
@@ -5953,12 +5968,6 @@ msgid "Unknown User"
 msgstr ""
 
 #. module: odoo_ha_addon
-#. odoo-python
-#: code:addons/odoo_ha_addon/models/ha_instance.py:0
-msgid "Unknown error"
-msgstr ""
-
-#. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/lock_controller.xml:0
 #: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
@@ -6030,8 +6039,8 @@ msgstr ""
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity_group__user_ids
 msgid ""
-"Users who can access this entity group and its entities. Leave empty to make"
-" this group public (accessible by all users with instance access)."
+"Users who can access this entity group and its entities. Without users only "
+"Home Assistant Managers can access it."
 msgstr ""
 
 #. module: odoo_ha_addon
@@ -6208,12 +6217,6 @@ msgstr ""
 
 #. module: odoo_ha_addon
 #. odoo-python
-#: code:addons/odoo_ha_addon/models/ha_instance.py:0
-msgid "WebSocket error: %s"
-msgstr ""
-
-#. module: odoo_ha_addon
-#. odoo-python
 #: code:addons/odoo_ha_addon/models/res_config_settings.py:0
 msgid "WebSocket heartbeat interval must be between 1 and 60 seconds."
 msgstr ""
@@ -6337,6 +6340,11 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/weather_controller.xml:0
 msgid "Wind:"
+msgstr ""
+
+#. module: odoo_ha_addon
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_group_view_form
+msgid "Without authorized users, only HA Managers can view this group"
 msgstr ""
 
 #. module: odoo_ha_addon

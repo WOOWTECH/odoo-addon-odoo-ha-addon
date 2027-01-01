@@ -636,6 +636,12 @@ msgid "An unexpected error occurred. Please try again."
 msgstr "發生意外錯誤。請重試。"
 
 #. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/common/error_policy.py:0
+msgid "An unexpected error occurred. The server log has the details."
+msgstr "發生未預期的錯誤，詳細內容記錄在伺服器日誌。"
+
+#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_device_tag_view_form
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_group_tag_view_form
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_group_view_form
@@ -803,8 +809,8 @@ msgstr "屬性 (JSON)"
 #. module: odoo_ha_addon
 #. odoo-python
 #: code:addons/odoo_ha_addon/models/ha_instance.py:0
-msgid "Authentication failed: %s"
-msgstr "驗證失敗：%s"
+msgid "Authentication failed: Home Assistant did not accept the access token."
+msgstr "驗證失敗：Home Assistant 不接受這個存取令牌。"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_res_users__ha_entity_group_ids
@@ -1245,12 +1251,6 @@ msgstr "連線設定"
 #: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
 msgid "Connection URL"
 msgstr "連線網址"
-
-#. module: odoo_ha_addon
-#. odoo-python
-#: code:addons/odoo_ha_addon/models/ha_instance.py:0
-msgid "Connection error: %s"
-msgstr "連線錯誤：%s"
 
 #. module: odoo_ha_addon
 #. odoo-python
@@ -2255,12 +2255,6 @@ msgid "Existing Shares"
 msgstr "現有共享"
 
 #. module: odoo_ha_addon
-#. odoo-python
-#: code:addons/odoo_ha_addon/models/ha_instance.py:0
-msgid "Expected auth_required, got %s"
-msgstr "預期收到 auth_required，實際收到 %s"
-
-#. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_share__expiry_date
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_share_wizard__expiry_date
 msgid "Expiry Date"
@@ -2732,6 +2726,12 @@ msgid "HA Managers can always view and manage all groups"
 msgstr "HA Manager 始終可以查看和管理所有群組"
 
 #. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/controllers/controllers.py:0
+msgid "HA instance not found or access denied"
+msgstr "找不到此 HA 實例，或沒有存取權限"
+
+#. module: odoo_ha_addon
 #: model:ir.model,name:odoo_ha_addon.model_ir_http
 msgid "HTTP Routing"
 msgstr "HTTP 路由"
@@ -2978,6 +2978,34 @@ msgid "Home Assistant device ID"
 msgstr "Home Assistant 裝置 ID"
 
 #. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/common/error_policy.py:0
+msgid ""
+"Home Assistant did not accept the request. Please check the device in Home "
+"Assistant."
+msgstr "Home Assistant 沒有接受這個要求，請到 Home Assistant 檢查該裝置。"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/common/error_policy.py:0
+msgid "Home Assistant did not answer in time. Please try again."
+msgstr "Home Assistant 沒有及時回應，請再試一次。"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/common/error_policy.py:0
+msgid ""
+"Home Assistant does not allow this with the access token that is configured."
+msgstr "目前設定的存取令牌沒有這項操作的權限。"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/common/error_policy.py:0
+msgid ""
+"Home Assistant does not know this item any more. Please synchronize again."
+msgstr "Home Assistant 已經沒有這個項目，請重新同步。"
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity_group__entity_ids
 msgid "Home Assistant entities in this group"
 msgstr "此群組中的 Home Assistant 實體"
@@ -3128,13 +3156,6 @@ msgstr "如勾選，表示有新訊息需要您注意。"
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity_group__message_has_sms_error
 msgid "If checked, some messages have a delivery error."
 msgstr "如勾選，表示部分訊息發送失敗。"
-
-#. module: odoo_ha_addon
-#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_group_view_form
-msgid ""
-"If no users are specified, all users with instance access can view this "
-"group"
-msgstr "如果未指定任何使用者，則所有有權訪問該實例的使用者都可以查看此群組"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_instance_form
@@ -4887,12 +4908,6 @@ msgstr "序號"
 #. module: odoo_ha_addon
 #. odoo-python
 #: code:addons/odoo_ha_addon/controllers/portal.py:0
-msgid "Service call failed"
-msgstr "服務呼叫失敗"
-
-#. module: odoo_ha_addon
-#. odoo-python
-#: code:addons/odoo_ha_addon/controllers/portal.py:0
 msgid "Service not allowed for this domain: %s.%s"
 msgstr "此類型不允許的服務：%s.%s"
 
@@ -5097,6 +5112,12 @@ msgstr "軟體版本"
 #: code:addons/odoo_ha_addon/static/src/components/device_card/device_card.js:0
 msgid "Some entities moved to other areas"
 msgstr "部分實體已移至其他區域"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/controllers/controllers.py:0
+msgid "Somebody else is changing the same data. Please try again."
+msgstr "其他人正在修改同一筆資料，請再試一次。"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_instance__sequence
@@ -5601,7 +5622,7 @@ msgstr "此標記所屬的 Home Assistant 實例"
 
 #. module: odoo_ha_addon
 #. odoo-python
-#: code:addons/odoo_ha_addon/models/common/websocket_client.py:0
+#: code:addons/odoo_ha_addon/models/common/error_policy.py:0
 msgid ""
 "The WebSocket service is not connected. Please check that it is running."
 msgstr "WebSocket 服務未連線，請確認服務已啟動"
@@ -5663,6 +5684,12 @@ msgid ""
 "The device being shared. Only one of entity_id, group_id, or device_id must "
 "be set."
 msgstr "被分享的裝置。entity_id、group_id 或 device_id 只能設定其中一個。"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/controllers/portal.py:0
+msgid "The device could not be controlled. Please try again later."
+msgstr "無法控制這個裝置，請稍後再試。"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity__device_id
@@ -5773,18 +5800,6 @@ msgid "The next automatic attempt is at %s."
 msgstr "下次自動嘗試的時間：%s。"
 
 #. module: odoo_ha_addon
-#. odoo-python
-#: code:addons/odoo_ha_addon/models/common/websocket_client.py:0
-msgid "The request record is missing"
-msgstr "請求記錄遺失"
-
-#. module: odoo_ha_addon
-#. odoo-python
-#: code:addons/odoo_ha_addon/models/common/websocket_client.py:0
-msgid "The request timed out"
-msgstr "請求超時"
-
-#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_error_404
 msgid ""
 "The requested resource does not exist or has been removed.\n"
@@ -5795,22 +5810,16 @@ msgstr ""
 
 #. module: odoo_ha_addon
 #. odoo-python
+#: code:addons/odoo_ha_addon/models/ha_instance.py:0
+msgid "The server at this API URL does not answer like Home Assistant."
+msgstr "這個 API URL 的伺服器回應不像 Home Assistant。"
+
+#. module: odoo_ha_addon
+#. odoo-python
 #: code:addons/odoo_ha_addon/models/common/websocket_thread_manager.py:0
 #: code:addons/odoo_ha_addon/models/ha_instance.py:0
 msgid "The server log has the details."
 msgstr "詳細原因請見伺服器日誌。"
-
-#. module: odoo_ha_addon
-#. odoo-python
-#: code:addons/odoo_ha_addon/models/common/websocket_client.py:0
-msgid "The subscription record is missing"
-msgstr "訂閱記錄遺失"
-
-#. module: odoo_ha_addon
-#. odoo-python
-#: code:addons/odoo_ha_addon/models/common/websocket_client.py:0
-msgid "The subscription timed out"
-msgstr "訂閱超時"
 
 #. module: odoo_ha_addon
 #. odoo-python
@@ -5824,6 +5833,12 @@ msgstr "%s 的同步因非預期的錯誤而停止。詳細原因請見伺服器
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity_share__user_id
 msgid "The user this entity/group is shared with."
 msgstr "此實體/群組共享的使用者。"
+
+#. module: odoo_ha_addon
+#. odoo-python
+#: code:addons/odoo_ha_addon/models/common/error_policy.py:0
+msgid "This Home Assistant does not support this function."
+msgstr "這個 Home Assistant 不支援此功能。"
 
 #. module: odoo_ha_addon
 #. odoo-python
@@ -6060,12 +6075,6 @@ msgid "Unknown User"
 msgstr "未知使用者"
 
 #. module: odoo_ha_addon
-#. odoo-python
-#: code:addons/odoo_ha_addon/models/ha_instance.py:0
-msgid "Unknown error"
-msgstr "未知錯誤"
-
-#. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/lock_controller.xml:0
 #: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
@@ -6137,9 +6146,9 @@ msgstr "已有此實體/群組存取權限的使用者"
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity_group__user_ids
 msgid ""
-"Users who can access this entity group and its entities. Leave empty to make"
-" this group public (accessible by all users with instance access)."
-msgstr "可以存取此實體群組及其實體的使用者。留空表示公開此群組（所有可存取此實例的使用者都能存取）。"
+"Users who can access this entity group and its entities. Without users only "
+"Home Assistant Managers can access it."
+msgstr "可以存取此實體群組及其實體的使用者。沒有指定使用者時，只有 Home Assistant 管理員可以存取。"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -6315,12 +6324,6 @@ msgstr "WebSocket 連接狀態（即時檢查心跳）"
 
 #. module: odoo_ha_addon
 #. odoo-python
-#: code:addons/odoo_ha_addon/models/ha_instance.py:0
-msgid "WebSocket error: %s"
-msgstr "WebSocket 錯誤：%s"
-
-#. module: odoo_ha_addon
-#. odoo-python
 #: code:addons/odoo_ha_addon/models/res_config_settings.py:0
 msgid "WebSocket heartbeat interval must be between 1 and 60 seconds."
 msgstr "WebSocket 心跳間隔必須介於 1 到 60 秒。"
@@ -6447,6 +6450,11 @@ msgstr "風速:"
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/weather_controller.xml:0
 msgid "Wind:"
 msgstr "風速："
+
+#. module: odoo_ha_addon
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_group_view_form
+msgid "Without authorized users, only HA Managers can view this group"
+msgstr "沒有指定授權使用者時，只有 HA 管理員可以檢視此群組"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_history_view_search

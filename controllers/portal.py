@@ -18,7 +18,7 @@ from collections import OrderedDict
 from odoo import http, _
 from odoo.http import request
 from odoo.addons.portal.controllers.portal import CustomerPortal, pager as portal_pager
-from odoo.osv.expression import AND
+from odoo.osv.expression import AND, OR
 from odoo.addons.odoo_ha_addon.models.common.attribute_policy import (
     SENSITIVE_ATTRIBUTE_KEYS,
     sanitize_attributes,
@@ -102,10 +102,10 @@ class HAPortalController(CustomerPortal):
 
     def _check_entity_share_access(self, entity_id, user_id, required_permission='view'):
         """
-        Check if user has access to entity via direct share OR via group share.
-
-        This method first checks for a direct entity share, then falls back to
-        checking if the entity belongs to any group that the user has access to.
+        Check if user has access to entity via a share of the entity itself, of
+        a group that contains it or of its device. The pages of a shared group
+        and of a shared device show their entities, with controls when the
+        share allows it, so those shares count here as well.
 
         Args:
             entity_id: ha.entity record ID
@@ -115,45 +115,25 @@ class HAPortalController(CustomerPortal):
         Returns:
             ha.entity.share record if access granted, False otherwise
         """
-        # 1. Check direct entity share
-        share = request.env['ha.entity.share'].sudo().search([
-            ('entity_id', '=', entity_id),
-            ('user_id', '=', user_id),
-            *request.env['ha.entity.share']._active_share_domain(),
-        ], limit=1)
-
-        if share:
-            if required_permission == 'control' and share.permission != 'control':
-                pass  # Continue to check group share
-            else:
-                return share
-
-        # 2. Fall back to group share: find groups that contain this entity
         groups = request.env['ha.entity.group'].sudo().search([
             ('entity_ids', 'in', [entity_id])
         ])
+        device = request.env['ha.entity'].sudo().browse(entity_id).exists().device_id
+        return self._find_share(OR([
+            [('entity_id', '=', entity_id)],
+            [('group_id', 'in', groups.ids)],
+            [('device_id', 'in', device.ids)],
+        ]), user_id, required_permission)
 
-        if groups:
-            group_share = request.env['ha.entity.share'].sudo().search([
-                ('group_id', 'in', groups.ids),
-                ('user_id', '=', user_id),
-                *request.env['ha.entity.share']._active_share_domain(),
-            ], limit=1)
-
-            if group_share:
-                if required_permission == 'control' and group_share.permission != 'control':
-                    _logger.debug(
-                        f"Entity {entity_id} control denied via group share "
-                        f"(user: {user_id}, group share permission: {group_share.permission})"
-                    )
-                    return False
-                _logger.debug(
-                    f"Entity {entity_id} access granted via group share "
-                    f"(user: {user_id}, permission: {required_permission})"
-                )
-                return group_share
-
-        return False
+    def _find_share(self, target_domain, user_id, required_permission):
+        """The valid share of this user on the target with the highest permission, or False"""
+        shares = request.env['ha.entity.share'].sudo().search(AND([
+            target_domain,
+            [('user_id', '=', user_id)],
+            request.env['ha.entity.share']._active_share_domain(),
+        ]))
+        control = shares.filtered(lambda share: share.permission == 'control')
+        return (control if required_permission == 'control' else control or shares)[:1] or False
 
     def _check_group_share_access(self, group_id, user_id, required_permission='view'):
         """
@@ -167,19 +147,7 @@ class HAPortalController(CustomerPortal):
         Returns:
             ha.entity.share record if access granted, False otherwise
         """
-        share = request.env['ha.entity.share'].sudo().search([
-            ('group_id', '=', group_id),
-            ('user_id', '=', user_id),
-            *request.env['ha.entity.share']._active_share_domain(),
-        ], limit=1)
-
-        if not share:
-            return False
-
-        if required_permission == 'control' and share.permission != 'control':
-            return False
-
-        return share
+        return self._find_share([('group_id', '=', group_id)], user_id, required_permission)
 
     def _check_device_share_access(self, device_id, user_id, required_permission='view'):
         """
@@ -193,19 +161,7 @@ class HAPortalController(CustomerPortal):
         Returns:
             ha.entity.share record if access granted, False otherwise
         """
-        share = request.env['ha.entity.share'].sudo().search([
-            ('device_id', '=', device_id),
-            ('user_id', '=', user_id),
-            *request.env['ha.entity.share']._active_share_domain(),
-        ], limit=1)
-
-        if not share:
-            return False
-
-        if required_permission == 'control' and share.permission != 'control':
-            return False
-
-        return share
+        return self._find_share([('device_id', '=', device_id)], user_id, required_permission)
 
     # ========================================
     # Data Extraction Helpers
@@ -806,10 +762,11 @@ class HAPortalController(CustomerPortal):
                     'data': self._get_safe_entity_data(entity)
                 }
             else:
-                _logger.error(f"Portal call-service failed: {result.get('error')}")
+                # The reason is in the server log (websocket_client), never on the portal page
+                _logger.error(f"Portal call-service failed: {domain}.{service} on {entity.entity_id}: {result.get('error_code')}")
                 return {
                     'success': False,
-                    'error': result.get('error', _('Service call failed')),
+                    'error': _('The device could not be controlled. Please try again later.'),
                     'error_code': 'call_failed'
                 }
 

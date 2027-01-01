@@ -1,6 +1,6 @@
 {
     'name': 'WOOW Dashboard',
-    'version': '18.0.7.12',
+    'version': '18.0.7.13',
     'category': 'WOOW/Extra Tools',
     'summary': 'Dashboard with Home Assistant integration',
     'description': 'Connect Odoo to one or more Home Assistant instances: see and control entities, devices and areas in real time, keep their history, and share them with portal users.',
