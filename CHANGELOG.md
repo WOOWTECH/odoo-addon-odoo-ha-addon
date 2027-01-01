@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [18.0.7.21] - 2027-01-02
+
+### Changed
+
+- After the upgrade, a device that is shared with control can only be viewed until the categories of its entities have been fetched with the first connection to Home Assistant. Shares of an entity or an entity group are not affected
+
 ## [18.0.7.20] - 2027-01-02
 
 ### Changed

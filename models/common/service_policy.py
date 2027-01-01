@@ -251,7 +251,9 @@ DEVICE_SHARE_VIEW_ONLY_DOMAINS = frozenset({'lock', 'update', 'button', 'alarm_c
 # {domain: values of the attribute device_class}: doors, but not curtains. A
 # cover without device_class can be controlled.
 DEVICE_SHARE_VIEW_ONLY_CLASSES = {'cover': frozenset({'garage', 'gate', 'door'})}
-DEVICE_SHARE_VIEW_ONLY_CATEGORIES = frozenset({'config', 'diagnostic'})  # of the entity registry
+# Set by the upgrade for entities whose category has not been fetched yet
+ENTITY_CATEGORY_UNKNOWN = 'unknown'
+DEVICE_SHARE_VIEW_ONLY_CATEGORIES = frozenset({'config', 'diagnostic', ENTITY_CATEGORY_UNKNOWN})  # of the entity registry
 
 
 def check_portal_domain_service(domain, service):

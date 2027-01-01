@@ -18,10 +18,13 @@ from unittest.mock import patch
 
 from odoo import fields
 from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.modules.migration import load_script
 from odoo.tests import TransactionCase, tagged
+from odoo.tools import file_path
 
 from odoo.addons.odoo_ha_addon.models.common import websocket_client, websocket_thread_manager
 from odoo.addons.odoo_ha_addon.models.common.instance_helper import HAInstanceHelper
+from odoo.addons.odoo_ha_addon.models.common.service_policy import ENTITY_CATEGORY_UNKNOWN
 
 from .test_security_sweep_20261107 import PASSWORD, _ControllerCase, _HAFixtureMixin
 
@@ -171,6 +174,23 @@ class TestFivePaths(_ControllerCase):
         self.assertEqual(self._portal_paths(self.portal_device), {'state': True, 'bus': True, 'control': True})
         self.assertEqual(self._portal_paths(self.portal_device, self.script_c),
                          {'state': False, 'bus': False, 'control': False})
+
+    def test_device_share_after_an_upgrade(self):
+        """Until Home Assistant has told the categories, a share of the device allows no control"""
+        self.share_device.permission = 'control'
+        self.light_a.with_context(from_ha_sync=True).entity_category = 'config'
+        self.env.flush_all()
+        migration = load_script(
+            file_path('odoo_ha_addon/migrations/18.0.7.21/post-migrate.py'), 'odoo_ha_addon_migration_18_0_7_21')
+        for version in (None, '18.0.7.12', '18.0.7.12'):
+            migration.migrate(self.env.cr, version)
+            self.env.invalidate_all()
+            self.assertEqual(self.switch_b.sudo().entity_category, ENTITY_CATEGORY_UNKNOWN if version else False)
+            self.assertEqual(self.light_a.sudo().entity_category, 'config')
+            self.assertEqual(self._portal_paths(self.portal_device, self.switch_b),
+                             {'state': True, 'bus': True, 'control': not version})
+        # Other shares name what may be controlled
+        self.assertEqual(self._portal_paths(self.portal_share), {'state': True, 'bus': True, 'control': True})
 
     def test_device_share_does_not_allow_sensitive_commands(self):
         """Locks, buttons, updates and the settings of a device: to see, and to control when shared on their own"""

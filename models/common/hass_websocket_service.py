@@ -100,6 +100,7 @@ from odoo.addons.odoo_ha_addon.models.common.ws_config import (
     WS_STATES_TIMEOUT,
     WS_STATE_SYNC_WORKERS,
 )
+from odoo.addons.odoo_ha_addon.models.common.service_policy import ENTITY_CATEGORY_UNKNOWN
 from odoo.addons.odoo_ha_addon.models.common.utils import parse_iso_datetime
 from odoo.addons.odoo_ha_addon.models.common.websocket_state import (
     CONNECTED,
@@ -1976,10 +1977,12 @@ class HassWebSocketService:
 
         def write(env):
             env.cr.execute(
-                "SELECT entity_id, entity_category FROM ha_entity WHERE ha_instance_id = %s AND entity_id = ANY(%s)",
-                [self.instance_id, list(categories)])
+                "SELECT entity_id, entity_category FROM ha_entity WHERE ha_instance_id = %s"
+                " AND (entity_id = ANY(%s) OR entity_category = %s)",
+                [self.instance_id, list(categories), ENTITY_CATEGORY_UNKNOWN])
+            # An entity without a registry entry has no category
             outdated = [entity_id for entity_id, category in env.cr.fetchall()
-                        if (category or None) != categories[entity_id]]
+                        if (category or None) != categories.get(entity_id)]
             if outdated:
                 # All at once and in the order of their IDs: state changes of
                 # these entities wait, and only the lock can be rejected
@@ -1988,7 +1991,7 @@ class HassWebSocketService:
             for entity_id in outdated:
                 # After the lock: an event adds its entity before it writes
                 if entity_id not in newer:
-                    changed.setdefault(categories[entity_id], []).append(entity_id)
+                    changed.setdefault(categories.get(entity_id), []).append(entity_id)
             for category, entity_ids in changed.items():
                 env['ha.entity'].sudo().search([
                     ('entity_id', 'in', entity_ids), ('ha_instance_id', '=', self.instance_id),

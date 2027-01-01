@@ -30,6 +30,7 @@ from odoo.sql_db import db_connect
 from odoo.tests import BaseCase, get_db_name, tagged
 
 from odoo.addons.odoo_ha_addon.models.common import hass_websocket_service as service_module
+from odoo.addons.odoo_ha_addon.models.common.service_policy import ENTITY_CATEGORY_UNKNOWN
 
 HassWebSocketService = service_module.HassWebSocketService
 SERVICE_LOGGER = service_module.__name__
@@ -564,6 +565,18 @@ class TestEntityWritesDatabase(BaseCase):
             {'entity_id': 'sensor.power', 'entity_category': 'diagnostic'},
             {'entity_id': 'number.second', 'entity_category': 'config'}])
         self.assertEqual(self._categories(), {'sensor.power': 'diagnostic', 'number.second': 'config'})
+
+    def test_categories_that_are_not_known_yet(self):
+        """After an upgrade: the first list settles every entity, also those without a registry entry"""
+        self._add_entity('number.second')
+        self._add_entity('number.not_registered')
+        with self._transaction() as env:
+            self._entity(env).with_context(from_ha_sync=True).entity_category = ENTITY_CATEGORY_UNKNOWN
+        self.assertTrue(self.service._sync_entity_categories_from_ha([
+            {'entity_id': 'sensor.power', 'entity_category': None},
+            {'entity_id': 'number.second', 'entity_category': 'config'}]))
+        self.assertEqual(self._categories(), {
+            'sensor.power': None, 'number.second': 'config', 'number.not_registered': None})
 
     def test_categories_are_tried_again(self):
         """Neither a refused request nor a refused write waits for the next connection"""
