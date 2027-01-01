@@ -440,7 +440,7 @@ class TestEntityWritesDatabase(BaseCase):
             (service._sync_entity_name_from_ha, ('sensor.power', 'Renamed')),
             (service._sync_entity_area_from_ha, ('sensor.power', 'attic')),
             (service._sync_entity_labels_from_ha, ('sensor.power', ['indoor'])),
-            (service._update_entities_device_relationship, ('meter', ['sensor.power'])),
+            (service._update_entities_device_relationship, ('meter', [{'entity_id': 'sensor.power'}])),
         ):
             self._while_another_transaction_changes('ha_entity', write, *args)
         with self._transaction() as env:
@@ -572,11 +572,55 @@ class TestEntityWritesDatabase(BaseCase):
         self._add_entity('number.not_registered')
         with self._transaction() as env:
             self._entity(env).with_context(from_ha_sync=True).entity_category = ENTITY_CATEGORY_UNKNOWN
+        # Home Assistant that still starts may know no entity at all: asked again, nothing is settled
+        service, websocket = self.service, object()
+
+        async def answers(message_type, **kwargs):
+            return []
+
+        async def run():
+            service._websocket, service.send_request = websocket, answers
+            await service._sync_unfinished_registry_changes(websocket, {'sensor.power'})
+        asyncio.run(run())
+        self.assertTrue(service._categories_retry_at)
+        self.assertEqual(service._unfinished_entities, {'sensor.power'})
+        self.assertEqual(set(self._categories().values()), {ENTITY_CATEGORY_UNKNOWN})
         self.assertTrue(self.service._sync_entity_categories_from_ha([
             {'entity_id': 'sensor.power', 'entity_category': None},
             {'entity_id': 'number.second', 'entity_category': 'config'}]))
         self.assertEqual(self._categories(), {
             'sensor.power': None, 'number.second': 'config', 'number.not_registered': None})
+
+    def test_category_comes_with_the_device(self):
+        """A device event connects its entities: never without their category, which decides about the controls"""
+        service = self.service
+        service._batch_sync_devices_from_ha([{'id': 'meter', 'name': 'Meter'}])
+        for entity_id in ('number.setting', 'number.plain', 'number.without_answer', 'number.changed'):
+            self._add_entity(entity_id)
+
+        async def answers(message_type, **kwargs):
+            # The category of one entity changes after the list was made; its event cannot be written yet
+            if message_type == 'config/entity_registry/list':
+                await service._handle_entity_registry_updated({
+                    'action': 'update', 'entity_id': 'number.changed', 'changes': {'entity_category': None}})
+                return [
+                    {'entity_id': 'number.setting', 'device_id': 'meter', 'entity_category': 'config'},
+                    {'entity_id': 'number.plain', 'device_id': 'meter', 'entity_category': None},
+                    {'entity_id': 'number.without_answer', 'device_id': 'meter'},
+                    {'entity_id': 'number.changed', 'device_id': 'meter', 'entity_category': None},
+                    {'entity_id': 'sensor.power', 'device_id': None, 'entity_category': 'config'}]
+            return None
+        service.send_request = answers
+        asyncio.run(service._sync_device_entities_relationship('meter'))
+
+        self.assertEqual(self._categories(), {
+            'sensor.power': None, 'number.setting': 'config', 'number.plain': None,
+            'number.without_answer': ENTITY_CATEGORY_UNKNOWN, 'number.changed': None})
+        with self._transaction() as env:
+            connected = self._entity(env).filtered('device_id').mapped('entity_id')
+        self.assertEqual(set(connected), {'number.setting', 'number.plain', 'number.without_answer'})
+        self.assertIn('number.changed', service._unfinished_entities)
+        self.assertFalse(service._category_watchers)
 
     def test_categories_are_tried_again(self):
         """Neither a refused request nor a refused write waits for the next connection"""

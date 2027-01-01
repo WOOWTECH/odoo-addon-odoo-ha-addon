@@ -178,17 +178,25 @@ class TestFivePaths(_ControllerCase):
     def test_device_share_after_an_upgrade(self):
         """Until Home Assistant has told the categories, a share of the device allows no control"""
         self.share_device.permission = 'control'
-        self.light_a.with_context(from_ha_sync=True).entity_category = 'config'
-        self.env.flush_all()
+        self.assertTrue(self._portal_paths(self.portal_device)['control'])
         migration = load_script(
-            file_path('odoo_ha_addon/migrations/18.0.7.21/post-migrate.py'), 'odoo_ha_addon_migration_18_0_7_21')
-        for version in (None, '18.0.7.12', '18.0.7.12'):
-            migration.migrate(self.env.cr, version)
-            self.env.invalidate_all()
-            self.assertEqual(self.switch_b.sudo().entity_category, ENTITY_CATEGORY_UNKNOWN if version else False)
-            self.assertEqual(self.light_a.sudo().entity_category, 'config')
-            self.assertEqual(self._portal_paths(self.portal_device, self.switch_b),
-                             {'state': True, 'bus': True, 'control': not version})
+            file_path('odoo_ha_addon/migrations/18.0.7.21/pre-migrate.py'), 'odoo_ha_addon_migration_18_0_7_21')
+        self.env.flush_all()
+        self.env.cr.execute("ALTER TABLE ha_entity DROP COLUMN entity_category")
+        migration.migrate(self.env.cr, '18.0.7.12')
+        self.env.invalidate_all()
+        for entity in (self.light_a, self.switch_b):
+            self.assertEqual(entity.sudo().entity_category, ENTITY_CATEGORY_UNKNOWN)
+            self.assertEqual(self._portal_paths(self.portal_device, entity), {'state': True, 'bus': True, 'control': False})
+        # Once more: what is known stays, and the mark is no default for new entities
+        self.light_a.with_context(from_ha_sync=True).entity_category = False
+        self.env.flush_all()
+        migration.migrate(self.env.cr, '18.0.7.20')
+        self.env.invalidate_all()
+        self.assertTrue(self._portal_paths(self.portal_device)['control'])
+        self.env.cr.execute("INSERT INTO ha_entity (entity_id, domain, ha_instance_id) VALUES ('light.raw', 'light', %s)"
+                            " RETURNING entity_category", [self.inst_a.id])
+        self.assertEqual(self.env.cr.fetchone(), (None,))
         # Other shares name what may be controlled
         self.assertEqual(self._portal_paths(self.portal_share), {'state': True, 'bus': True, 'control': True})
 

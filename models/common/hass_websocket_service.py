@@ -15,6 +15,7 @@ import psycopg2
 from psycopg2 import errorcodes
 import traceback
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 
 _module_logger = logging.getLogger(__name__)
 
@@ -268,7 +269,7 @@ class HassWebSocketService:
         self._unfinished_devices: set = set()
         self._initial_sync_lock = asyncio.Lock()
         self._categories_retry_at = None  # time of the next try, None when they are written
-        self._changed_categories: set = set()  # entity IDs, since the registry was last asked for
+        self._category_watchers: List[set] = []  # see _watch_categories
 
         # How recent the data in Odoo is (see _report_data_time)
         self._last_received = 0  # time of the last message of Home Assistant
@@ -1307,7 +1308,8 @@ class HassWebSocketService:
                 device_changed = 'device_id' in changes
                 category_changed = 'entity_category' in changes
                 if category_changed:
-                    self._changed_categories.add(entity_id)
+                    for newer in self._category_watchers:
+                        newer.add(entity_id)
 
                 if area_changed or name_changed or labels_changed or device_changed or category_changed:
                     changed_fields = []
@@ -1914,6 +1916,20 @@ class HassWebSocketService:
         )
         return {entity_id: (state, attributes or {}) for entity_id, state, attributes in env.cr.fetchall()}
 
+    @contextmanager
+    def _watch_categories(self):
+        """
+        Entity IDs whose category changes while the registry is asked for and
+        written: what is announced meanwhile is newer than the list, and its own
+        event writes the whole entry
+        """
+        newer = set()
+        self._category_watchers.append(newer)
+        try:
+            yield newer
+        finally:
+            self._category_watchers = [other for other in self._category_watchers if other is not newer]
+
     async def _sync_unfinished_registry_changes(self, websocket, created):
         """
         Name, area, labels and device of entities that are new, or whose
@@ -1921,27 +1937,27 @@ class HassWebSocketService:
         The category of all entities: device shares depend on it, and entities
         from before the field was added do not have it.
         """
-        entity_ids = self._unfinished_entities | created
+        self._unfinished_entities |= created
+        entity_ids = set(self._unfinished_entities)
         device_ids = set(self._unfinished_devices)
         # Until it has worked: the heartbeat tries again
         self._categories_retry_at = time.time() + WS_CATEGORY_RETRY_DELAY
-        # What is announced from now on is newer than the list, and written by its own event
-        newer = self._changed_categories = set()
-        entries = await self.send_request('config/entity_registry/list', timeout=WS_DEVICE_LIST_TIMEOUT)
-        if self._websocket is not websocket:
-            return
-        if isinstance(entries, list) and await self._run_sync(self._sync_entity_categories_from_ha, entries, newer):
-            self._categories_retry_at = None
-        for entry in entries or []:
-            entity_id = entry.get('entity_id')
-            if entity_id in entity_ids or entry.get('device_id') in device_ids:
-                await self._write_entity_registry_entry(
-                    entity_id, entry,
-                    skip_if=lambda entity_id=entity_id: self._websocket is not websocket or entity_id in newer)
-        if self._websocket is websocket:
-            # Entities without a registry entry have nothing to write
-            self._unfinished_entities -= entity_ids - newer
-            self._unfinished_devices -= device_ids
+        with self._watch_categories() as newer:
+            entries = await self.send_request('config/entity_registry/list', timeout=WS_DEVICE_LIST_TIMEOUT)
+            if self._websocket is not websocket:
+                return
+            if isinstance(entries, list) and await self._run_sync(self._sync_entity_categories_from_ha, entries, newer):
+                self._categories_retry_at = None
+            for entry in entries or []:
+                entity_id = entry.get('entity_id')
+                if entity_id in entity_ids or entry.get('device_id') in device_ids:
+                    await self._write_entity_registry_entry(
+                        entity_id, entry,
+                        skip_if=lambda entity_id=entity_id: self._websocket is not websocket or entity_id in newer)
+            if entries and self._websocket is websocket:
+                # Entities without a registry entry have nothing to write
+                self._unfinished_entities -= entity_ids - newer
+                self._unfinished_devices -= device_ids
 
     def _retry_entity_categories(self, websocket):
         """Called with every heartbeat: start the sync of the categories again when it has failed"""
@@ -1971,8 +1987,11 @@ class HassWebSocketService:
             newer: entity IDs that have changed since; filled while this runs
 
         Returns:
-            bool: True when it was written
+            bool: True when it was written. An empty list is no answer: the
+            entities of a shared device are always in the registry
         """
+        if not entries:
+            return False
         categories = {entry.get('entity_id'): entry.get('entity_category') or None for entry in entries}
 
         def write(env):
@@ -2548,41 +2567,43 @@ class HassWebSocketService:
             device_id: HA 的 device_id
         """
         try:
-            # 從 HA 查詢 entity registry
-            entity_list = await self.send_request(
-                'config/entity_registry/list',
-                timeout=WS_AREA_LIST_TIMEOUT  # Use same timeout for registry list operations
-            )
-
-            if not entity_list or not isinstance(entity_list, list):
-                self._logger.warning(
-                    f"Failed to get entity registry from HA for device {device_id}"
+            with self._watch_categories() as newer:
+                # 從 HA 查詢 entity registry
+                entity_list = await self.send_request(
+                    'config/entity_registry/list',
+                    timeout=WS_AREA_LIST_TIMEOUT  # Use same timeout for registry list operations
                 )
-                return
 
-            # 過濾出屬於此 device 的 entities
-            device_entities = [
-                e for e in entity_list
-                if e.get('device_id') == device_id
-            ]
+                if not entity_list or not isinstance(entity_list, list):
+                    self._logger.warning(
+                        f"Failed to get entity registry from HA for device {device_id}"
+                    )
+                    return
 
-            if not device_entities:
-                self._unfinished_devices.discard(device_id)
-                self._logger.debug(
-                    f"No entities found for device {device_id}"
+                # 過濾出屬於此 device 的 entities
+                device_entities = [
+                    e for e in entity_list
+                    if e.get('device_id') == device_id
+                ]
+
+                if not device_entities:
+                    self._unfinished_devices.discard(device_id)
+                    self._logger.debug(
+                        f"No entities found for device {device_id}"
+                    )
+                    return
+
+                self._logger.info(
+                    f"Syncing {len(device_entities)} entities for device {device_id}"
                 )
-                return
 
-            self._logger.info(
-                f"Syncing {len(device_entities)} entities for device {device_id}"
-            )
-
-            # 在 Odoo 中更新這些 entities 的 device_id
-            await self._run_sync(
-                self._update_entities_device_relationship,
-                device_id,
-                [e.get('entity_id') for e in device_entities]
-            )
+                # 在 Odoo 中更新這些 entities 的 device_id
+                await self._run_sync(
+                    self._update_entities_device_relationship,
+                    device_id,
+                    device_entities,
+                    newer,
+                )
             self._unfinished_devices.discard(device_id)
 
         except asyncio.TimeoutError:
@@ -2595,14 +2616,21 @@ class HassWebSocketService:
                 exc_info=True
             )
 
-    def _update_entities_device_relationship(self, ha_device_id: str, entity_ids: list):
+    def _update_entities_device_relationship(self, ha_device_id: str, entries: list, newer=()):
         """
         同步方法：更新 entities 的 device_id 關聯（在背景執行緒中執行）
 
         Args:
             ha_device_id: HA 的 device_id
-            entity_ids: 要更新的 entity_id 列表
+            entries: 此裝置的實體在 HA registry 的資料
+            newer: 取得資料後類別又改變的 entity_id，由各自的事件寫入
+
+        類別和裝置一起寫入：裝置分享依類別決定能否操作
         """
+        categories = {
+            entry.get('entity_id'): entry.get('entity_category', ENTITY_CATEGORY_UNKNOWN) or False for entry in entries}
+        entity_ids = list(categories)
+
         def write(env):
             # 查找 Odoo 中的 device
             odoo_device = env['ha.device'].sudo().search([
@@ -2622,9 +2650,11 @@ class HassWebSocketService:
             entities = env['ha.entity'].sudo().search([
                 ('entity_id', 'in', entity_ids),
                 ('ha_instance_id', '=', self.instance_id)
-            ]).filtered(lambda entity: entity.device_id != odoo_device)
+            ]).filtered(lambda entity: entity.device_id != odoo_device and entity.entity_id not in newer)
             if entities:
-                entities.with_context(from_ha_sync=True).write({'device_id': odoo_device.id})
+                for category, same in entities.grouped(lambda entity: categories[entity.entity_id]).items():
+                    same.with_context(from_ha_sync=True).write(
+                        {'device_id': odoo_device.id, 'entity_category': category})
                 self._logger.info(
                     f"Updating {len(entities)} entities' device_id to {odoo_device.name} "
                     f"(device_id={ha_device_id}, instance {self.instance_id})"
