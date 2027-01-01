@@ -306,6 +306,7 @@ class HAEntity(models.Model):
         follows_device_area_changed = 'follows_device_area' in vals
         name_changed = 'name' in vals
         label_ids_changed = 'label_ids' in vals
+        old_devices = {record: record.device_id for record in self.sudo()} if 'device_id' in vals else {}
         result = super().write(vals)
         if 'group_ids' in vals:
             # Entity-group membership drives the HA User ir.rules; drop the
@@ -313,6 +314,11 @@ class HAEntity(models.Model):
             self.env.registry.clear_cache()
             # Removed from a shared group: the token that came with it ends too
             self.env['ha.entity.share']._reset_portal_tokens(self)
+        # Moved to another device: the same for the token that came with a share of the
+        # old one. The sync also writes devices that have not changed.
+        for record, old_device in old_devices.items():
+            if record.device_id != old_device:
+                self.env['ha.entity.share']._reset_portal_tokens(record)
 
         # 若是從 HA 同步過來的，不再回傳給 HA（防止循環）
         if not self.env.context.get('from_ha_sync'):

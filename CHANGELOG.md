@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [18.0.7.20] - 2027-01-02
+
+### Changed
+
+- A shared device also includes the pages of its entities and their messages. This access ends when an entity moves to another device
+
 ## [18.0.7.19] - 2027-01-02
 
 ### Changed

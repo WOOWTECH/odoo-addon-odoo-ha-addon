@@ -284,6 +284,35 @@ class TestPortalTokens(_HAFixtureMixin, TransactionCase):
         self._token_ends(self.light_a, lambda: self.group_g.write({'entity_ids': [(3, self.light_a.id)]}))
         self._token_ends(self.script_c, lambda: self.script_c.write({'group_ids': [(5,)]}))
 
+    def test_entity_moves_to_another_device(self):
+        other = self.env['ha.device'].sudo().create({
+            'device_id': 'sweep_dev_other', 'name': 'Other', 'ha_instance_id': self.inst_a.id})
+        entities = (self.light_a + self.switch_b).sudo().with_context(from_ha_sync=True)
+        tokens = [entity._portal_ensure_token() for entity in entities]
+        self.env.flush_all()
+        # The sync writes the same device again
+        entities.write({'device_id': self.device_d.id})
+        self.assertEqual(entities.mapped('access_token'), tokens)
+        # Only the one that moves
+        self.switch_b.sudo().device_id = other
+        token = self.switch_b.sudo()._portal_ensure_token()
+        self.assertNotEqual(token, tokens[1])
+        entities.write({'device_id': other.id})
+        self.assertNotEqual(self.light_a.sudo().access_token, tokens[0])
+        self.assertEqual(self.switch_b.sudo().access_token, token)
+        self._token_ends(self.light_a, lambda: entities[0].write({'device_id': False}))
+
+    def test_old_token_after_the_move(self):
+        """Who got the token with a share of the old device cannot use it on the new one"""
+        other = self.env['ha.device'].sudo().create({
+            'device_id': 'sweep_dev_other', 'name': 'Other', 'ha_instance_id': self.inst_a.id})
+        token = self.switch_b.sudo()._portal_ensure_token()
+        Entity = self.env['ha.entity'].with_user(self.portal_device)
+        self.assertTrue(Entity._get_thread_with_access(self.switch_b.id, token=token))
+        self.switch_b.sudo().with_context(from_ha_sync=True).device_id = other
+        self.env.flush_all()
+        self.assertFalse(Entity._get_thread_with_access(self.switch_b.id, token=token))
+
     def test_group_archived(self):
         self._token_ends(self.light_a, lambda: self.group_g.write({'active': False}))
 
