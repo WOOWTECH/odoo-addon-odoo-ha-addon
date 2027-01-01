@@ -311,6 +311,8 @@ class TestPortalTokens(_HAFixtureMixin, TransactionCase):
         self.assertTrue(Entity._get_thread_with_access(self.switch_b.id, token=token))
         self.switch_b.sudo().with_context(from_ha_sync=True).device_id = other
         self.env.flush_all()
+        # The next page view brings a new token, the old one stays refused
+        self.assertNotEqual(self.switch_b.sudo()._portal_ensure_token(), token)
         self.assertFalse(Entity._get_thread_with_access(self.switch_b.id, token=token))
 
     def test_group_archived(self):

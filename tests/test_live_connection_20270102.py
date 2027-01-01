@@ -227,7 +227,9 @@ class TestLiveConnection(_CommittedCase):
         self._wait(lambda: not category(), "the change did not arrive")
 
         with self._transaction() as env:
-            env.cr.execute("UPDATE ha_entity SET entity_category = 'config' WHERE ha_instance_id = %s", [self.instance_id])
+            env.cr.execute(
+                "UPDATE ha_entity SET entity_category = 'config' WHERE ha_instance_id = %s AND entity_id = 'number.live'",
+                [self.instance_id])
         self.service._sync_entity_categories_from_ha(entry('diagnostic'))
         self.assertEqual(category(), 'diagnostic')
 
