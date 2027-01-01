@@ -14,6 +14,7 @@ plays the transactions with the same first-committer-wins rule;
 TestEntityWritesDatabase uses the real database.
 """
 import asyncio
+import json
 import logging
 import threading
 import time
@@ -212,6 +213,32 @@ class TestEntityWrites(BaseCase):
         self.assertEqual(database.most_writers_per_entity, 1)
         self.assertEqual(database.state('sensor.power'), states[-1])
         self.assertEqual(database.history, [('sensor.power', state) for state in states])
+
+    def test_a_subscription_is_written_one_by_one_in_order(self):
+        """The result and the events of a subscription arrive together and change one row"""
+        service = self._service(_Database())
+        written, busy = [], []
+
+        def write(request_id, *args):
+            busy.append(request_id)
+            time.sleep(0.02)
+            written.append((busy.count(request_id), args[-1]))
+            busy.remove(request_id)
+
+        async def send(text):
+            # The answer is here before send() returns
+            number = json.loads(text)['id']
+            await asyncio.gather(*[asyncio.create_task(service._handle_message(message)) for message in (
+                {'id': number, 'type': 'result', 'success': True},
+                {'id': number, 'type': 'event', 'event': 'first'},
+                {'id': number, 'type': 'event', 'event': 'second'},
+            )])
+
+        service._websocket = SimpleNamespace(send=send)
+        service._update_subscription_status = service._add_event_to_subscription = write
+        asyncio.run(service._process_subscription_request(
+            {'message_type': 'history/stream', 'request_id': 'history'}, {}))
+        self.assertEqual(written, [(1, 'subscribed'), (1, 'first'), (1, 'second')])
 
     def test_different_entities_are_still_written_in_parallel(self):
         entity_ids = ['sensor.a', 'sensor.b', 'sensor.c', 'sensor.d']

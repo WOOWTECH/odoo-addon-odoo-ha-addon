@@ -19,6 +19,7 @@ from unittest.mock import patch
 from odoo import fields
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import TransactionCase, tagged
+from odoo.tools import mute_logger
 
 from odoo.addons.odoo_ha_addon.models.common import websocket_client, websocket_thread_manager
 from odoo.addons.odoo_ha_addon.models.common.instance_helper import HAInstanceHelper
@@ -238,13 +239,16 @@ class TestManagerOnlyFields(_HAFixtureMixin, TransactionCase):
         super().setUpClass()
         cls._setup_ha_fixture()
 
-    def test_manager_only(self):
-        for record, names in (
+    def _manager_fields(self):
+        return (
             (self.inst_a, URL_FIELDS + ('api_token',)),
             (self.light_a, ('access_token',)),
             (self.group_g, ('access_token',)),
             (self.device_d, ('access_token', 'configuration_url')),
-        ):
+        )
+
+    def test_manager_only(self):
+        for record, names in self._manager_fields():
             for name in names:
                 with self.subTest(model=record._name, field=name):
                     self.assertIn(name, record.with_user(self.manager).fields_get())
@@ -252,8 +256,74 @@ class TestManagerOnlyFields(_HAFixtureMixin, TransactionCase):
                     self.assertNotIn(name, record.with_user(self.ha_user).fields_get())
                     with self.assertRaises(AccessError):
                         record.with_user(self.ha_user).read([name])
-                    with self.assertRaises(AccessError):
-                        record.with_user(self.ha_user).search([(name, '!=', False)])
+
+    def test_values_cannot_be_deduced(self):
+        """Conditions, sorting, groups, exports and forms refuse the fields as well"""
+        self.inst_a.last_api_url = self.inst_a.api_url
+        self.device_d.sudo().configuration_url = 'http://sweep-a.invalid/device'
+        self.ha_user.groups_id = [(4, self.env.ref('base.group_allow_export').id)]
+        for record, names in self._manager_fields():
+            record.sudo().flush_recordset()
+            user_record = record.with_user(self.ha_user)
+            model = user_record.browse()
+            for name in names:
+                def refused(func, *args, error=AccessError, **kwargs):
+                    self.env.invalidate_all()  # every request starts with an empty cache
+                    with self.assertRaises(error) as raised:
+                        func(*args, **kwargs)
+                    self.assertNotIn('sweep-a.invalid', str(raised.exception))
+
+                with self.subTest(model=record._name, field=name):
+                    refused(user_record.export_data, [name])
+                    refused(user_record.onchange, {}, [], {name: {}})
+                    if record._fields[name].store:
+                        refused(model.search, [(name, '!=', False)])
+                        refused(model.search, [], order=name)
+                        refused(model.read_group, [], [], [name])
+                    else:
+                        # Not stored: Odoo cannot sort or group by it, and
+                        # ignores the condition. A hit and a miss look the same.
+                        refused(model.search, [], order=name, error=ValueError)
+                        refused(model.read_group, [], [], [name], error=ValueError)
+                        with mute_logger('odoo.osv.expression'):
+                            for condition in ((name, 'like', 'sweep-a.invalid'), (name, 'like', 'no such value'),
+                                              (name, '=', False)):
+                                self.assertEqual(model.search([condition]), model.search([]), condition)
+
+        # Through a record that belongs to the instance
+        entity = self.light_a.with_user(self.ha_user)
+        for name in URL_FIELDS + ('api_token',):
+            with self.subTest(path=name):
+                self.env.invalidate_all()
+                with self.assertRaises(AccessError):
+                    entity.export_data(['ha_instance_id/' + name])
+                if self.inst_a._fields[name].store:
+                    for user, model in ((self.ha_user, 'ha.entity'), (self.portal_share, 'ha.entity.share')):
+                        with self.assertRaises(AccessError):
+                            self.env[model].with_user(user).search([('ha_instance_id.' + name, '!=', False)])
+        self.assertFalse(self.env['ha.instance'].with_user(self.ha_user).name_search('sweep-a.invalid'))
+
+    def test_settings_do_not_show_the_connection(self):
+        """The related fields of the settings follow the fields of the instance"""
+        admin = self._make_user('sweep_admin_related', ['base.group_system'])
+        Settings = self.env['res.config.settings'].with_user(admin)
+        for name in ('ha_api_url', 'ha_ws_url', 'ha_api_token'):
+            with self.subTest(field=name):
+                self.assertNotIn(name, Settings.fields_get())
+                with self.assertRaises(AccessError):
+                    Settings.read([name])
+                with self.assertRaises(AccessError):
+                    Settings.onchange({'ha_instance_id': self.inst_a.id}, ['ha_instance_id'], {name: {}})
+
+    def test_link_with_token_is_for_managers(self):
+        for record in (self.light_a, self.group_g, self.device_d):
+            token = record.sudo()._portal_ensure_token()
+            record.sudo().flush_recordset()
+            with self.subTest(model=record._name):
+                self.env.invalidate_all()
+                with self.assertRaises(AccessError):
+                    record.with_user(self.ha_user).get_portal_url()
+                self.assertIn(token, record.with_user(self.manager).get_portal_url())
 
     def test_views_still_open(self):
         """Every field that a view shows to an HA User can be read by this user"""
@@ -272,8 +342,11 @@ class TestManagerOnlyFields(_HAFixtureMixin, TransactionCase):
     def test_portal_token_still_made(self):
         for record in (self.light_a, self.group_g, self.device_d):
             self.assertTrue(record.sudo()._portal_ensure_token())
-        # The chatter of an internal HA User does not need the field
-        self.assertTrue(self.light_a.with_user(self.ha_user).message_post(body='hello'))
+        # An HA User reads the messages without the field; posting needs write access, as before
+        self.manager.email = 'sweep_manager@example.invalid'
+        message = self.light_a.with_user(self.manager).message_post(body='hello')
+        self.env.invalidate_all()
+        self.assertIn(message, self.light_a.with_user(self.ha_user).message_ids)
 
     def test_connection_test_is_for_managers(self):
         for method in ('test_connection', 'action_test_connection'):
@@ -357,7 +430,9 @@ class TestAnswersArePlain(_ControllerCase):
         self.authenticate(None, None)
         for route in ('/odoo_ha_addon/get_instances', '/odoo_ha_addon/areas', '/odoo_ha_addon/call_service',
                       '/my/ha/%s/entity/%s/state' % (self.inst_a.id, self.light_a.id)):
-            response = self.url_open(route, json={'jsonrpc': '2.0', 'method': 'call', 'params': {}})
+            response = self.url_open(
+                route, data=json.dumps({'jsonrpc': '2.0', 'method': 'call', 'params': {}}),
+                headers={'Content-Type': 'application/json'})
             with self.subTest(route=route):
                 self.assertNotIn('result', response.json())
                 self.assertNotIn('sweep-a.invalid', response.text)

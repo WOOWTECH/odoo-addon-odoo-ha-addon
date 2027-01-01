@@ -109,9 +109,13 @@ class FakeHomeAssistant:
 
     async def _event(self, event_type, data):
         for (websocket, subscribed), subscription in list(self._subscriptions.items()):
-            if subscribed == event_type and not websocket.closed:
+            if subscribed != event_type:
+                continue
+            try:
                 await websocket.send(json.dumps({'id': subscription, 'type': 'event', 'event': {
                     'event_type': event_type, 'data': data, 'time_fired': now()}}))
+            except websockets.exceptions.ConnectionClosed:
+                del self._subscriptions[websocket, subscribed]
 
     def _run(self, coroutine):
         return asyncio.run_coroutine_threadsafe(coroutine, self._loop).result(10)

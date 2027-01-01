@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [18.0.7.16] - 2027-01-02
+
+### Fixed
+
+- Fetching the history from Home Assistant no longer misses the first part of the data now and then (it used to look like there was no history)
+
 ## [18.0.7.15] - 2027-01-02
 
 ### Added

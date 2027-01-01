@@ -934,23 +934,25 @@ class HassWebSocketService:
                 self._logger.info(f"Subscription {request_id} confirmed, message_id={message_id}")
 
                 # 訂閱成功，更新狀態為 subscribed
-                await self._run_sync(
-                    self._update_subscription_status,
-                    request_id,
-                    message_id,
-                    'subscribed'
-                )
+                async with subscription_info['lock']:
+                    await self._run_sync(
+                        self._update_subscription_status,
+                        request_id,
+                        message_id,
+                        'subscribed'
+                    )
             else:
                 error_info = data.get('error', {})
                 error_msg = error_info.get('message', 'Unknown error')
                 self._logger.error(f"Subscription {request_id} failed: {error_msg}")
 
                 # 訂閱失敗
-                await self._run_sync(
-                    self._subscription_failed,
-                    request_id,
-                    error_msg
-                )
+                async with subscription_info['lock']:
+                    await self._run_sync(
+                        self._subscription_failed,
+                        request_id,
+                        error_msg
+                    )
 
                 # 從訂閱列表移除
                 if message_id in self._subscriptions:
@@ -979,11 +981,12 @@ class HassWebSocketService:
             self._logger.debug(f"Received event for subscription {request_id}: {event_data}")
 
             # 將事件添加到訂閱記錄
-            await self._run_sync(
-                self._add_event_to_subscription,
-                request_id,
-                event_data
-            )
+            async with subscription_info['lock']:
+                await self._run_sync(
+                    self._add_event_to_subscription,
+                    request_id,
+                    event_data
+                )
 
         except Exception as e:
             self._logger.error(f"Error handling subscription event: {e}", exc_info=True)
@@ -2873,14 +2876,22 @@ class HassWebSocketService:
                 **payload
             }
 
-            self._logger.info(f"Sending subscription message: {message}")
-            await self._websocket.send(json.dumps(message))
-
-            # 註冊訂閱（等待 result 和 event）
+            # 先註冊再發送：result 和 event 可能在 send 返回前就到達
             self._subscriptions[message_id] = {
                 'request_id': request_data['request_id'],
-                'subscription_id': None  # 稍後從 result 中取得
+                'subscription_id': None,  # 稍後從 result 中取得
+                # Every message is handled in its own task. The result and the
+                # first event arrive together and change the same row: written
+                # at once, PostgreSQL rejects one of them and it is lost.
+                'lock': asyncio.Lock(),
             }
+
+            self._logger.info(f"Sending subscription message: {message}")
+            try:
+                await self._websocket.send(json.dumps(message))
+            except Exception:
+                self._subscriptions.pop(message_id, None)
+                raise
 
             self._logger.info(f"Subscription {request_data['request_id']} registered with message_id={message_id}")
 
