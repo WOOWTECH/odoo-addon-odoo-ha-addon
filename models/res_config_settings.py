@@ -89,6 +89,12 @@ class ResConfigSettings(models.TransientModel):
         readonly=True
     )
 
+    ha_data_freshness = fields.Selection(
+        related='ha_instance_id.data_freshness',
+        string='Data Freshness',
+        readonly=True
+    )
+
     # ==================== 全域設定 ====================
 
     ha_ws_heartbeat_interval = fields.Integer(

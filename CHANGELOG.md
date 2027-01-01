@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [18.0.7.14] - 2027-01-02
+
+### Added
+
+- The pages tell how recent the data is, independent of the connection status: "The data may be out of date. Last updated: ..." appears on the dashboard, in the settings, in the instance list and on the portal when no data has arrived for 5 minutes. The system parameter `odoo_ha_addon.ha_stale_after_minutes` changes the limit (at least 2). Other modules can use `data_freshness` and `data_updated_at` of `ha.instance` and `ha.entity`, or `ha.instance.get_data_freshness()`
+- The dashboard explains why there is nothing to see: no Home Assistant role, no instance, or no entity group. HA Managers get a "Create Entity Group" button
+
+### Changed
+
+- Home Assistant without Supervisor (container installations): the hardware card and the network interfaces are hidden instead of showing a message. Other errors still show
+- The entity count and the entity list of an area include the entities that follow the area of their device
+
+### Fixed
+
+- The first synchronization assigns areas, devices and labels to the entities. They stayed in "Unassigned" until a later synchronization. Devices added later are fetched as well
+- A control on an entity card goes to the instance of that entity, not to the instance selected last
+- Portal: the state after a control appears without reloading the page
+- Times on the dashboard, in the device cards and on the portal use the time zone of the browser; history is requested in UTC, whatever the time zone of the Home Assistant server
+- Numbers such as 21.400000000000002 show as 21.4. The stored state is unchanged
+- Some texts of the device dashboard could not be translated
+
 ## [18.0.7.13] - 2027-01-02
 
 ### Changed

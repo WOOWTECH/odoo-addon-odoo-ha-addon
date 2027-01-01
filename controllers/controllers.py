@@ -8,6 +8,7 @@ import time
 from psycopg2 import errors as psycopg2_errors
 from odoo.addons.odoo_ha_addon.models.common.error_policy import SYSTEM_ERROR, error_sentence, public_error
 from odoo.addons.odoo_ha_addon.models.common.instance_helper import HAInstanceHelper
+from odoo.addons.odoo_ha_addon.models.common.utils import utc_isoformat
 from odoo.addons.odoo_ha_addon.models.common.service_policy import (
     ENTITY_REFERENCE_KEYS,
     ServicePolicyError,
@@ -51,6 +52,19 @@ def _positive_int(value):
     except (ValueError, TypeError):
         return None
     return value if value > 0 else None
+
+
+def _entity_data(entity):
+    return {
+        'id': entity.id,
+        'entity_id': entity.entity_id,
+        'ha_instance_id': entity.ha_instance_id.id,
+        'name': entity.name,
+        'entity_state': entity.entity_state,
+        'domain': entity.domain,
+        'last_changed': utc_isoformat(entity.last_changed),
+        'attributes': entity.attributes or {},
+    }
 
 
 def _is_ha_manager():
@@ -700,6 +714,8 @@ class AwesomeDashboard(http.Controller):
                     _('Connecting') if status == 'connecting' else _('Disconnected')),
                 'instance_id': ha_instance_id,
                 'instance_name': instance.name,
+                # A connection alone does not say that data arrives
+                'data_freshness': instance.get_data_freshness(),
             }
             if _is_ha_manager():
                 # Connection details (HA host URL, token presence) are
@@ -924,7 +940,8 @@ class AwesomeDashboard(http.Controller):
             # 查詢該 area 下的所有 entities (Phase 3: 加上 ha_instance_id 過濾)
             # 移除 .sudo() 以尊重 ir.rule 權限控制（HA User 只能看到授權的 entities）
             entities = request.env['ha.entity'].search([
-                ('area_id', '=', area_id_int),
+                # 含沒有自己的分區、跟隨裝置分區的 entity
+                ('display_area_id', '=', area_id_int),
                 ('ha_instance_id', '=', ha_instance_id)
             ])
 
@@ -932,13 +949,7 @@ class AwesomeDashboard(http.Controller):
                 'success': True,
                 'data': {
                     'entities': [{
-                        'id': entity.id,
-                        'entity_id': entity.entity_id,
-                        'name': entity.name,
-                        'entity_state': entity.entity_state,
-                        'domain': entity.domain,
-                        'last_changed': entity.last_changed.isoformat() if entity.last_changed else None,
-                        'attributes': entity.attributes or {},
+                        **_entity_data(entity),
                     } for entity in entities]
                 }
             })
@@ -1092,13 +1103,7 @@ class AwesomeDashboard(http.Controller):
                         }
 
                     entities_data.append({
-                        'id': entity.id,
-                        'entity_id': entity.entity_id,
-                        'name': entity.name,
-                        'entity_state': entity.entity_state,
-                        'domain': entity.domain,
-                        'last_changed': entity.last_changed.isoformat() if entity.last_changed else None,
-                        'attributes': entity.attributes or {},
+                        **_entity_data(entity),
                         'area_override': area_override,
                     })
 
@@ -1135,13 +1140,7 @@ class AwesomeDashboard(http.Controller):
             # 處理無 Device 的 entities
             for entity in standalone_no_device:
                 standalone_entities_data.append({
-                    'id': entity.id,
-                    'entity_id': entity.entity_id,
-                    'name': entity.name,
-                    'entity_state': entity.entity_state,
-                    'domain': entity.domain,
-                    'last_changed': entity.last_changed.isoformat() if entity.last_changed else None,
-                    'attributes': entity.attributes or {},
+                    **_entity_data(entity),
                     'source_device': None,
                 })
 
@@ -1151,13 +1150,7 @@ class AwesomeDashboard(http.Controller):
                 device_area_name = device.area_id.name if device.area_id else _('No Area')
 
                 standalone_entities_data.append({
-                    'id': entity.id,
-                    'entity_id': entity.entity_id,
-                    'name': entity.name,
-                    'entity_state': entity.entity_state,
-                    'domain': entity.domain,
-                    'last_changed': entity.last_changed.isoformat() if entity.last_changed else None,
-                    'attributes': entity.attributes or {},
+                    **_entity_data(entity),
                     'source_device': {
                         'device_id': device.id,
                         'device_name': device.name_by_user or device.name,
@@ -1229,13 +1222,7 @@ class AwesomeDashboard(http.Controller):
                     }
 
                 entities_data.append({
-                    'id': entity.id,
-                    'entity_id': entity.entity_id,
-                    'name': entity.name,
-                    'entity_state': entity.entity_state,
-                    'domain': entity.domain,
-                    'last_changed': entity.last_changed.isoformat() if entity.last_changed else None,
-                    'attributes': entity.attributes or {},
+                    **_entity_data(entity),
                     'area_override': area_override,
                 })
 
@@ -1260,13 +1247,7 @@ class AwesomeDashboard(http.Controller):
         standalone_entities_data = []
         for entity in standalone_no_device:
             standalone_entities_data.append({
-                'id': entity.id,
-                'entity_id': entity.entity_id,
-                'name': entity.name,
-                'entity_state': entity.entity_state,
-                'domain': entity.domain,
-                'last_changed': entity.last_changed.isoformat() if entity.last_changed else None,
-                'attributes': entity.attributes or {},
+                **_entity_data(entity),
                 'source_device': None,
             })
 
@@ -1480,6 +1461,21 @@ class AwesomeDashboard(http.Controller):
     # Phase 3: Multi-Instance Management
     # ====================================
 
+    def _get_empty_reason(self, instances, is_manager):
+        """
+        Why the user sees nothing, so that the page can say what to do next:
+        'no_ha_access' (no Home Assistant role), 'no_instance' (none is
+        configured), 'no_entity_group' (HA User: in no group; HA Manager: there
+        is no group yet, so nobody else sees anything), or False
+        """
+        if not request.env.user.has_group('odoo_ha_addon.group_ha_user'):
+            return 'no_ha_access'
+        if not instances and not request.env['ha.instance'].sudo().search_count([], limit=1):
+            return 'no_instance'
+        if is_manager:
+            return False if request.env['ha.entity.group'].search_count([], limit=1) else 'no_entity_group'
+        return False if instances else 'no_entity_group'
+
     @http.route('/odoo_ha_addon/get_instances', type='json', auth='user')
     def get_instances(self):
         """
@@ -1502,12 +1498,14 @@ class AwesomeDashboard(http.Controller):
         try:
             # 查詢活躍的實例（ir.rule 會自動過濾權限）
             # 移除 .sudo() 以尊重 ir.rule 的權限控制
+            # 沒有 HA 角色的使用者不能讀 ha.instance：不查詢，由 empty_reason 說明
+            has_role = request.env.user.has_group('odoo_ha_addon.group_ha_user')
             instances = request.env['ha.instance'].search([
                 ('active', '=', True)
-            ], order='sequence, id')
+            ], order='sequence, id') if has_role else request.env['ha.instance']
 
             # 取得當前實例 ID
-            current_instance_id = self._get_current_instance()
+            current_instance_id = self._get_current_instance() if has_role else None
             is_manager = _is_ha_manager()
 
             return self._standardize_response({
@@ -1523,9 +1521,10 @@ class AwesomeDashboard(http.Controller):
                         'websocket_status': inst.websocket_status,
                         'entity_count': inst.entity_count,
                         'area_count': inst.area_count,
-                        'last_sync': inst.last_sync_date.strftime('%Y-%m-%d %H:%M:%S') if inst.last_sync_date else None,
+                        'data_freshness': inst.get_data_freshness(),
                     } for inst in instances],
-                    'current_instance_id': current_instance_id
+                    'current_instance_id': current_instance_id,
+                    'empty_reason': self._get_empty_reason(instances, is_manager),
                 }
             })
 

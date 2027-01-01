@@ -6,6 +6,11 @@
             <!-- Group Header Card -->
             <t t-call="odoo_ha_addon.PortalGroupInfo.HeaderCard"/>
 
+            <div t-if="state.staleText" class="alert alert-warning" role="alert">
+                <i class="fa fa-exclamation-triangle me-1"/>
+                <t t-esc="state.staleText"/>
+            </div>
+
             <!-- Entities Table -->
             <t t-call="odoo_ha_addon.PortalGroupInfo.EntitiesTable"/>
 
@@ -89,7 +94,7 @@
                                 <div class="entity-updated">
                                     <i class="fa fa-clock-o"/>
                                     <t t-if="entity.last_changed">
-                                        <t t-esc="entity.last_changed"/>
+                                        <t t-esc="getLastChanged(entity)"/>
                                     </t>
                                     <t t-else="">None</t>
                                 </div>

@@ -1340,6 +1340,13 @@ msgid "Covers and blinds"
 msgstr "窗簾與門窗"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.js:0
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
+msgid "Create Entity Group"
+msgstr "建立實體群組"
+
+#. module: odoo_ha_addon
 #: model_terms:ir.actions.act_window,help:odoo_ha_addon.ha_device_tag_action
 msgid "Create your first Device Tag"
 msgstr "建立您的第一個裝置標記"
@@ -1475,9 +1482,34 @@ msgid "Dashboard"
 msgstr "儀表板"
 
 #. module: odoo_ha_addon
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__data_freshness
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_instance__data_freshness
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_res_config_settings__ha_data_freshness
+msgid "Data Freshness"
+msgstr "資料狀態"
+
+#. module: odoo_ha_addon
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__data_updated_at
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_instance__data_updated_at
+msgid "Data Last Updated"
+msgstr "資料最後更新時間"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
+msgid "Data last updated:"
+msgstr "資料最後更新："
+
+#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_instance_clear_wizard_form
 msgid "Data needs to be re-synced after clearing"
 msgstr "清除後需要重新同步資料"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
+msgid "Data updated:"
+msgstr "資料更新時間："
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.ha_entity_history_view_search
@@ -1908,6 +1940,11 @@ msgid "Entities belonging to this device"
 msgstr "屬於此裝置的實體"
 
 #. module: odoo_ha_addon
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_area__display_entity_ids
+msgid "Entities in This Area"
+msgstr "此分區的實體"
+
+#. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/portal/portal_group_info.xml:0
 msgid "Entities unavailable"
@@ -2334,6 +2371,12 @@ msgstr "無法載入 Area 列表："
 
 #. module: odoo_ha_addon
 #. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/glances_block/glances_block.js:0
+msgid "Failed to load Glances devices"
+msgstr "無法載入 Glances 裝置"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/services/ha_data_service.js:0
 msgid "Failed to load Glances devices: "
 msgstr "載入 Glances 裝置失敗："
@@ -2353,14 +2396,22 @@ msgstr "載入 HA 實例失敗。請重試。"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/area_dashboard/area_dashboard.js:0
+#: code:addons/odoo_ha_addon/static/src/services/ha_data_service.js:0
 msgid "Failed to load area data"
 msgstr "載入區域資料失敗"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/area_dashboard/area_dashboard.js:0
+#: code:addons/odoo_ha_addon/static/src/services/ha_data_service.js:0
 msgid "Failed to load areas"
 msgstr "載入分區失敗"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/glances_device_dashboard/glances_device_dashboard.js:0
+msgid "Failed to load device entities"
+msgstr "無法載入裝置的實體"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -2672,10 +2723,17 @@ msgstr "HA 歷史"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
+#: code:addons/odoo_ha_addon/static/src/actions/glances_device_dashboard/glances_device_dashboard.js:0
 #: code:addons/odoo_ha_addon/static/src/actions/glances_device_dashboard/glances_device_dashboard.xml:0
 #: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
 msgid "HA Info"
 msgstr "HA 資訊"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.js:0
+msgid "HA Info - %s"
+msgstr "HA 資訊 - %s"
 
 #. module: odoo_ha_addon
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_area__ha_instance_id
@@ -3506,12 +3564,6 @@ msgstr "最後更新日期"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
-msgid "Last synced:"
-msgstr "最後同步:"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/glances_device_dashboard/glances_device_dashboard.xml:0
 msgid "Last update:"
 msgstr "最後更新："
@@ -3521,12 +3573,6 @@ msgstr "最後更新："
 #: code:addons/odoo_ha_addon/static/src/portal/portal_entity_info.xml:0
 msgid "Last updated"
 msgstr "上次更新"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
-msgid "Last updated:"
-msgstr "最後更新:"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -3978,6 +4024,24 @@ msgstr "沒有可繪製成圖表的資料"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/util/date_time.js:0
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_device_detail
+msgid "No data has been received from Home Assistant yet"
+msgstr "尚未收到 Home Assistant 的資料"
+
+#. module: odoo_ha_addon
+#: model:ir.model.fields.selection,name:odoo_ha_addon.selection__ha_instance__data_freshness__never
+msgid "No data yet"
+msgstr "尚無資料"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/glances_device_dashboard/glances_device_dashboard.js:0
+msgid "No device is selected"
+msgstr "尚未選擇裝置"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/area_dashboard/area_dashboard.xml:0
 msgid "No devices or entities in this area"
 msgstr "此區域沒有裝置或實體"
@@ -4122,12 +4186,6 @@ msgstr "未分區"
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/datetime_controller.xml:0
 msgid "Not set"
 msgstr "未設定"
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.js:0
-msgid "Not started"
-msgstr "未啟動"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -4441,8 +4499,20 @@ msgstr "播放中"
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
+msgid "Please ask an administrator to add you to an entity group"
+msgstr "請管理員把您加入實體群組"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
 msgid "Please ask an administrator to configure a Home Assistant instance"
 msgstr "請聯繫管理員設定 Home Assistant 實例"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
+msgid "Please ask an administrator to give you the Home Assistant User role"
+msgstr "請管理員給您 Home Assistant 使用者的權限"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.odoo_ha_addon_settings_view
@@ -4481,6 +4551,11 @@ msgstr "請指定要共享的實體、實體群組或裝置。"
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group__access_url
 msgid "Portal Access URL"
 msgstr "入口網址"
+
+#. module: odoo_ha_addon
+#: model:ir.model.fields.selection,name:odoo_ha_addon.selection__ha_instance__data_freshness__stale
+msgid "Possibly out of date"
+msgstr "可能過期"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -5679,6 +5754,17 @@ msgid ""
 msgstr "目前的連線沒有及時結束，結束後會自動重新連線。"
 
 #. module: odoo_ha_addon
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_device_detail
+msgid "The data may be out of date. Last updated:"
+msgstr "資料可能過期，最後更新於"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/util/date_time.js:0
+msgid "The data may be out of date. Last updated: %s"
+msgstr "資料可能過期，最後更新於 %s"
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity_share__device_id
 msgid ""
 "The device being shared. Only one of entity_id, group_id, or device_id must "
@@ -5822,6 +5908,13 @@ msgid "The server log has the details."
 msgstr "詳細原因請見伺服器日誌。"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/hooks/usePortalEntityControl.js:0
+#: code:addons/odoo_ha_addon/static/src/services/ha_data_service.js:0
+msgid "The service call failed"
+msgstr "服務呼叫失敗"
+
+#. module: odoo_ha_addon
 #. odoo-python
 #: code:addons/odoo_ha_addon/models/ha_instance.py:0
 msgid ""
@@ -5833,6 +5926,14 @@ msgstr "%s 的同步因非預期的錯誤而停止。詳細原因請見伺服器
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity_share__user_id
 msgid "The user this entity/group is shared with."
 msgstr "此實體/群組共享的使用者。"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
+msgid ""
+"There is no entity group yet. Other users only see the entities of the "
+"groups they belong to."
+msgstr "目前沒有任何實體群組。其他使用者只看得到所屬群組裡的實體。"
 
 #. module: odoo_ha_addon
 #. odoo-python
@@ -6105,11 +6206,22 @@ msgid "Unnamed entity"
 msgstr "未命名"
 
 #. module: odoo_ha_addon
+#: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity__data_updated_at
+#: model:ir.model.fields,help:odoo_ha_addon.field_ha_instance__data_updated_at
+msgid "Until when the entity data in Odoo matches Home Assistant"
+msgstr "Odoo 裡的實體資料到這個時間為止與 Home Assistant 一致"
+
+#. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/update_controller.xml:0
 #: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "Up to Date"
 msgstr "已是最新版本"
+
+#. module: odoo_ha_addon
+#: model:ir.model.fields.selection,name:odoo_ha_addon.selection__ha_instance__data_freshness__fresh
+msgid "Up to date"
+msgstr "最新"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
@@ -6404,6 +6516,14 @@ msgid "Whether an expiry notification has been sent to the user."
 msgstr "是否已向使用者發送到期通知。"
 
 #. module: odoo_ha_addon
+#: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity__data_freshness
+#: model:ir.model.fields,help:odoo_ha_addon.field_ha_instance__data_freshness
+#: model:ir.model.fields,help:odoo_ha_addon.field_res_config_settings__ha_data_freshness
+msgid ""
+"Whether the entity data is recent, independent of the connection status"
+msgstr "實體資料是否為最近的資料，與連線狀態無關"
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_instance__active
 #: model:ir.model.fields,help:odoo_ha_addon.field_res_config_settings__ha_active
 msgid "Whether this instance is enabled"
@@ -6468,6 +6588,12 @@ msgid "You are not allowed to list another user's HA instances."
 msgstr "您無權列出其他使用者的 HA 實例。"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
+msgid "You are not in any entity group yet, so there is nothing to show"
+msgstr "您還沒有加入任何實體群組，所以沒有內容可以顯示"
+
+#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_error_403
 msgid ""
 "You do not have permission to access this resource.\n"
@@ -6482,6 +6608,12 @@ msgstr ""
 #: code:addons/odoo_ha_addon/models/ha_entity.py:0
 msgid "You do not have permission to modify the following fields: %s"
 msgstr "您沒有權限修改以下欄位：%s"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
+msgid "Your account has no access to Home Assistant yet"
+msgstr "您的帳號還沒有使用 Home Assistant 的權限"
 
 #. module: odoo_ha_addon
 #. odoo-javascript

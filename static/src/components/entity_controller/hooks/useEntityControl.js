@@ -16,6 +16,8 @@ export function useEntityControl(entityData) {
     const haDataService = useService("ha_data");
     const entityId = entityData.entity_id;
     const domain = entityData.domain;
+    // 實體所屬的實例：ID（area dashboard）或 Odoo 記錄的 [ID, 名稱]
+    const instanceId = [entityData.ha_instance_id].flat()[0] || null;
 
     // Reactive state - maintain full entity data for real-time updates
     const state = useState({
@@ -62,7 +64,7 @@ export function useEntityControl(entityData) {
 
     // Create service caller using ha_data service
     const serviceCaller = async (domain, service, serviceData) => {
-        return haDataService.callService(domain, service, serviceData);
+        return haDataService.callService(domain, service, serviceData, { instanceId });
     };
 
     // Create action executor with optimistic update support

@@ -18,7 +18,12 @@
                        decoration-muted="websocket_status == 'disconnected'"/>
                 <field name="entity_count"/>
                 <field name="active" widget="boolean_toggle"/>
-                <field name="last_sync_date"/>
+                <field name="data_freshness" widget="badge"
+                       decoration-success="data_freshness == 'fresh'"
+                       decoration-warning="data_freshness == 'stale'"
+                       decoration-muted="data_freshness == 'never'"/>
+                <field name="data_updated_at"/>
+                <field name="last_sync_date" optional="hide"/>
             </list>
         </field>
     </record>
@@ -144,6 +149,11 @@
                             <field name="sequence"/>
                             <field name="active" widget="boolean_toggle"/>
                             <field name="last_sync_date" readonly="1"/>
+                            <field name="data_updated_at" invisible="not data_updated_at"/>
+                            <field name="data_freshness" widget="badge"
+                                   decoration-success="data_freshness == 'fresh'"
+                                   decoration-warning="data_freshness == 'stale'"
+                                   decoration-muted="data_freshness == 'never'"/>
                         </group>
                     </group>
 

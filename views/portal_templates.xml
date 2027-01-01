@@ -387,6 +387,7 @@
                                             'permission': permission,
                                             'stateUrl': '/my/ha/%d/entity/%d/state' % (instance.id, entity.id),
                                             'serviceUrl': '/my/ha/%d/entity/%d/service' % (instance.id, entity.id),
+                                            'poll': True,
                                         })"/>
                                 </t>
                             </div>
@@ -700,6 +701,13 @@
                                 </t>
                             </div>
                         </div>
+                    </div>
+
+                    <div t-if="instance.data_freshness != 'fresh'" class="alert alert-warning mt-3" role="alert">
+                        <i class="fa fa-exclamation-triangle me-1"/>
+                        <t t-if="instance.data_updated_at">The data may be out of date. Last updated:
+                            <span t-field="instance.data_updated_at" t-options='{"widget": "datetime"}'/></t>
+                        <t t-else="">No data has been received from Home Assistant yet</t>
                     </div>
 
                     <!-- OWL Controls for Device Entities -->

@@ -131,15 +131,16 @@ export class HaDataService {
    *
    * Phase 2.1: 新增錯誤通知處理
    *
-   * @returns {Promise<Object>} {success, data: {instances, current_instance_id}}
+   * @param {Object} [options] - {silent: 定時重新整理時不顯示錯誤通知}
+   * @returns {Promise<Object>} {success, data: {instances, current_instance_id, empty_reason}}
    */
-  async getInstances() {
+  async getInstances({ silent = false } = {}) {
     try {
       const result = await rpc("/odoo_ha_addon/get_instances");
       if (result.success) {
         this.instances = result.data.instances;
         this.currentInstanceId = result.data.current_instance_id;
-      } else {
+      } else if (!silent) {
         // Phase 2.1: 顯示錯誤通知
         this.showError(_t("Failed to load HA instance list: ") + result.error);
       }
@@ -147,7 +148,9 @@ export class HaDataService {
     } catch (error) {
       console.error("Failed to get instances:", error);
       // Phase 2.1: 顯示錯誤通知
-      this.showError(_t("Error loading instance list: ") + error.message);
+      if (!silent) {
+        this.showError(_t("Error loading instance list: ") + error.message);
+      }
       throw error;
     }
   }
@@ -343,10 +346,11 @@ export class HaDataService {
    *
    * Phase 2.1: 新增錯誤通知
    *
+   * @param {number|null} instanceId - HA 實例 ID（可選，預設使用 session 實例）
    * @returns {Promise<Array>} Area 列表
    */
-  async getAreas() {
-    const cacheKey = "areas_all";
+  async getAreas(instanceId = null) {
+    const cacheKey = `areas_${instanceId || "session"}`;
 
     if (this.cache.has(cacheKey)) {
       const cached = this.cache.get(cacheKey);
@@ -356,7 +360,7 @@ export class HaDataService {
     }
 
     try {
-      const result = await rpc("/odoo_ha_addon/areas", {});
+      const result = await rpc("/odoo_ha_addon/areas", instanceId ? { ha_instance_id: instanceId } : {});
 
       if (result.success) {
         this.cache.set(cacheKey, {
@@ -367,7 +371,7 @@ export class HaDataService {
       } else {
         // Phase 2.1: 顯示錯誤通知
         this.showError(_t("Failed to load Area list: ") + result.error);
-        throw new Error(result.error || "Failed to fetch areas");
+        throw new Error(result.error || _t("Failed to load areas"));
       }
     } catch (error) {
       console.error("Failed to fetch areas:", error);
@@ -416,7 +420,7 @@ export class HaDataService {
       } else {
         // Phase 2.1: 顯示錯誤通知
         this.showError(_t("Failed to load Area Entity list: ") + result.error);
-        throw new Error(result.error || "Failed to fetch entities by area");
+        throw new Error(result.error || _t("Failed to load area data"));
       }
     } catch (error) {
       console.error(`Failed to fetch entities for area ${areaId}:`, error);
@@ -472,7 +476,7 @@ export class HaDataService {
         return result.data;
       } else {
         this.showError(_t("Failed to load Area Dashboard data: ") + result.error);
-        throw new Error(result.error || "Failed to fetch area dashboard data");
+        throw new Error(result.error || _t("Failed to load area data"));
       }
     } catch (error) {
       console.error(`Failed to fetch area dashboard data for area ${areaId}:`, error);
@@ -519,7 +523,7 @@ export class HaDataService {
    * @param {string} domain - Entity domain (e.g., 'switch', 'light', 'climate')
    * @param {string} service - Service name (e.g., 'turn_on', 'turn_off', 'toggle')
    * @param {Object} serviceData - Service data (must include entity_id)
-   * @param {Object} options - 額外選項 {silent: 是否靜音通知（預設 false）}
+   * @param {Object} options - 額外選項 {silent: 是否靜音通知（預設 false）, instanceId: 實體所屬的 HA 實例}
    * @returns {Promise<Object>} Service call result
    *
    * @example
@@ -539,7 +543,7 @@ export class HaDataService {
    * }, { silent: true });
    */
   async callService(domain, service, serviceData = {}, options = {}) {
-    const { silent = false } = options;
+    const { silent = false, instanceId = null } = options;
 
     debug(
       `[HaDataService] Calling service: ${domain}.${service}`,
@@ -551,6 +555,7 @@ export class HaDataService {
         domain,
         service,
         service_data: serviceData,
+        ...(instanceId ? { ha_instance_id: instanceId } : {}),
       });
 
       if (result.success) {
@@ -572,7 +577,7 @@ export class HaDataService {
       } else {
         // Phase 2.1: 顯示錯誤通知
         this.showError(_t("Failed to execute %s.%s: ").replace("%s.%s", `${domain}.${service}`) + result.error);
-        throw new Error(result.error || "Service call failed");
+        throw new Error(result.error || _t("The service call failed"));
       }
     } catch (error) {
       console.error(

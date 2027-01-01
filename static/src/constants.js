@@ -21,6 +21,9 @@ export const CACHE_TIMEOUT_MS = 30000; // 30 秒
 /** WebSocket 狀態刷新間隔 (毫秒) */
 export const WEBSOCKET_STATUS_REFRESH_MS = 10000; // 10 秒
 
+/** 實例入口頁刷新間隔 (毫秒) */
+export const INSTANCE_LIST_REFRESH_MS = 30000; // 30 秒
+
 /** Glances 設備列表刷新間隔 (毫秒) */
 export const GLANCES_REFRESH_MS = 30000; // 30 秒
 

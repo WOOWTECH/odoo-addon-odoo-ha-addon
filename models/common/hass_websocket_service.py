@@ -266,6 +266,10 @@ class HassWebSocketService:
         self._unfinished_devices: set = set()
         self._initial_sync_lock = asyncio.Lock()
 
+        # How recent the data in Odoo is (see _report_data_time)
+        self._last_received = 0  # time of the last message of Home Assistant
+        self._states_synced = False  # all states were fetched on this connection
+
     async def _run_sync(self, func, *args):
         """
         在 executor 中執行同步方法
@@ -575,6 +579,7 @@ class HassWebSocketService:
         """Everything between the login and the end of a connection"""
         self._websocket = websocket
         self._last_events = {}
+        self._states_synced = False
         self._consecutive_failures = 0
         self._rejections = 0
         queue_task = heartbeat_task = None
@@ -656,6 +661,16 @@ class HassWebSocketService:
                 self._logger.warning(f"Could not store the connection state of instance {self.instance_id}: {e}")
         if bus_status:
             await self._run_sync(self._notify_status_with_env, bus_status, message)
+
+    async def _report_data_time(self):
+        """Store until when the states in Odoo are those of Home Assistant (see get_data_times)"""
+        if not self._claim or not self._states_synced:
+            return
+        try:
+            await asyncio.get_running_loop().run_in_executor(
+                self._claim.executor, self._claim.write_data_time, self._last_received)
+        except Exception as e:
+            self._logger.warning(f"Could not store the data time of instance {self.instance_id}: {e}")
 
     async def _restore_rejection(self):
         """
@@ -811,6 +826,7 @@ class HassWebSocketService:
             async for message in websocket:
                 try:
                     data = json.loads(message)
+                    self._last_received = time.time()
 
                     # 處理陣列回應（根據文檔，server 可能回傳陣列）
                     # 使用 create_task 讓消息處理非阻塞，避免死鎖
@@ -1887,6 +1903,9 @@ class HassWebSocketService:
             f"Fetched {len(states)} states (instance {self.instance_id}): "
             f"{len(changed)} differed, {len(created)} entities created"
         )
+        if self._websocket is websocket:
+            self._states_synced = True
+            await self._report_data_time()
 
     def _read_entity_states(self, env):
         env.cr.execute(
@@ -2984,6 +3003,11 @@ class HassWebSocketService:
                 await self._run_sync(self._update_heartbeat)
 
                 self._logger.debug(f"Heartbeat updated, next update in {heartbeat_interval}s")
+
+                await self._report_data_time()
+                if time.time() - self._last_received >= heartbeat_interval and self._websocket:
+                    # Nothing changed at home, or Home Assistant does not answer any more?
+                    await self._websocket.send(json.dumps({'id': self._get_next_id(), 'type': 'ping'}))
 
                 # 使用配置的心跳間隔
                 await asyncio.sleep(heartbeat_interval)

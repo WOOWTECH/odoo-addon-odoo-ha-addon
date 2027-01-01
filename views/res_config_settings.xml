@@ -54,6 +54,12 @@
                             <div class="row mt-2">
                                 <div class="col-12">
                                     <strong>Last Sync:</strong> <field name="ha_last_sync_date" readonly="1"/>
+                                    <field name="ha_data_freshness"
+                                           class="ms-2"
+                                           widget="badge"
+                                           decoration-success="ha_data_freshness == 'fresh'"
+                                           decoration-warning="ha_data_freshness == 'stale'"
+                                           decoration-muted="ha_data_freshness == 'never'"/>
                                 </div>
                             </div>
                         </div>

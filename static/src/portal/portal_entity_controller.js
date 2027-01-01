@@ -1,6 +1,6 @@
 /** @odoo-module **/
 
-import { Component, useState } from "@odoo/owl";
+import { Component, useState, onMounted, onWillUnmount, onWillUpdateProps } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { _t } from "@web/core/l10n/translation";
 import { usePortalEntityControl } from "./hooks/usePortalEntityControl";
@@ -34,6 +34,7 @@ export class PortalEntityController extends Component {
         permission: { type: String, optional: true },
         stateUrl: { type: String, optional: true },
         serviceUrl: { type: String, optional: true },
+        poll: { type: Boolean, optional: true }, // No parent that passes on new states
     };
 
     setup() {
@@ -44,7 +45,7 @@ export class PortalEntityController extends Component {
 
         // Use Portal-specific hook for control logic
         // API matches useEntityControl: { state, actions, entityId, domain, refresh }
-        const { state, actions, entityId, domain, refresh } = usePortalEntityControl(
+        const { state, actions, entityId, domain, refresh, reload, update } = usePortalEntityControl(
             this.props.entity, urls
         );
 
@@ -53,6 +54,22 @@ export class PortalEntityController extends Component {
         this.refresh = refresh;
         this.entityId = entityId;
         this.domainValue = domain;
+
+        // The group page reads all entities every 5 seconds: follow what it finds, but do not
+        // go back to an older state when it only renders again
+        const snapshot = (entity) => JSON.stringify([entity.entity_state, entity.attributes]);
+        onWillUpdateProps((nextProps) => {
+            if (snapshot(nextProps.entity) !== snapshot(this.props.entity)) {
+                update(nextProps.entity);
+            }
+        });
+        if (this.props.poll) {
+            let timer;
+            onMounted(() => {
+                timer = setInterval(() => document.hidden || reload(), 5000);
+            });
+            onWillUnmount(() => clearInterval(timer));
+        }
 
         // Temporary slider values for immediate visual feedback
         this.sliderValues = useState({

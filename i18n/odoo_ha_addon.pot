@@ -1293,6 +1293,13 @@ msgid "Covers and blinds"
 msgstr ""
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.js:0
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
+msgid "Create Entity Group"
+msgstr ""
+
+#. module: odoo_ha_addon
 #: model_terms:ir.actions.act_window,help:odoo_ha_addon.ha_device_tag_action
 msgid "Create your first Device Tag"
 msgstr ""
@@ -1428,8 +1435,33 @@ msgid "Dashboard"
 msgstr ""
 
 #. module: odoo_ha_addon
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__data_freshness
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_instance__data_freshness
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_res_config_settings__ha_data_freshness
+msgid "Data Freshness"
+msgstr ""
+
+#. module: odoo_ha_addon
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__data_updated_at
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_instance__data_updated_at
+msgid "Data Last Updated"
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
+msgid "Data last updated:"
+msgstr ""
+
+#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_instance_clear_wizard_form
 msgid "Data needs to be re-synced after clearing"
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
+msgid "Data updated:"
 msgstr ""
 
 #. module: odoo_ha_addon
@@ -1861,6 +1893,11 @@ msgid "Entities belonging to this device"
 msgstr ""
 
 #. module: odoo_ha_addon
+#: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_area__display_entity_ids
+msgid "Entities in This Area"
+msgstr ""
+
+#. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/portal/portal_group_info.xml:0
 msgid "Entities unavailable"
@@ -2281,6 +2318,12 @@ msgstr ""
 
 #. module: odoo_ha_addon
 #. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/components/glances_block/glances_block.js:0
+msgid "Failed to load Glances devices"
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/services/ha_data_service.js:0
 msgid "Failed to load Glances devices: "
 msgstr ""
@@ -2300,13 +2343,21 @@ msgstr ""
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/area_dashboard/area_dashboard.js:0
+#: code:addons/odoo_ha_addon/static/src/services/ha_data_service.js:0
 msgid "Failed to load area data"
 msgstr ""
 
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/area_dashboard/area_dashboard.js:0
+#: code:addons/odoo_ha_addon/static/src/services/ha_data_service.js:0
 msgid "Failed to load areas"
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/glances_device_dashboard/glances_device_dashboard.js:0
+msgid "Failed to load device entities"
 msgstr ""
 
 #. module: odoo_ha_addon
@@ -2613,9 +2664,16 @@ msgstr ""
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
+#: code:addons/odoo_ha_addon/static/src/actions/glances_device_dashboard/glances_device_dashboard.js:0
 #: code:addons/odoo_ha_addon/static/src/actions/glances_device_dashboard/glances_device_dashboard.xml:0
 #: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
 msgid "HA Info"
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.js:0
+msgid "HA Info - %s"
 msgstr ""
 
 #. module: odoo_ha_addon
@@ -3445,12 +3503,6 @@ msgstr ""
 
 #. module: odoo_ha_addon
 #. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
-msgid "Last synced:"
-msgstr ""
-
-#. module: odoo_ha_addon
-#. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/glances_device_dashboard/glances_device_dashboard.xml:0
 msgid "Last update:"
 msgstr ""
@@ -3459,12 +3511,6 @@ msgstr ""
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/portal/portal_entity_info.xml:0
 msgid "Last updated"
-msgstr ""
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.xml:0
-msgid "Last updated:"
 msgstr ""
 
 #. module: odoo_ha_addon
@@ -3917,6 +3963,24 @@ msgstr ""
 
 #. module: odoo_ha_addon
 #. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/util/date_time.js:0
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_device_detail
+msgid "No data has been received from Home Assistant yet"
+msgstr ""
+
+#. module: odoo_ha_addon
+#: model:ir.model.fields.selection,name:odoo_ha_addon.selection__ha_instance__data_freshness__never
+msgid "No data yet"
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/glances_device_dashboard/glances_device_dashboard.js:0
+msgid "No device is selected"
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/area_dashboard/area_dashboard.xml:0
 msgid "No devices or entities in this area"
 msgstr ""
@@ -4059,12 +4123,6 @@ msgstr ""
 #: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.js:0
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/datetime_controller.xml:0
 msgid "Not set"
-msgstr ""
-
-#. module: odoo_ha_addon
-#. odoo-javascript
-#: code:addons/odoo_ha_addon/static/src/actions/dashboard/dashboard.js:0
-msgid "Not started"
 msgstr ""
 
 #. module: odoo_ha_addon
@@ -4373,7 +4431,19 @@ msgstr ""
 #. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
+msgid "Please ask an administrator to add you to an entity group"
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
 msgid "Please ask an administrator to configure a Home Assistant instance"
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
+msgid "Please ask an administrator to give you the Home Assistant User role"
 msgstr ""
 
 #. module: odoo_ha_addon
@@ -4412,6 +4482,11 @@ msgstr ""
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity__access_url
 #: model:ir.model.fields,field_description:odoo_ha_addon.field_ha_entity_group__access_url
 msgid "Portal Access URL"
+msgstr ""
+
+#. module: odoo_ha_addon
+#: model:ir.model.fields.selection,name:odoo_ha_addon.selection__ha_instance__data_freshness__stale
+msgid "Possibly out of date"
 msgstr ""
 
 #. module: odoo_ha_addon
@@ -5579,6 +5654,17 @@ msgid ""
 msgstr ""
 
 #. module: odoo_ha_addon
+#: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_device_detail
+msgid "The data may be out of date. Last updated:"
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/util/date_time.js:0
+msgid "The data may be out of date. Last updated: %s"
+msgstr ""
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity_share__device_id
 msgid ""
 "The device being shared. Only one of entity_id, group_id, or device_id must "
@@ -5716,6 +5802,13 @@ msgid "The server log has the details."
 msgstr ""
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/portal/hooks/usePortalEntityControl.js:0
+#: code:addons/odoo_ha_addon/static/src/services/ha_data_service.js:0
+msgid "The service call failed"
+msgstr ""
+
+#. module: odoo_ha_addon
 #. odoo-python
 #: code:addons/odoo_ha_addon/models/ha_instance.py:0
 msgid ""
@@ -5726,6 +5819,14 @@ msgstr ""
 #. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity_share__user_id
 msgid "The user this entity/group is shared with."
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
+msgid ""
+"There is no entity group yet. Other users only see the entities of the "
+"groups they belong to."
 msgstr ""
 
 #. module: odoo_ha_addon
@@ -5998,10 +6099,21 @@ msgid "Unnamed entity"
 msgstr ""
 
 #. module: odoo_ha_addon
+#: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity__data_updated_at
+#: model:ir.model.fields,help:odoo_ha_addon.field_ha_instance__data_updated_at
+msgid "Until when the entity data in Odoo matches Home Assistant"
+msgstr ""
+
+#. module: odoo_ha_addon
 #. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/components/entity_controller/controllers/update_controller.xml:0
 #: code:addons/odoo_ha_addon/static/src/portal/portal_entity_controller.xml:0
 msgid "Up to Date"
+msgstr ""
+
+#. module: odoo_ha_addon
+#: model:ir.model.fields.selection,name:odoo_ha_addon.selection__ha_instance__data_freshness__fresh
+msgid "Up to date"
 msgstr ""
 
 #. module: odoo_ha_addon
@@ -6297,6 +6409,14 @@ msgid "Whether an expiry notification has been sent to the user."
 msgstr ""
 
 #. module: odoo_ha_addon
+#: model:ir.model.fields,help:odoo_ha_addon.field_ha_entity__data_freshness
+#: model:ir.model.fields,help:odoo_ha_addon.field_ha_instance__data_freshness
+#: model:ir.model.fields,help:odoo_ha_addon.field_res_config_settings__ha_data_freshness
+msgid ""
+"Whether the entity data is recent, independent of the connection status"
+msgstr ""
+
+#. module: odoo_ha_addon
 #: model:ir.model.fields,help:odoo_ha_addon.field_ha_instance__active
 #: model:ir.model.fields,help:odoo_ha_addon.field_res_config_settings__ha_active
 msgid "Whether this instance is enabled"
@@ -6359,6 +6479,12 @@ msgid "You are not allowed to list another user's HA instances."
 msgstr ""
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
+msgid "You are not in any entity group yet, so there is nothing to show"
+msgstr ""
+
+#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_error_403
 msgid ""
 "You do not have permission to access this resource.\n"
@@ -6370,6 +6496,12 @@ msgstr ""
 #: code:addons/odoo_ha_addon/models/ha_device.py:0
 #: code:addons/odoo_ha_addon/models/ha_entity.py:0
 msgid "You do not have permission to modify the following fields: %s"
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
+msgid "Your account has no access to Home Assistant yet"
 msgstr ""
 
 #. module: odoo_ha_addon

@@ -4,10 +4,10 @@ from odoo import models, fields, api, _
 from odoo.exceptions import ValidationError, AccessError
 from odoo.tools import format_datetime
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta
 from odoo.addons.odoo_ha_addon.models.common.hass_rest_api import HassRestApi
 from odoo.addons.odoo_ha_addon.models.common.error_policy import public_error
-from odoo.addons.odoo_ha_addon.models.common.utils import ensure_ha_manager
+from odoo.addons.odoo_ha_addon.models.common.utils import ensure_ha_manager, utc_isoformat
 from odoo.addons.odoo_ha_addon.models.common.ws_config import (
     WS_CLOSE_TIMEOUT,
     WS_AUTH_TIMEOUT,
@@ -16,10 +16,16 @@ from odoo.addons.odoo_ha_addon.models.common.websocket_state import (
     DISCONNECTED,
     ERROR,
     get_connection_state,
+    get_data_times,
     parameter_keys,
 )
 
 _logger = logging.getLogger(__name__)
+
+# The connection reports every 10 seconds (at most 60), the scheduled sync runs
+# every minute, and Home Assistant needs a minute or two for a restart: five
+# minutes without data are no ordinary interruption any more.
+DEFAULT_STALE_AFTER_MINUTES = 5
 
 
 class HAInstance(models.Model):
@@ -116,6 +122,23 @@ class HAInstance(models.Model):
         help='When the entity data was last synchronized'
     )
 
+    data_updated_at = fields.Datetime(
+        string='Data Last Updated',
+        compute='_compute_data_freshness',
+        help='Until when the entity data in Odoo matches Home Assistant'
+    )
+
+    data_freshness = fields.Selection(
+        [
+            ('fresh', 'Up to date'),
+            ('stale', 'Possibly out of date'),
+            ('never', 'No data yet'),
+        ],
+        string='Data Freshness',
+        compute='_compute_data_freshness',
+        help='Whether the entity data is recent, independent of the connection status'
+    )
+
     # ==================== 統計欄位 ====================
 
     description = fields.Text(
@@ -190,6 +213,48 @@ class HAInstance(models.Model):
             record.area_count = self.env['ha.area'].search_count([
                 ('ha_instance_id', '=', record.id)
             ])
+
+    def _get_stale_after_minutes(self):
+        value = self.env['ir.config_parameter'].sudo().get_param('odoo_ha_addon.ha_stale_after_minutes')
+        try:
+            # Less than two minutes would also warn between two scheduled syncs
+            return max(int(value), 2) if value else DEFAULT_STALE_AFTER_MINUTES
+        except ValueError:
+            return DEFAULT_STALE_AFTER_MINUTES
+
+    @api.depends('last_sync_date')
+    def _compute_data_freshness(self):
+        """
+        The newer of the last complete sync and the last sign of life on the
+        WebSocket connection. Not the connection status: a connection can be
+        open while no data arrives.
+        """
+        received = get_data_times(self.env.cr, self._origin.ids)
+        limit = fields.Datetime.now() - timedelta(minutes=self._get_stale_after_minutes())
+        for record in self:
+            times = [time for time in (record.last_sync_date, received.get(record._origin.id)) if time]
+            record.data_updated_at = max(times, default=False)
+            if not times:
+                record.data_freshness = 'never'
+            else:
+                record.data_freshness = 'fresh' if record.data_updated_at >= limit else 'stale'
+
+    def get_data_freshness(self):
+        """
+        How recent the data of this instance is, for other modules and JSON
+        answers. Contains no address of Home Assistant.
+
+        Returns:
+            dict: status ('fresh', 'stale' or 'never'), updated_at (ISO 8601 in
+                UTC with time zone, or False), stale_after_minutes, instance_id
+        """
+        self.ensure_one()
+        return {
+            'instance_id': self.id,
+            'status': self.data_freshness,
+            'updated_at': utc_isoformat(self.data_updated_at) or False,
+            'stale_after_minutes': self._get_stale_after_minutes(),
+        }
 
     def _compute_websocket_status(self):
         """The state as reported by the process that has the connection"""
@@ -747,7 +812,7 @@ class HAInstance(models.Model):
 
             # 調用 sync_entity_states_from_ha 方法
             # sync_area_relations=True 會自動同步 Entity-Area 關聯
-            # Note: 不使用 cr.commit()，讓 Odoo ORM 自動管理 transaction
+            # Note: 該方法在更新關聯前會 commit（關聯用另一個 cursor 寫入）
             # sudo: 系統層級同步，需要建立/更新所有用戶可見的 entities
             # 收到實體時 last_sync_date 由該方法更新；沒收到時回傳 False，時間保持不變
             synced = self.env['ha.entity'].sudo().sync_entity_states_from_ha(

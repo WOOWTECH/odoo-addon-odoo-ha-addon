@@ -15,8 +15,8 @@
             <!-- Use Shared EntityController -->
             <EntityController entity="entityData"/>
 
-            <!-- Debug Info (Optional - can be removed) -->
-            <details class="mt-2">
+            <!-- Debug Info：只在開發者模式顯示 -->
+            <details t-if="env.debug" class="mt-2">
                 <summary class="text-muted small" style="cursor: pointer;">
                     <i class="fa fa-info-circle"/> Debug Info
                 </summary>

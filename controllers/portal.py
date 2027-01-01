@@ -30,6 +30,7 @@ from odoo.addons.odoo_ha_addon.models.common.service_policy import (
     check_portal_domain_service,
     sanitize_service_params,
 )
+from odoo.addons.odoo_ha_addon.models.common.utils import utc_isoformat
 import logging
 
 _logger = logging.getLogger(__name__)
@@ -185,8 +186,7 @@ class HAPortalController(CustomerPortal):
                 'id': data['device_id'][0],
                 'name': data['device_id'][1],
             }
-        if data.get('last_changed'):
-            data['last_changed'] = data['last_changed'].isoformat()
+        data['last_changed'] = utc_isoformat(data.get('last_changed'))
         data['attributes'] = _sanitize_portal_attributes(data.get('attributes'))
         return data
 
@@ -623,6 +623,7 @@ class HAPortalController(CustomerPortal):
         return {
             'success': True,
             'data': self._get_safe_entity_data(entity),
+            'freshness': entity.ha_instance_id.get_data_freshness(),
         }
 
     # ========================================
@@ -758,7 +759,7 @@ class HAPortalController(CustomerPortal):
                 return {
                     'success': True,
                     'state': entity.entity_state,
-                    'last_changed': entity.last_changed.isoformat() if entity.last_changed else None,
+                    'last_changed': utc_isoformat(entity.last_changed),
                     'data': self._get_safe_entity_data(entity)
                 }
             else:
@@ -880,6 +881,7 @@ class HAPortalController(CustomerPortal):
                         'id': data['area_id'][0],
                         'name': data['area_id'][1]
                     }
+                data['last_changed'] = utc_isoformat(data.get('last_changed'))
                 data['attributes'] = _sanitize_portal_attributes(data.get('attributes'))
                 entities_with_state.append(data)
         group_data['entities'] = entities_with_state
@@ -887,6 +889,7 @@ class HAPortalController(CustomerPortal):
         return {
             'success': True,
             'data': group_data,
+            'freshness': group.ha_instance_id.get_data_freshness(),
         }
 
     # ========================================
@@ -1061,6 +1064,7 @@ class HAPortalController(CustomerPortal):
         return {
             'success': True,
             'data': self._get_safe_entity_data(entity),
+            'freshness': entity.ha_instance_id.get_data_freshness(),
         }
 
     @http.route(
@@ -1169,6 +1173,7 @@ class HAPortalController(CustomerPortal):
                         'id': data['area_id'][0],
                         'name': data['area_id'][1]
                     }
+                data['last_changed'] = utc_isoformat(data.get('last_changed'))
                 data['attributes'] = _sanitize_portal_attributes(data.get('attributes'))
                 entities_with_state.append(data)
         group_data['entities'] = entities_with_state
@@ -1176,6 +1181,7 @@ class HAPortalController(CustomerPortal):
         return {
             'success': True,
             'data': group_data,
+            'freshness': group.ha_instance_id.get_data_freshness(),
         }
 
     @http.route(

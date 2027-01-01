@@ -1,6 +1,9 @@
 from odoo import models, fields, api, _
 from odoo.exceptions import ValidationError, AccessError
 import logging
+import re
+import threading
+from decimal import Decimal
 import json
 from psycopg2 import errors as psycopg2_errors
 from .common.utils import (
@@ -16,6 +19,15 @@ _logger = logging.getLogger(__name__)
 FREE_TEXT_DOMAINS = {
     'sensor', 'number', 'input_number', 'counter', 'text', 'input_text', 'select', 'input_select',
 }
+# 這些 domain 的 state 是數值
+NUMERIC_DOMAINS = {'sensor', 'number', 'input_number', 'counter'}
+
+
+def trim_float_tail(state):
+    """去掉浮點運算留下的尾數（21.400000000000002 → 21.4）；其他文字照原樣回傳"""
+    if not re.fullmatch(r'-?[0-9]+\.[0-9]{10,}', state) or not 1e-6 <= abs(float(state)) < 1e9:
+        return state
+    return format(Decimal(f'{float(state):.11e}').normalize(), 'f')
 
 
 class HAEntity(models.Model):
@@ -60,6 +72,9 @@ class HAEntity(models.Model):
         ondelete='cascade',
         help='The Home Assistant instance this entity belongs to'
     )
+    # How recent the state is, without access to the instance and its address
+    data_updated_at = fields.Datetime(related='ha_instance_id.data_updated_at')
+    data_freshness = fields.Selection(related='ha_instance_id.data_freshness')
     area_id = fields.Many2one('ha.area', string='Area', index=True, ondelete='set null')
     follows_device_area = fields.Boolean(
         string='Follows Device Area',
@@ -508,6 +523,8 @@ class HAEntity(models.Model):
         }
         if key in invalid_labels:
             return invalid_labels[key]
+        if self.domain in NUMERIC_DOMAINS:
+            return trim_float_tail(state)
         if self.domain in FREE_TEXT_DOMAINS:
             return state
         return {
@@ -623,18 +640,7 @@ class HAEntity(models.Model):
             # 同步完成後，更新 entity 與 area, labels 和 device 的關聯
             relations_synced = True
             if sync_area_relations:
-                # 確保 devices 已同步（device_id 依賴 device 記錄存在）
-                # Check if devices exist, if not sync them first
-                device_count = self.env['ha.device'].sudo().search_count([
-                    ('ha_instance_id', '=', instance_id)
-                ])
-                if device_count == 0:
-                    _logger.info("No devices found, syncing devices first...")
-                    devices = self.env['ha.device'].sudo().sync_devices_from_ha(instance_id=instance_id)
-                    relations_synced = bool(devices['success'])
-
-                if not self._sync_entity_registry_relations(instance_id):
-                    relations_synced = False
+                relations_synced = self._sync_entity_registry_relations(instance_id)
 
             # 更新實例的 last_sync_date（批量同步完成時間）
             try:
@@ -704,6 +710,22 @@ class HAEntity(models.Model):
 
             _logger.info(f"Received {len(registry_data)} entity registry entries")
 
+            # Most entities have no area of their own but follow their device: without
+            # the device they would end up in no area at all
+            device_ids = {entry.get('device_id') for entry in registry_data} - {None}
+            known = self.env['ha.device'].sudo().search([
+                ('ha_instance_id', '=', instance_id), ('device_id', 'in', list(device_ids))])
+            devices_synced = True
+            if device_ids - set(known.mapped('device_id')):
+                _logger.info("Entities of unknown devices found, syncing devices first...")
+                devices_synced = bool(
+                    self.env['ha.device'].sudo().sync_devices_from_ha(instance_id=instance_id)['success'])
+
+            # The cursor below neither sees entities and devices of this transaction nor
+            # can it change rows that this transaction has just changed
+            if not getattr(threading.current_thread(), 'testing', False):
+                self.env.cr.commit()
+
             # Use a NEW cursor to isolate sync from concurrent WebSocket updates
             # This prevents "current transaction is aborted" errors from affecting the sync
             with self.pool.cursor() as new_cr:
@@ -714,7 +736,7 @@ class HAEntity(models.Model):
                 error_count = self._do_sync_entity_registry_relations(new_env, instance_id, registry_data)
                 new_cr.commit()
                 _logger.info(f"Entity relations sync transaction committed")
-            return not error_count
+            return devices_synced and not error_count
 
         except Exception as e:
             _logger.error(f"Failed to sync entity-area-label-device relations: {e}", exc_info=True)

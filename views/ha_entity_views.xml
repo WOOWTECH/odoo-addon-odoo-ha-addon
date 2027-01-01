@@ -18,6 +18,7 @@
                 <field name="enable_record"/>
                 <field name="name"/>
                 <field name="attributes_str"/>
+                <field name="ha_instance_id"/>
                 <templates>
                     <t t-name="card">
                         <!-- <p><t t-esc="record.entity_id.raw_value"/></p> -->

@@ -2,6 +2,7 @@
 
 import { Component, useState, onMounted, onWillUnmount } from "@odoo/owl";
 import { registry } from "@web/core/registry";
+import { formatUtcDateTime, staleDataText } from "../util/date_time";
 import { stateLabel } from "../util/state_label";
 import { fetchGroupState } from "./portal_entity_service";
 import { PortalEntityController } from "./portal_entity_controller";
@@ -49,6 +50,7 @@ export class PortalGroupInfo extends Component {
         // Reactive state for real-time updates
         this.state = useState({
             entities: initialEntities,
+            staleText: "",
             lastStates: {}, // Track previous states for change detection
         });
 
@@ -110,6 +112,10 @@ export class PortalGroupInfo extends Component {
 
     getStateLabel(entity) {
         return stateLabel(entity.entity_state, entity.domain);
+    }
+
+    getLastChanged(entity) {
+        return formatUtcDateTime(entity.last_changed);
     }
 
     get hasEntities() {
@@ -181,6 +187,8 @@ export class PortalGroupInfo extends Component {
                         stateChanged,
                     };
                 });
+
+                this.state.staleText = staleDataText(result.freshness);
 
                 // Update entities array
                 this.state.entities = updatedEntities;

@@ -1,11 +1,13 @@
 /** @odoo-module **/
 
-import { Component, useState, onWillStart } from "@odoo/owl";
+import { Component, useState, onWillStart, onMounted, onWillUnmount } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { user } from "@web/core/user";
 import { _t } from "@web/core/l10n/translation";
+import { INSTANCE_LIST_REFRESH_MS } from "../../constants";
 import { debug } from "../../util/debug";
+import { formatUtcDateTime, staleDataText } from "../../util/date_time";
 
 /**
  * HA Instance Dashboard - 入口頁
@@ -31,6 +33,7 @@ export class HaInstanceDashboard extends Component {
 
         this.state = useState({
             instances: [],
+            emptyReason: false,
             loading: true,
             error: null,
             isHaManager: false,
@@ -43,6 +46,32 @@ export class HaInstanceDashboard extends Component {
 
             await this.loadInstances();
         });
+
+        // 狀態與資料更新時間會隨時間改變，頁面開著也要跟著更新
+        onMounted(() => {
+            this.refreshInterval = setInterval(() => this.refreshInstances(), INSTANCE_LIST_REFRESH_MS);
+        });
+        onWillUnmount(() => clearInterval(this.refreshInterval));
+    }
+
+    /**
+     * 定時重新整理：不顯示載入中，失敗時保留目前的畫面、下次再試
+     */
+    async refreshInstances() {
+        try {
+            const result = await this.haDataService.getInstances({ silent: true });
+            if (result.success) {
+                this.setInstances(result.data);
+            }
+        } catch (error) {
+            console.warn('[HaInstanceDashboard] Refresh failed:', error);
+        }
+    }
+
+    setInstances(data) {
+        this.state.instances = data.instances;
+        this.state.emptyReason = data.empty_reason;
+        this.state.error = null;
     }
 
     /**
@@ -56,7 +85,7 @@ export class HaInstanceDashboard extends Component {
             const result = await this.haDataService.getInstances();
 
             if (result.success) {
-                this.state.instances = result.data.instances;
+                this.setInstances(result.data);
                 debug('[HaInstanceDashboard] Loaded instances:', this.state.instances.length);
             } else {
                 this.state.error = result.error || _t("Unable to load the instance list");
@@ -82,7 +111,7 @@ export class HaInstanceDashboard extends Component {
         this.actionService.doAction({
             type: 'ir.actions.client',
             tag: 'odoo_ha_addon.ha_info_dashboard',
-            name: `HA Info - ${instanceName}`,
+            name: _t("HA Info - %s", instanceName),
             context: {
                 ha_instance_id: instanceId,
             },
@@ -106,6 +135,28 @@ export class HaInstanceDashboard extends Component {
                 ha_instance_id: instanceId,
             },
         });
+    }
+
+    /**
+     * 開啟新增 Entity Group 的表單（HA Manager）
+     */
+    createEntityGroup() {
+        const { instances } = this.state;
+        this.actionService.doAction({
+            type: 'ir.actions.act_window',
+            name: _t("Create Entity Group"),
+            res_model: 'ha.entity.group',
+            views: [[false, 'form']],
+            context: instances.length === 1 ? { default_ha_instance_id: instances[0].id } : {},
+        });
+    }
+
+    formatTime(value) {
+        return formatUtcDateTime(value);
+    }
+
+    getStaleText(instance) {
+        return staleDataText(instance.data_freshness);
     }
 
     /**
