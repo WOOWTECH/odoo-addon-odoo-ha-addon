@@ -53,6 +53,10 @@ WS_AREA_CREATE_TIMEOUT = 10
 # Device registry list timeout (seconds)
 WS_DEVICE_LIST_TIMEOUT = 15
 
+# How long to wait before the categories of the entities are fetched again
+# after they could not be written (seconds)
+WS_CATEGORY_RETRY_DELAY = 60
+
 # Device update timeout (seconds)
 WS_DEVICE_UPDATE_TIMEOUT = 15
 

@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [18.0.7.19] - 2027-01-02
+
+### Changed
+
+- A device that is shared with control: alarm panels, and covers that are a garage door, a gate or a door (`device_class`), can only be viewed as well. Curtains, blinds and covers without a device class can still be controlled, and so can valves and sirens
+
+### Fixed
+
+- When the categories of the entities cannot be fetched from Home Assistant or stored, they are fetched again after a minute, not only with the next connection
+- A category that changes while all categories are being fetched is kept
+
 ## [18.0.7.18] - 2027-01-02
 
 ### Added

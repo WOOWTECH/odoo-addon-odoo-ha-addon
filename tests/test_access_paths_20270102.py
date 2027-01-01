@@ -179,9 +179,10 @@ class TestFivePaths(_ControllerCase):
             'name': f'Device {domain}', 'entity_id': f'{domain}.sweep_d', 'domain': domain, 'entity_state': 'unknown',
             'ha_instance_id': self.inst_a.id, 'device_id': self.device_d.id, 'entity_category': category,
         }) for domain, category in (
-            ('lock', False), ('button', False), ('update', False), ('number', 'config'), ('sensor', 'diagnostic'),
-            ('fan', False))}
+            ('lock', False), ('button', False), ('update', False), ('alarm_control_panel', False),
+            ('number', 'config'), ('sensor', 'diagnostic'), ('fan', False))}
         services = {'lock': ('unlock', {}), 'button': ('press', {}), 'update': ('install', {}),
+                    'alarm_control_panel': ('alarm_disarm', {}),
                     'number': ('set_value', {'value': 1}), 'fan': ('turn_on', {})}
 
         def call(domain):
@@ -197,7 +198,8 @@ class TestFivePaths(_ControllerCase):
 
         self.share_device.permission = 'control'
         self.authenticate(self.portal_device.login, PASSWORD)
-        denied = dict.fromkeys(('lock', 'button', 'update', 'number'), 'access_denied')
+        denied = dict.fromkeys(
+            ('lock', 'button', 'update', 'alarm_control_panel', 'number'), 'access_denied')
         self.assertEqual({domain: call(domain) for domain in services}, {**denied, 'fan': 'sent'})
         text = page(f'device/{self.device_d.id}')
         for domain, entity in entities.items():
@@ -219,6 +221,28 @@ class TestFivePaths(_ControllerCase):
         self.assertIn(f"/entity/{entities['lock'].id}/service", page(f'device/{self.device_d.id}'))
         share.permission = 'view'
         self.assertEqual(call('number'), 'access_denied')
+
+    def test_device_share_opens_curtains_but_no_doors(self):
+        self.share_device.permission = 'control'
+        self.authenticate(self.portal_device.login, PASSWORD)
+        cover = self.env['ha.entity'].sudo().create({
+            'name': 'Cover', 'entity_id': 'cover.sweep_d', 'domain': 'cover', 'entity_state': 'closed',
+            'ha_instance_id': self.inst_a.id, 'device_id': self.device_d.id})
+        allowed = {}
+        for attributes in (
+            {'device_class': 'garage'}, {'device_class': 'gate'}, {'device_class': 'door'}, {'device_class': 'curtain'},
+            {'device_class': 'blind'}, {'device_class': None}, {'current_position': 0}, {}, None,
+        ):
+            cover.with_context(from_ha_sync=True).attributes = attributes
+            answer = self._rpc(f'/my/ha/{self.inst_a.id}/entity/{cover.id}/service',
+                               domain='cover', service='open_cover', service_data={})
+            self.assertTrue(self._rpc(f'/my/ha/{self.inst_a.id}/entity/{cover.id}/state')['success'])
+            allowed[str(attributes)] = answer['success']
+        self.assertEqual([name for name, success in allowed.items() if not success],
+                         [str({'device_class': name}) for name in ('garage', 'gate', 'door')])
+        # The same word on another kind of entity means something else
+        self.light_a.with_context(from_ha_sync=True).attributes = {'device_class': 'door'}
+        self.assertFalse(self.light_a._is_view_only_in_device_share())
 
     def test_highest_permission_counts(self):
         groups = self.env['ha.entity.group'].sudo().create([{

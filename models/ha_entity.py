@@ -12,7 +12,8 @@ from .common.utils import (
 )
 from .common.error_policy import public_error
 from .common.service_policy import (
-    CONTROL_SERVICES, DEVICE_SHARE_VIEW_ONLY_CATEGORIES, DEVICE_SHARE_VIEW_ONLY_DOMAINS,
+    CONTROL_SERVICES, DEVICE_SHARE_VIEW_ONLY_CATEGORIES, DEVICE_SHARE_VIEW_ONLY_CLASSES,
+    DEVICE_SHARE_VIEW_ONLY_DOMAINS,
 )
 from .common.hass_rest_api import HassRestApi
 
@@ -157,8 +158,10 @@ class HAEntity(models.Model):
     def _is_view_only_in_device_share(self):
         """Commands that a share of the device does not allow, see DEVICE_SHARE_VIEW_ONLY_DOMAINS"""
         self.ensure_one()
+        attributes = self.attributes if isinstance(self.attributes, dict) else {}
         return bool(CONTROL_SERVICES.get(self.domain)) and (
             self.domain in DEVICE_SHARE_VIEW_ONLY_DOMAINS
+            or attributes.get('device_class') in DEVICE_SHARE_VIEW_ONLY_CLASSES.get(self.domain, ())
             or self.entity_category in DEVICE_SHARE_VIEW_ONLY_CATEGORIES)
 
     @api.depends('tag_ids')

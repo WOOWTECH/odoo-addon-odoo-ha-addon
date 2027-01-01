@@ -1960,7 +1960,7 @@ msgstr ""
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_entity_share_wizard_form
 msgid ""
 "Entities that are added to the device later are included.\n"
-"                    <span invisible=\"permission != 'control'\">Locks, buttons and the configuration and diagnostic entities of a device can only be viewed. To allow control, share such an entity on its own. Updates cannot be installed by the users.</span>"
+"                    <span invisible=\"permission != 'control'\">Locks, alarm panels, buttons, doors, gates and garage doors, and the configuration and diagnostic entities of a device can only be viewed. To allow control, share such an entity on its own. Updates cannot be installed by the users.</span>"
 msgstr ""
 
 #. module: odoo_ha_addon

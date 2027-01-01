@@ -185,10 +185,15 @@ class TestShareWizardEntities(_HAFixtureMixin, TransactionCase):
     def setUpClass(cls):
         super().setUpClass()
         cls._setup_ha_fixture()
-        cls.device_lock, cls.device_setting = cls.env['ha.entity'].create([{
+        cls.device_lock, cls.device_setting, cls.device_alarm = cls.env['ha.entity'].create([{
             'name': entity_id, 'entity_id': entity_id, 'domain': entity_id.split('.')[0], 'entity_state': 'unknown',
             'ha_instance_id': cls.inst_a.id, 'device_id': cls.device_d.id, 'entity_category': category,
-        } for entity_id, category in (('lock.wizard', False), ('switch.wizard', 'config'))])
+        } for entity_id, category in (('lock.wizard', False), ('switch.wizard', 'config'),
+                                       ('alarm_control_panel.wizard', False))])
+        cls.device_garage, cls.device_curtain = cls.env['ha.entity'].create([{
+            'name': name, 'entity_id': f'cover.wizard_{name}', 'domain': 'cover', 'entity_state': 'closed',
+            'attributes': {'device_class': name}, 'ha_instance_id': cls.inst_a.id, 'device_id': cls.device_d.id,
+        } for name in ('garage', 'curtain')])
 
     def _lists(self, permission, **target):
         wizard = self.env['ha.entity.share.wizard'].with_user(self.manager).create({
@@ -198,8 +203,8 @@ class TestShareWizardEntities(_HAFixtureMixin, TransactionCase):
 
     def test_entities_are_listed(self):
         none = self.env['ha.entity']
-        sensitive = self.device_lock + self.device_setting
-        switches = self.light_a + self.switch_b
+        sensitive = self.device_lock + self.device_setting + self.device_alarm + self.device_garage
+        switches = self.light_a + self.switch_b + self.device_curtain
         self.assertEqual(self._lists('view', device=self.device_d), (none, switches + sensitive))
         self.assertEqual(self._lists('control', device=self.device_d), (switches, sensitive))
         self.assertEqual(self._lists('control', entity=self.device_lock), (self.device_lock, none))
@@ -210,7 +215,7 @@ class TestShareWizardEntities(_HAFixtureMixin, TransactionCase):
                 default_device_id=self.device_d.id)) as form:
             self.assertFalse(len(form.controllable_entity_ids))
             form.permission = 'control'
-            self.assertEqual({entity.id for entity in form.controllable_entity_ids}, set((self.light_a + self.switch_b).ids))
+            self.assertEqual({entity.id for entity in form.controllable_entity_ids}, set((self.light_a + self.switch_b + self.device_curtain).ids))
             form.user_ids.add(self.portal_none)
 
 

@@ -83,6 +83,7 @@ _ENTITY_ID_PATTERN = re.compile(r'^[a-z_]+\.[a-z0-9_]+$')
 from odoo.addons.odoo_ha_addon.models.common.ws_config import (
     WS_AREA_LIST_TIMEOUT,
     WS_AREA_CREATE_TIMEOUT,
+    WS_CATEGORY_RETRY_DELAY,
     WS_DEVICE_LIST_TIMEOUT,
     WS_DEFAULT_TIMEOUT,
     WS_LABEL_LIST_TIMEOUT,
@@ -265,6 +266,8 @@ class HassWebSocketService:
         self._unfinished_entities: set = set()
         self._unfinished_devices: set = set()
         self._initial_sync_lock = asyncio.Lock()
+        self._categories_retry_at = None  # time of the next try, None when they are written
+        self._changed_categories: set = set()  # entity IDs, since the registry was last asked for
 
         # How recent the data in Odoo is (see _report_data_time)
         self._last_received = 0  # time of the last message of Home Assistant
@@ -1302,6 +1305,8 @@ class HassWebSocketService:
                 labels_changed = 'labels' in changes
                 device_changed = 'device_id' in changes
                 category_changed = 'entity_category' in changes
+                if category_changed:
+                    self._changed_categories.add(entity_id)
 
                 if area_changed or name_changed or labels_changed or device_changed or category_changed:
                     changed_fields = []
@@ -1917,38 +1922,80 @@ class HassWebSocketService:
         """
         entity_ids = self._unfinished_entities | created
         device_ids = set(self._unfinished_devices)
+        # Until it has worked: the heartbeat tries again
+        self._categories_retry_at = time.time() + WS_CATEGORY_RETRY_DELAY
+        # What is announced from now on is newer than the list, and written by its own event
+        newer = self._changed_categories = set()
         entries = await self.send_request('config/entity_registry/list', timeout=WS_DEVICE_LIST_TIMEOUT)
-        if self._websocket is websocket and entries:
-            await self._run_sync(self._sync_entity_categories_from_ha, entries)
+        if self._websocket is not websocket:
+            return
+        if isinstance(entries, list) and await self._run_sync(self._sync_entity_categories_from_ha, entries, newer):
+            self._categories_retry_at = None
         for entry in entries or []:
             entity_id = entry.get('entity_id')
             if entity_id in entity_ids or entry.get('device_id') in device_ids:
                 await self._write_entity_registry_entry(
-                    entity_id, entry, skip_if=lambda: self._websocket is not websocket)
+                    entity_id, entry,
+                    skip_if=lambda entity_id=entity_id: self._websocket is not websocket or entity_id in newer)
         if self._websocket is websocket:
             # Entities without a registry entry have nothing to write
-            self._unfinished_entities -= entity_ids
+            self._unfinished_entities -= entity_ids - newer
             self._unfinished_devices -= device_ids
 
-    def _sync_entity_categories_from_ha(self, entries):
-        """Write the category of the entities that have another one in Home Assistant"""
+    def _retry_entity_categories(self, websocket):
+        """Called with every heartbeat: start the sync of the categories again when it has failed"""
+        if (
+            self._categories_retry_at is None or time.time() < self._categories_retry_at
+            or not websocket or self._initial_sync_lock.locked()
+        ):
+            return None
+
+        async def retry():
+            async with self._initial_sync_lock:
+                if self._websocket is not websocket:
+                    return
+                try:
+                    await self._sync_unfinished_registry_changes(websocket, set())
+                except Exception as e:
+                    self._logger.warning(
+                        f"Sync of the entity categories failed again for instance {self.instance_id}: {e}")
+        return self._create_task(retry())
+
+    def _sync_entity_categories_from_ha(self, entries, newer=()):
+        """
+        Write the category of the entities that have another one in Home Assistant
+
+        Args:
+            entries: the entity registry of Home Assistant
+            newer: entity IDs that have changed since; filled while this runs
+
+        Returns:
+            bool: True when it was written
+        """
         categories = {entry.get('entity_id'): entry.get('entity_category') or None for entry in entries}
 
         def write(env):
             env.cr.execute(
                 "SELECT entity_id, entity_category FROM ha_entity WHERE ha_instance_id = %s AND entity_id = ANY(%s)",
                 [self.instance_id, list(categories)])
+            outdated = [entity_id for entity_id, category in env.cr.fetchall()
+                        if (category or None) != categories[entity_id]]
+            if outdated:
+                # All at once and in the order of their IDs: state changes of
+                # these entities wait, and only the lock can be rejected
+                self._lock_rows(env, 'ha_entity', 'entity_id = ANY(%s)', [outdated])
             changed = {}
-            for entity_id, category in env.cr.fetchall():
-                if (category or None) != categories[entity_id]:
+            for entity_id in outdated:
+                # After the lock: an event adds its entity before it writes
+                if entity_id not in newer:
                     changed.setdefault(categories[entity_id], []).append(entity_id)
             for category, entity_ids in changed.items():
-                self._lock_rows(env, 'ha_entity', 'entity_id = ANY(%s)', [entity_ids])
                 env['ha.entity'].sudo().search([
                     ('entity_id', 'in', entity_ids), ('ha_instance_id', '=', self.instance_id),
                 ]).with_context(from_ha_sync=True).write({'entity_category': category})
+            return True
 
-        self._write_from_ha(write, "Update of the entity categories")
+        return bool(self._write_from_ha(write, "Update of the entity categories"))
 
     async def _initial_label_sync(self):
         """
@@ -3034,6 +3081,8 @@ class HassWebSocketService:
                 if time.time() - self._last_received >= heartbeat_interval and self._websocket:
                     # Nothing changed at home, or Home Assistant does not answer any more?
                     await self._websocket.send(json.dumps({'id': self._get_next_id(), 'type': 'ping'}))
+
+                self._retry_entity_categories(self._websocket)
 
                 # 使用配置的心跳間隔
                 await asyncio.sleep(heartbeat_interval)
