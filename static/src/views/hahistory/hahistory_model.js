@@ -20,6 +20,7 @@ export class HaHistoryModel {
     this.loadedRequestId = 0;
 
     this.records = [];
+    this.isRecording = true; // 使用者看得到的實體是否有任何一個開啟 Enable Record（沒有資料時才查詢）
   }
 
   /** this.records 是否為目前篩選的結果 */
@@ -75,8 +76,11 @@ export class HaHistoryModel {
     }
     try {
       const records = await request;
+      const isRecording = records.length > 0
+        || (await this.orm.searchCount("ha.entity", [["enable_record", "=", true]], { limit: 1 })) > 0;
       if (searchDomain === this.searchDomain && requestId > this.loadedRequestId) {
         this.records = records;
+        this.isRecording = isRecording;
         this.loadedDomain = searchDomain;
         this.loadedRequestId = requestId;
       }

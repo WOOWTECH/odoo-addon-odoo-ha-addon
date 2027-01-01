@@ -11,6 +11,7 @@ import logging
 import threading
 import time
 from concurrent.futures import Future, ThreadPoolExecutor
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 import requests
@@ -193,6 +194,40 @@ class TestConnectionAttempts(BaseCase):
             await asyncio.wait_for(task, 1)
         with patch.object(service, '_connect_once', lambda: asyncio.sleep(60)):
             asyncio.run(main())
+
+    def test_answers_to_a_ping_are_no_data_without_the_events(self):
+        """The states are only known to be recent while Home Assistant sends their changes"""
+        for refused, grows in ((None, True), ('state_changed', False), ('label_registry_updated', True)):
+            with self.subTest(refused=refused):
+                claim = _Claim()
+                claim.times = []
+                claim.write_data_time = claim.times.append
+                service = service_module.HassWebSocketService(
+                    db_name='unused', ha_url='', ha_token='', instance_id=INSTANCE_ID, claim=claim)
+                service._running = True
+
+                async def send(text):
+                    message = json.loads(text)
+                    service._last_received = time.time()
+                    answer = {'type': 'pong'} if message['type'] == 'ping' else {
+                        'type': 'result', 'success': message['event_type'] != refused, 'error': {'message': 'Unauthorized'}}
+                    await service._handle_message({'id': message['id'], **answer})
+
+                async def main():
+                    service._websocket = SimpleNamespace(send=send)
+                    await service._subscribe_to_events(service._websocket)
+                    service._states_synced = True
+                    await service._report_data_time()
+                    with self.assertRaises(asyncio.TimeoutError):
+                        await asyncio.wait_for(service._heartbeat_loop(), 0.2)
+
+                with patch.object(service, 'get_heartbeat_interval', return_value=0.02), \
+                        patch.object(service, '_update_heartbeat'), \
+                        self.assertLogs(SERVICE_LOGGER, level=logging.INFO) as logs:
+                    asyncio.run(main())
+                claim.release()
+                self.assertEqual(len(set(claim.times)) > 1, grows, claim.times)
+                self.assertEqual(f'does not send {refused} events' in '\n'.join(logs.output), bool(refused))
 
     def test_login_answers(self):
         class Socket:

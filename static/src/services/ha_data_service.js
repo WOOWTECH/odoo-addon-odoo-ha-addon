@@ -803,7 +803,7 @@ export class HaDataService {
    * @param {Object} data - 狀態變更數據
    */
   handleStateChanged(data) {
-    const { entity_id, old_state, new_state } = data;
+    const { entity_id, old_state, new_state, ha_instance_id } = data;
 
     debug(`HA State Changed: ${entity_id}`, {
       from: old_state,
@@ -814,7 +814,7 @@ export class HaDataService {
     this.clearCacheForEntity(entity_id);
 
     // 觸發狀態變更回調
-    this.triggerStateChangeCallbacks(entity_id, old_state, new_state);
+    this.triggerStateChangeCallbacks(entity_id, old_state, new_state, ha_instance_id);
   }
 
   /**
@@ -1115,12 +1115,14 @@ export class HaDataService {
    * @param {string} entity_id - 實體 ID
    * @param {any} oldState - 舊狀態
    * @param {any} newState - 新狀態
+   * @param {number} [instanceId] - 實體所屬的實例（不同實例可能有相同的 entity_id）
    */
-  triggerStateChangeCallbacks(entity_id, oldState, newState) {
+  triggerStateChangeCallbacks(entity_id, oldState, newState, instanceId) {
     // 可以為狀態變更添加特殊的回調處理
     this.triggerUpdateCallbacks(entity_id, {
       old_state: oldState,
       new_state: newState,
+      ha_instance_id: instanceId,
     });
   }
 

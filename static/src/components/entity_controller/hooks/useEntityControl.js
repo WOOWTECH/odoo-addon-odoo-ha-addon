@@ -30,6 +30,10 @@ export function useEntityControl(entityData) {
 
     // Subscribe to real-time updates via WebSocket
     const stateChangeHandler = (data) => {
+        // 其他實例的同名實體
+        if (instanceId && data.ha_instance_id && data.ha_instance_id !== instanceId) {
+            return;
+        }
         if (data.new_state) {
             if (typeof data.new_state === "object") {
                 if (data.new_state.state) {

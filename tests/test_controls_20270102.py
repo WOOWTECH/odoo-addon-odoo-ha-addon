@@ -2,9 +2,11 @@
 # Part of odoo_ha_addon. See LICENSE file for full copyright and licensing details.
 """Exact numbers, units and times on the controls, and the guided entity group setup"""
 from datetime import datetime
+from unittest.mock import patch
 
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import TransactionCase, tagged
+from odoo.tests.common import ChromeBrowser
 
 from .test_security_sweep_20261107 import _ControllerCase, _HAFixtureMixin
 
@@ -128,10 +130,10 @@ class TestNumberControl(_ControllerCase):
                 input.dispatchEvent(new Event("input", { bubbles: true }));
                 input.dispatchEvent(new Event("change", { bubbles: true }));
             };
-            await until(() => box()?.value === "260" && slider().value === "260" && text().includes("260 W"));
+            await until(() => box()?.value === "260" && slider().value === "260" && text().includes("260W"));
             await until(() => document.body.textContent.includes("Last updated"));
             enter(box(), "252.35");
-            await until(() => box()?.value === "252.35" && text().includes("252.35 W"));
+            await until(() => box()?.value === "252.35" && text().includes("252.35W"));
             await until(() => slider().disabled === false);
             const plus = document.querySelector(".number-controller .fa-plus").closest("button");
             plus.click();
@@ -166,3 +168,122 @@ class TestNumberControl(_ControllerCase):
         self.browser_js(f'/my/ha/{self.inst_a.id}/entity/{self.number_n.id}', self.SCRIPT,
                         login=self.portal_share.login)
         self.assertEqual(self._values(), [252.35, 253.35])
+
+
+@tagged('post_install', '-at_install', 'ha_controls')
+class TestTypedNumbers(_ControllerCase):
+    """
+    With the keyboard of the browser: setting the value of an input and sending
+    its events skips what the browser does with an unfinished number like "-"
+    """
+
+    SCRIPT = """
+        (async () => {
+            const until = async (what, condition) => {
+                for (let i = 0; i < 100; i++) {
+                    if (condition()) {
+                        return;
+                    }
+                    await new Promise((resolve) => setTimeout(resolve, 100));
+                }
+                throw new Error("timeout: " + what + " " + document.body.textContent.slice(0, 1500));
+            };
+            const box = () => document.querySelector(".entity-controller input[type=number], .portal-entity-controller input[type=number]");
+            const type = async (...keys) => {
+                await until("enabled input", () => box()?.matches(":enabled") && box().value !== "");
+                box().focus();
+                box().select();
+                for (const key of keys) {
+                    console.debug("keyboard", key);
+                    // As slow as a person: the page is rendered again after every key
+                    await new Promise((resolve) => setTimeout(resolve, 100));
+                }
+                await until("the input is left", () => document.activeElement !== box());
+            };
+            const message = () => document.body.textContent.includes("The value must be between -30 and 30.");
+
+            await type("-", "1", "8", "Tab");
+            await until("negative", () => box().value === "-18");
+            await type("-", "2", ".", "5", "Tab");
+            await until("decimal", () => box().value === "-2.5");
+            await type("-", "Tab");
+            await until("only a minus sign", () => box().value !== "" && !box().validity.badInput);
+            await type("Backspace", "Tab");
+            await until("emptied", () => box().value !== "");
+            if (message()) {
+                throw new Error("unexpected message");
+            }
+            await type("9", "9", "Tab");
+            await until("message", message);
+            await until("the current value", () => box().value !== "99");
+            await type("1", "e", "1", "Tab");
+            await until("exponent", () => box().value === "10" && !message());
+            console.log("test successful");
+        })().catch((error) => console.error(error.message));
+    """
+    DISABLED = """
+        (async () => {
+            const controls = () => [...document.querySelectorAll(
+                ".number-controller button, .number-controller input, .temperature-control button, .temperature-control input")];
+            for (let i = 0; !controls().length; i++) {
+                if (i === 100) {
+                    throw new Error("timeout: " + document.body.textContent.slice(0, 1500));
+                }
+                await new Promise((resolve) => setTimeout(resolve, 100));
+            }
+            const enabled = controls().filter((control) => !control.matches(":disabled"));
+            if (enabled.length) {
+                throw new Error("enabled: " + enabled.map((control) => control.outerHTML));
+            }
+            console.log("test successful");
+        })().catch((error) => console.error(error.message));
+    """
+
+    def setUp(self):
+        super().setUp()
+        temperature = {'temperature': 5, 'min_temp': -30, 'max_temp': 30, 'target_temp_step': 0.5}
+        self.entities = self.number_n + self.env['ha.entity'].create([{
+            'name': domain, 'entity_id': f'{domain}.typed', 'domain': domain, 'entity_state': state,
+            'ha_instance_id': self.inst_a.id, 'attributes': temperature,
+        } for domain, state in (('climate', 'heat'), ('water_heater', 'eco'))])
+        self.number_n.with_context(from_ha_sync=True).write({
+            'entity_state': '5', 'attributes': {'min': -30, 'max': 30, 'step': 0.5}})
+        for entity in self.entities:
+            self.env['ha.entity.share'].create({
+                'entity_id': entity.id, 'user_id': self.portal_share.id, 'permission': 'control'})
+        self.manager.password = self.manager.login
+        self.portal_share.password = self.portal_share.login
+
+        handle_console = ChromeBrowser._handle_console
+
+        def keyboard(browser, type, args=None, **kwargs):
+            if type != 'debug' or not args or args[0].get('value') != 'keyboard':
+                return handle_console(browser, type, args, **kwargs)
+            key = args[1]['value']
+            code = {'Tab': 9, 'Backspace': 8}.get(key)
+            params = {'key': key, 'windowsVirtualKeyCode': code} if code else {'key': key, 'text': key}
+            browser._websocket_send('Input.dispatchKeyEvent', params={'type': 'keyDown', **params})
+            browser._websocket_send('Input.dispatchKeyEvent', params={'type': 'keyUp', 'key': key})
+        patch.object(ChromeBrowser, '_handle_console', keyboard).start()  # stopped by _ControllerCase
+
+    def _pages(self, entity):
+        action = self.env['ir.actions.act_window'].create({
+            'name': 'Typed', 'res_model': 'ha.entity', 'view_mode': 'kanban', 'domain': [('id', '=', entity.id)]})
+        return ((f'/odoo/action-{action.id}', self.manager.login),
+                (f'/my/ha/{self.inst_a.id}/entity/{entity.id}', self.portal_share.login))
+
+    def test_only_what_was_typed_is_sent(self):
+        for entity in self.entities:
+            for url, login in self._pages(entity):
+                with self.subTest(domain=entity.domain, login=login):
+                    self.ws_calls.clear()
+                    self.browser_js(url, self.SCRIPT, login=login)
+                    data = [call['service_data'] for call in self._service_calls()]
+                    self.assertEqual([values.get('value', values.get('temperature')) for values in data], [-18, -2.5, 10])
+
+    def test_nothing_can_be_sent_to_a_missing_device(self):
+        for entity, state in zip(self.entities, ('unavailable', 'unknown', 'unavailable')):
+            entity.with_context(from_ha_sync=True).entity_state = state
+            for url, login in self._pages(entity):
+                with self.subTest(domain=entity.domain, login=login):
+                    self.browser_js(url, self.DISABLED, login=login)

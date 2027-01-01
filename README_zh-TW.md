@@ -51,7 +51,7 @@ WOOW Dashboard 將 **Home Assistant** 與 **Odoo ERP** 無縫整合，讓您在�
 - **Home Assistant 整合** — 透過 WebSocket 與 REST API 進行即時雙向通訊，支援自動重連與狀態同步。
 - **多實例管理** — 在單一 Odoo 安裝中連接並管理多個 Home Assistant 實例。支援基於 Session 的實例切換與使用者偏好記憶。
 - **即時更新** — Home Assistant 的狀態變化透過 Odoo Bus Bridge 串流至瀏覽器，無需輪詢即可即時更新介面。
-- **資料新舊提示** — 超過 5 分鐘沒有收到 Home Assistant 的資料時，畫面會顯示資料最後更新的時間，即使連線看起來正常。可用系統參數 `odoo_ha_addon.ha_stale_after_minutes` 調整分鐘數。
+- **資料新舊提示** — 超過 5 分鐘沒有收到 Home Assistant 的資料時，畫面會顯示資料最後更新的時間，即使連線看起來正常。可用系統參數 `odoo_ha_addon.ha_stale_after_minutes` 調整分鐘數（至少為心跳間隔的四倍）。
 
 ### 實體管理
 

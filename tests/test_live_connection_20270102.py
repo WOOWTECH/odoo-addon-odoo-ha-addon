@@ -115,6 +115,10 @@ class TestLiveConnection(_CommittedCase):
                 self.fail(message)
             time.sleep(0.05)
 
+    def _wait_for_pings(self, home_assistant, count):
+        count += len(home_assistant.received('ping'))
+        self._wait(lambda: len(home_assistant.received('ping')) >= count, "no further ping")
+
     def _wait_for_states(self, states):
         found = {}
 
@@ -211,16 +215,27 @@ class TestLiveConnection(_CommittedCase):
         self._wait(lambda: self._data_time() > first, "a quiet home is asked for a sign of life")
         self.assertTrue(home_assistant.received('ping'))
 
+        # The time of the last answer is stored before the next ping is sent
         home_assistant.answers = False
-        time.sleep(1.5)
+        self._wait_for_pings(home_assistant, 2)
         last = self._data_time()
-        time.sleep(3)
+        self._wait_for_pings(home_assistant, 2)
         self.assertEqual(self._data_time(), last)
         with self._transaction() as env:
             self.assertEqual(env['ha.instance'].browse(self.instance_id).websocket_status, 'connected')
 
         home_assistant.answers = True
         self._wait(lambda: self._data_time() > last, "the time goes on with the answers")
+
+    def test_answers_without_events_are_no_recent_data(self):
+        """Home Assistant does not send the changes: the states stay as old as they were fetched"""
+        with self.assertLogs(service_module.__name__, 'ERROR') as logs:
+            home_assistant = self._connect(states={'sensor.live': '0'}, refused=['state_changed'])
+            self._wait(self._data_time, "no data time")
+            first = self._data_time()
+            self._wait_for_pings(home_assistant, 3)
+        self.assertEqual(self._data_time(), first)
+        self.assertIn('does not send state_changed events', '\n'.join(logs.output))
 
     def test_history_is_asked_with_a_time_zone(self):
         home_assistant = self._connect(states={'sensor.live': '0'})

@@ -51,7 +51,7 @@ Whether you manage a smart office, a fleet of industrial sensors, or a building 
 - **Home Assistant Integration** — Real-time bidirectional communication via WebSocket and REST API with automatic reconnection and state synchronization.
 - **Multi-Instance Support** — Connect and manage multiple Home Assistant instances from a single Odoo installation. Session-based instance selection with user preference persistence.
 - **Real-time Updates** — Home Assistant state changes stream through the Odoo Bus bridge to connected browser sessions, providing instant UI updates without polling.
-- **Data Freshness** — When no data arrives from Home Assistant for 5 minutes, the pages show when the data was last updated, even if the connection still looks open. Adjust the limit with the system parameter `odoo_ha_addon.ha_stale_after_minutes`.
+- **Data Freshness** — When no data arrives from Home Assistant for 5 minutes, the pages show when the data was last updated, even if the connection still looks open. Adjust the limit with the system parameter `odoo_ha_addon.ha_stale_after_minutes` (at least four heartbeat intervals).
 
 ### Entity Management
 

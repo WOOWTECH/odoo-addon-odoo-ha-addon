@@ -4,7 +4,7 @@ import { Component } from "@odoo/owl";
 import { useEntityControl } from "./hooks/useEntityControl";
 import { formatUtcDateTime } from "../../util/date_time";
 import { repeatTitle, stateLabel } from "../../util/state_label";
-import { numberRange, parseNumber, stepNumber, useControlValues } from "../../util/control_values";
+import { isUnavailable, numberRange, parseNumber, useControlValues, useNumberInput } from "../../util/control_values";
 
 /**
  * EntityController - Shared component for rendering domain-specific entity controls
@@ -33,18 +33,33 @@ export class EntityController extends Component {
     this.domain = domain;
 
     // Temporary slider values for immediate visual feedback
-    this.control = useControlValues([
-      'fanPercentage',
-      'brightness',
-      'colorTemp',
-      'coverPosition',
-      'coverTiltPosition',
-      'humidity',
-      'number',
-      'temperature',
-      'valvePosition',
-      'volume',
-    ]);
+    this.control = useControlValues({
+      fanPercentage: () => this.state.attributes?.percentage,
+      brightness: () => this.state.attributes?.brightness,
+      colorTemp: () => this.state.attributes?.color_temp_kelvin,
+      coverPosition: () => this.state.attributes?.current_position,
+      coverTiltPosition: () => this.state.attributes?.current_tilt_position,
+      humidity: () => this.state.attributes?.humidity,
+      number: () => parseNumber(this.state.entityState),
+      temperature: () => this.state.attributes?.temperature,
+      valvePosition: () => this.state.attributes?.current_position,
+      volume: () => this.state.attributes?.volume_level,
+    });
+    const showError = (message) => {
+      this.state.error = message;
+    };
+    this.numberInput = useNumberInput('number', this.control, {
+      getValue: () => this.numberValue,
+      getLimits: () => this.numberRange,
+      action: (value) => this.actions.setValue(value),
+      showError,
+    });
+    this.temperatureInput = useNumberInput('temperature', this.control, {
+      getValue: () => this.currentTemperature,
+      getLimits: () => this.temperatureLimits,
+      action: (value) => this.actions.setTemperature(value),
+      showError,
+    });
     this.sliderValues = this.control.values;
   }
 
@@ -125,6 +140,11 @@ export class EntityController extends Component {
     return '#ffffff';
   }
 
+  // The controls are disabled then
+  get isUnavailable() {
+    return isUnavailable(this.state.entityState, this.domain);
+  }
+
   // Number: the slider shows the same value as the input, which takes exact numbers
   get numberRange() {
     return numberRange(this.state.attributes);
@@ -139,22 +159,8 @@ export class EntityController extends Component {
     return this.sliderValues.number !== null ? this.sliderValues.number : this.entityStateLabel;
   }
 
-  onNumberInput(text) {
-    this.control.input('number', text);
-  }
-
-  async onSetNumber(text) {
-    const value = parseNumber(text, this.numberRange);
-    if (value === null) {
-      // Not a number: show the current value again
-      this.control.input('number', null);
-      return;
-    }
-    await this.control.send('number', value, this.actions.setValue);
-  }
-
   async onStepNumber(direction) {
-    await this.onSetNumber(stepNumber(this.numberValue, direction, this.numberRange));
+    await this.numberInput.step(direction, this.numberRange.step);
   }
 
   // Climate and water heater: target temperature
@@ -166,23 +172,12 @@ export class EntityController extends Component {
     return this.sliderValues.temperature !== null ? this.sliderValues.temperature : this.state.attributes?.temperature;
   }
 
-  onTemperatureInput(text) {
-    this.control.input('temperature', text);
-  }
-
-  async onSetTemperature(text) {
-    const value = parseNumber(text);
-    if (value === null) {
-      this.control.input('temperature', null);
-      return;
-    }
-    await this.control.send('temperature', value, this.actions.setTemperature);
+  get temperatureLimits() {
+    return { min: this.state.attributes?.min_temp ?? -Infinity, max: this.state.attributes?.max_temp ?? Infinity };
   }
 
   async onStepTemperature(direction, fallback) {
-    await this.onSetTemperature(
-      stepNumber(this.currentTemperature, direction, { step: this.getTemperatureStep(fallback) })
-    );
+    await this.temperatureInput.step(direction, this.getTemperatureStep(fallback));
   }
 
   // No unit beside "Not available"

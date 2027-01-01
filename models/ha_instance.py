@@ -4,6 +4,7 @@ from odoo import models, fields, api, _
 from odoo.exceptions import ValidationError, AccessError
 from odoo.tools import format_datetime
 import logging
+import math
 from datetime import datetime, timedelta
 from odoo.addons.odoo_ha_addon.models.common.hass_rest_api import HassRestApi
 from odoo.addons.odoo_ha_addon.models.common.error_policy import public_error
@@ -215,12 +216,18 @@ class HAInstance(models.Model):
             ])
 
     def _get_stale_after_minutes(self):
-        value = self.env['ir.config_parameter'].sudo().get_param('odoo_ha_addon.ha_stale_after_minutes')
+        get_param = self.env['ir.config_parameter'].sudo().get_param
         try:
-            # Less than two minutes would also warn between two scheduled syncs
-            return max(int(value), 2) if value else DEFAULT_STALE_AFTER_MINUTES
+            minutes = int(get_param('odoo_ha_addon.ha_stale_after_minutes') or DEFAULT_STALE_AFTER_MINUTES)
         except ValueError:
-            return DEFAULT_STALE_AFTER_MINUTES
+            minutes = DEFAULT_STALE_AFTER_MINUTES
+        try:
+            heartbeat = min(int(get_param('odoo_ha_addon.ha_ws_heartbeat_interval') or 0), 60)
+        except ValueError:
+            heartbeat = 0
+        # A quiet home is asked for a sign of life every heartbeat, and the answer is stored
+        # up to two heartbeats later. Less than two minutes would also warn between two scheduled syncs
+        return max(minutes, 2, math.ceil(4 * heartbeat / 60))
 
     @api.depends('last_sync_date')
     def _compute_data_freshness(self):

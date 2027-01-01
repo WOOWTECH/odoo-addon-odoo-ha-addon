@@ -1446,6 +1446,10 @@ export class HaHistoryRenderer extends Component {
     });
   }
 
+  get hasRecords() {
+    return this.props.model.records.length > 0;
+  }
+
   toggleDisplayMode() {
     const newMode = this.props.displayMode === "combined" ? "separate" : "combined";
     // displayMode 改變後由 onWillUpdateProps 重新產生圖表

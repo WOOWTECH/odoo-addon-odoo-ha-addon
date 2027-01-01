@@ -25,11 +25,11 @@
                         </button>
                         <input type="number" class="form-control text-center" style="width: 80px;"
                             t-att-step="getTemperatureStep(1)"
-                            t-att-min="state.attributes?.min_temp || 30"
-                            t-att-max="state.attributes?.max_temp || 60"
-                            t-att-value="currentTemperature"
-                            t-on-input.stop="(ev) => this.onTemperatureInput(ev.target.value)"
-                            t-on-change.stop="(ev) => this.onSetTemperature(ev.target.value)"
+                            t-att-min="state.attributes?.min_temp"
+                            t-att-max="state.attributes?.max_temp"
+                            t-ref="temperature"
+                            t-on-input.stop="(ev) => this.temperatureInput.input(ev.target)"
+                            t-on-change.stop="(ev) => this.temperatureInput.change(ev.target)"
                             t-att-disabled="state.isLoading"
                         />
                         <button class="btn btn-outline-secondary btn-sm"

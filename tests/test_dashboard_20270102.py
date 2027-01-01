@@ -67,6 +67,17 @@ class TestFreshness(_FreshnessMixin, _HAFixtureMixin, TransactionCase):
                 answer = self.inst_a.get_data_freshness()
                 self.assertEqual((answer['stale_after_minutes'], answer['status']), (minutes, status))
 
+    def test_limit_is_longer_than_the_heartbeat(self):
+        """A quiet home gives a sign of life only once per heartbeat"""
+        set_param = self.env['ir.config_parameter'].set_param
+        for heartbeat, value, minutes in (
+            ('60', '2', 4), ('45', '2', 3), ('10', '2', 2), ('60', False, 5), ('60', '15', 15), ('nonsense', '2', 2),
+        ):
+            with self.subTest(heartbeat=heartbeat, value=value):
+                set_param('odoo_ha_addon.ha_ws_heartbeat_interval', heartbeat)
+                set_param('odoo_ha_addon.ha_stale_after_minutes', value)
+                self.assertEqual(self.inst_a._get_stale_after_minutes(), minutes)
+
     def test_members_read_it_from_their_entities(self):
         self._receive(self.inst_a, 60)
         entity = self.light_a.with_user(self.ha_user)

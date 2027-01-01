@@ -61,10 +61,9 @@ export function usePortalEntityControl(entityData, urls = {}) {
     }
 
     function update(data) {
-        if (!state.isLoading) {
-            state.entityState = data.entity_state;
-            state.attributes = data.attributes || {};
-        }
+        // Also during a command: nobody sends this state again when the command fails
+        state.entityState = data.entity_state;
+        state.attributes = data.attributes || {};
     }
 
     // Create service caller using portal service (no token needed)

@@ -2965,6 +2965,12 @@ msgid "History Synced"
 msgstr "歷史記錄已同步"
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.xml:0
+msgid "History recording is turned off."
+msgstr "歷史紀錄沒有開啟。"
+
+#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_breadcrumbs_ha
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_my_ha
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_my_home_ha
@@ -4186,6 +4192,15 @@ msgid ""
 "running and that the API URL and the access token are correct. The server "
 "log has the details."
 msgstr "沒有從 %s 收到任何實體。請確認 Home Assistant 正在執行，且 API URL 與存取令牌正確。詳細原因請見伺服器日誌。"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.xml:0
+msgid ""
+"No entity you can see is recorded. An HA Manager can turn on \"Enable "
+"Record\" in the form of an entity (Models / Entity). The history starts from"
+" then on."
+msgstr "您看得到的實體都沒有開啟紀錄。HA 管理員可在實體表單（資料模型／實體）開啟「啟用紀錄」，開啟後才會開始累積歷史。"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_my_ha_instance
@@ -6043,11 +6058,23 @@ msgstr "此實體/群組共享的使用者。"
 
 #. module: odoo_ha_addon
 #. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/util/control_values.js:0
+msgid "The value must be between %s and %s."
+msgstr "數值必須介於 %s 到 %s 之間。"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
 msgid ""
 "There is no entity group yet. Other users only see the entities of the "
 "groups they belong to."
 msgstr "目前沒有任何實體群組。其他使用者只看得到所屬群組裡的實體。"
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.xml:0
+msgid "There is no history for the selected filters."
+msgstr "目前的篩選條件沒有歷史紀錄。"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_entity_group_setup_wizard_form

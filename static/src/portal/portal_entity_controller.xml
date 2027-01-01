@@ -10,113 +10,115 @@
             </div>
 
             <!-- Domain-specific controllers -->
-            <t t-if="domain === 'switch'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Switch"/>
-            </t>
-            <t t-elif="domain === 'light'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Light"/>
-            </t>
-            <t t-elif="domain === 'fan'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Fan"/>
-            </t>
-            <t t-elif="domain === 'climate'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Climate"/>
-            </t>
-            <t t-elif="domain === 'cover'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Cover"/>
-            </t>
-            <t t-elif="domain === 'sensor'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Sensor"/>
-            </t>
-            <t t-elif="domain === 'automation'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Automation"/>
-            </t>
-            <t t-elif="domain === 'script'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Script"/>
-            </t>
-            <t t-elif="domain === 'scene'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Scene"/>
-            </t>
-            <!-- Phase 1: Toggle / Simple Button Domains -->
-            <t t-elif="domain === 'input_boolean'">
-                <t t-call="odoo_ha_addon.PortalEntityController.InputBoolean"/>
-            </t>
-            <t t-elif="domain === 'siren'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Siren"/>
-            </t>
-            <t t-elif="domain === 'button' or domain === 'input_button'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Button"/>
-            </t>
-            <t t-elif="domain === 'lock'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Lock"/>
-            </t>
-            <t t-elif="domain === 'humidifier'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Humidifier"/>
-            </t>
-            <!-- Phase 2: Input Domains -->
-            <t t-elif="domain === 'input_number' or domain === 'number'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Number"/>
-            </t>
-            <t t-elif="domain === 'input_text' or domain === 'text'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Text"/>
-            </t>
-            <t t-elif="domain === 'input_select' or domain === 'select'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Select"/>
-            </t>
-            <t t-elif="domain === 'input_datetime' or domain === 'date' or domain === 'time' or domain === 'datetime'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Datetime"/>
-            </t>
-            <!-- Phase 3: Complex Control Domains -->
-            <t t-elif="domain === 'media_player'">
-                <t t-call="odoo_ha_addon.PortalEntityController.MediaPlayer"/>
-            </t>
-            <t t-elif="domain === 'vacuum'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Vacuum"/>
-            </t>
-            <t t-elif="domain === 'valve'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Valve"/>
-            </t>
-            <t t-elif="domain === 'water_heater'">
-                <t t-call="odoo_ha_addon.PortalEntityController.WaterHeater"/>
-            </t>
-            <t t-elif="domain === 'alarm_control_panel'">
-                <t t-call="odoo_ha_addon.PortalEntityController.AlarmControlPanel"/>
-            </t>
-            <t t-elif="domain === 'remote'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Remote"/>
-            </t>
-            <t t-elif="domain === 'lawn_mower'">
-                <t t-call="odoo_ha_addon.PortalEntityController.LawnMower"/>
-            </t>
-            <!-- Phase 4: Read-only Display Domains -->
-            <t t-elif="domain === 'binary_sensor'">
-                <t t-call="odoo_ha_addon.PortalEntityController.BinarySensor"/>
-            </t>
-            <t t-elif="domain === 'weather'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Weather"/>
-            </t>
-            <t t-elif="domain === 'device_tracker' or domain === 'person'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Tracker"/>
-            </t>
-            <t t-elif="domain === 'calendar' or domain === 'event'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Calendar"/>
-            </t>
-            <!-- Phase 5: Special Control Domains -->
-            <t t-elif="domain === 'todo'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Todo"/>
-            </t>
-            <t t-elif="domain === 'update'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Update"/>
-            </t>
-            <t t-elif="domain === 'camera'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Camera"/>
-            </t>
-            <t t-elif="domain === 'tts'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Tts"/>
-            </t>
-            <t t-else="">
-                <t t-call="odoo_ha_addon.PortalEntityController.Generic"/>
-            </t>
+            <fieldset t-att-disabled="isUnavailable">
+                <t t-if="domain === 'switch'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Switch"/>
+                </t>
+                <t t-elif="domain === 'light'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Light"/>
+                </t>
+                <t t-elif="domain === 'fan'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Fan"/>
+                </t>
+                <t t-elif="domain === 'climate'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Climate"/>
+                </t>
+                <t t-elif="domain === 'cover'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Cover"/>
+                </t>
+                <t t-elif="domain === 'sensor'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Sensor"/>
+                </t>
+                <t t-elif="domain === 'automation'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Automation"/>
+                </t>
+                <t t-elif="domain === 'script'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Script"/>
+                </t>
+                <t t-elif="domain === 'scene'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Scene"/>
+                </t>
+                <!-- Phase 1: Toggle / Simple Button Domains -->
+                <t t-elif="domain === 'input_boolean'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.InputBoolean"/>
+                </t>
+                <t t-elif="domain === 'siren'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Siren"/>
+                </t>
+                <t t-elif="domain === 'button' or domain === 'input_button'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Button"/>
+                </t>
+                <t t-elif="domain === 'lock'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Lock"/>
+                </t>
+                <t t-elif="domain === 'humidifier'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Humidifier"/>
+                </t>
+                <!-- Phase 2: Input Domains -->
+                <t t-elif="domain === 'input_number' or domain === 'number'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Number"/>
+                </t>
+                <t t-elif="domain === 'input_text' or domain === 'text'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Text"/>
+                </t>
+                <t t-elif="domain === 'input_select' or domain === 'select'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Select"/>
+                </t>
+                <t t-elif="domain === 'input_datetime' or domain === 'date' or domain === 'time' or domain === 'datetime'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Datetime"/>
+                </t>
+                <!-- Phase 3: Complex Control Domains -->
+                <t t-elif="domain === 'media_player'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.MediaPlayer"/>
+                </t>
+                <t t-elif="domain === 'vacuum'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Vacuum"/>
+                </t>
+                <t t-elif="domain === 'valve'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Valve"/>
+                </t>
+                <t t-elif="domain === 'water_heater'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.WaterHeater"/>
+                </t>
+                <t t-elif="domain === 'alarm_control_panel'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.AlarmControlPanel"/>
+                </t>
+                <t t-elif="domain === 'remote'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Remote"/>
+                </t>
+                <t t-elif="domain === 'lawn_mower'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.LawnMower"/>
+                </t>
+                <!-- Phase 4: Read-only Display Domains -->
+                <t t-elif="domain === 'binary_sensor'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.BinarySensor"/>
+                </t>
+                <t t-elif="domain === 'weather'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Weather"/>
+                </t>
+                <t t-elif="domain === 'device_tracker' or domain === 'person'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Tracker"/>
+                </t>
+                <t t-elif="domain === 'calendar' or domain === 'event'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Calendar"/>
+                </t>
+                <!-- Phase 5: Special Control Domains -->
+                <t t-elif="domain === 'todo'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Todo"/>
+                </t>
+                <t t-elif="domain === 'update'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Update"/>
+                </t>
+                <t t-elif="domain === 'camera'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Camera"/>
+                </t>
+                <t t-elif="domain === 'tts'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Tts"/>
+                </t>
+                <t t-else="">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Generic"/>
+                </t>
+            </fieldset>
         </div>
     </t>
 
@@ -388,11 +390,11 @@
                             class="form-control text-center"
                             style="width: 80px;"
                             t-att-step="getTemperatureStep(0.5)"
-                            t-att-min="attributes.min_temp || 7"
-                            t-att-max="attributes.max_temp || 35"
-                            t-att-value="currentTemperature"
-                            t-on-input.stop="(ev) => this.onTemperatureInput(ev.target.value)"
-                            t-on-change.stop="(ev) => this.onSetTemperature(ev.target.value)"
+                            t-att-min="attributes.min_temp"
+                            t-att-max="attributes.max_temp"
+                            t-ref="temperature"
+                            t-on-input.stop="(ev) => this.temperatureInput.input(ev.target)"
+                            t-on-change.stop="(ev) => this.temperatureInput.change(ev.target)"
                             t-att-disabled="isLoading"
                         />
                         <button
@@ -796,8 +798,8 @@
                     t-att-max="numberRange.max"
                     t-att-step="numberRange.step"
                     t-att-value="numberValue"
-                    t-on-input.stop="(ev) => this.onNumberInput(ev.target.value)"
-                    t-on-change.stop="(ev) => this.onSetNumber(ev.target.value)"
+                    t-on-input.stop="(ev) => this.numberInput.input(ev.target)"
+                    t-on-change.stop="(ev) => this.numberInput.change(ev.target)"
                     t-att-disabled="isLoading"
                 />
                 <button class="btn btn-light btn-sm"
@@ -814,9 +816,9 @@
                     t-att-min="numberRange.min"
                     t-att-max="numberRange.max"
                     t-att-step="numberRange.step"
-                    t-att-value="numberValue"
-                    t-on-input.stop="(ev) => this.onNumberInput(ev.target.value)"
-                    t-on-change.stop="(ev) => this.onSetNumber(ev.target.value)"
+                    t-ref="number"
+                    t-on-input.stop="(ev) => this.numberInput.input(ev.target)"
+                    t-on-change.stop="(ev) => this.numberInput.change(ev.target)"
                     t-att-disabled="isLoading"
                 />
             </div>
@@ -1129,9 +1131,10 @@
                             <i class="fa fa-minus"/>
                         </button>
                         <input type="number" class="form-control text-center" style="width: 80px;"
-                            t-att-step="getTemperatureStep(1)" t-att-value="currentTemperature"
-                            t-on-input.stop="(ev) => this.onTemperatureInput(ev.target.value)"
-                            t-on-change.stop="(ev) => this.onSetTemperature(ev.target.value)" t-att-disabled="isLoading"/>
+                            t-att-step="getTemperatureStep(1)" t-ref="temperature"
+                            t-att-min="attributes.min_temp" t-att-max="attributes.max_temp"
+                            t-on-input.stop="(ev) => this.temperatureInput.input(ev.target)"
+                            t-on-change.stop="(ev) => this.temperatureInput.change(ev.target)" t-att-disabled="isLoading"/>
                         <button class="btn btn-light btn-sm"
                             t-on-click.stop="() => this.onStepTemperature(1, 1)" t-att-disabled="isLoading">
                             <i class="fa fa-plus"/>

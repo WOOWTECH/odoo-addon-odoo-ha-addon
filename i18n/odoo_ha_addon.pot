@@ -2906,6 +2906,12 @@ msgid "History Synced"
 msgstr ""
 
 #. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.xml:0
+msgid "History recording is turned off."
+msgstr ""
+
+#. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_breadcrumbs_ha
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_my_ha
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.portal_my_home_ha
@@ -4124,6 +4130,15 @@ msgid ""
 "No entities were received from %s. Please check that Home Assistant is "
 "running and that the API URL and the access token are correct. The server "
 "log has the details."
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.xml:0
+msgid ""
+"No entity you can see is recorded. An HA Manager can turn on \"Enable "
+"Record\" in the form of an entity (Models / Entity). The history starts from"
+" then on."
 msgstr ""
 
 #. module: odoo_ha_addon
@@ -5937,10 +5952,22 @@ msgstr ""
 
 #. module: odoo_ha_addon
 #. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/util/control_values.js:0
+msgid "The value must be between %s and %s."
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-javascript
 #: code:addons/odoo_ha_addon/static/src/actions/ha_instance_dashboard/ha_instance_dashboard.xml:0
 msgid ""
 "There is no entity group yet. Other users only see the entities of the "
 "groups they belong to."
+msgstr ""
+
+#. module: odoo_ha_addon
+#. odoo-javascript
+#: code:addons/odoo_ha_addon/static/src/views/hahistory/hahistory_renderer.xml:0
+msgid "There is no history for the selected filters."
 msgstr ""
 
 #. module: odoo_ha_addon

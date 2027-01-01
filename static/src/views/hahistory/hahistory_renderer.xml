@@ -11,6 +11,15 @@
                 </button>
             </div>
 
+            <!-- 沒有資料時說明原因，不留空白畫面 -->
+            <div t-if="!hasRecords" class="hahistory-empty alert alert-info m-3" role="status">
+                <t t-if="props.model.isRecording">There is no history for the selected filters.</t>
+                <t t-else="">
+                    <strong>History recording is turned off.</strong>
+                    <div>No entity you can see is recorded. An HA Manager can turn on "Enable Record" in the form of an entity (Models / Entity). The history starts from then on.</div>
+                </t>
+            </div>
+
             <!-- 合併模式：按 domain 分組的多個圖表（網格佈局） -->
             <t t-if="(props.displayMode || 'separate') === 'combined'">
                 <div class="hahistory-grid hahistory-grid--combined">

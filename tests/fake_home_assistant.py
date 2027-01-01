@@ -21,12 +21,13 @@ class FakeHomeAssistant:
     ...     home_assistant.url, home_assistant.change('light.a', 'on')
     """
 
-    def __init__(self, states=None, registries=None):
+    def __init__(self, states=None, registries=None, refused=()):
         self.states = {}
         for entity_id, state in (states or {}).items():
             self._set(entity_id, state)
         self.registries = {'label': [], 'area': [], 'device': [], 'entity': [], **(registries or {})}
         self.commands = []  # everything that was received after the login
+        self.refused = refused  # event types that cannot be subscribed
         self.history = {}  # {entity_id: [compressed state]}
         self.answers = True  # False: the connection stays open, but nothing is answered any more
         self._subscriptions = {}  # {(websocket, event type): subscription ID}
@@ -71,6 +72,8 @@ class FakeHomeAssistant:
         kind = message['type']
         if kind == 'ping':
             await send(type='pong')
+        elif kind == 'subscribe_events' and message['event_type'] in self.refused:
+            await send(type='result', success=False, error={'code': 'unauthorized', 'message': 'Unauthorized'})
         elif kind == 'subscribe_events':
             self._subscriptions[websocket, message['event_type']] = message['id']
             await send(type='result', success=True, result=None)

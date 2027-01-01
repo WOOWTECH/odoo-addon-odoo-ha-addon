@@ -5,7 +5,7 @@ import { registry } from "@web/core/registry";
 import { _t } from "@web/core/l10n/translation";
 import { usePortalEntityControl } from "./hooks/usePortalEntityControl";
 import { repeatTitle, stateLabel } from "../util/state_label";
-import { numberRange, parseNumber, stepNumber, useControlValues } from "../util/control_values";
+import { isUnavailable, numberRange, parseNumber, useControlValues, useNumberInput } from "../util/control_values";
 
 /**
  * PortalEntityController - Entity control component for Portal pages
@@ -73,18 +73,33 @@ export class PortalEntityController extends Component {
         }
 
         // Temporary slider values for immediate visual feedback
-        this.control = useControlValues([
-            'fanPercentage',
-            'brightness',
-            'colorTemp',
-            'coverPosition',
-            'coverTiltPosition',
-            'humidity',
-            'number',
-            'temperature',
-            'valvePosition',
-            'volume',
-        ]);
+        this.control = useControlValues({
+            fanPercentage: () => this.attributes?.percentage,
+            brightness: () => this.attributes?.brightness,
+            colorTemp: () => this.attributes?.color_temp_kelvin,
+            coverPosition: () => this.attributes?.current_position,
+            coverTiltPosition: () => this.attributes?.current_tilt_position,
+            humidity: () => this.attributes?.humidity,
+            number: () => parseNumber(this.entityState),
+            temperature: () => this.attributes?.temperature,
+            valvePosition: () => this.attributes?.current_position,
+            volume: () => this.attributes?.volume_level,
+        });
+        const showError = (message) => {
+            this.controlState.error = message;
+        };
+        this.numberInput = useNumberInput('number', this.control, {
+            getValue: () => this.numberValue,
+            getLimits: () => this.numberRange,
+            action: (value) => this.actions.setValue(value),
+            showError,
+        });
+        this.temperatureInput = useNumberInput('temperature', this.control, {
+            getValue: () => this.currentTemperature,
+            getLimits: () => this.temperatureLimits,
+            action: (value) => this.actions.setTemperature(value),
+            showError,
+        });
         this.sliderValues = this.control.values;
     }
 
@@ -182,6 +197,11 @@ export class PortalEntityController extends Component {
         return '#ffffff';
     }
 
+    // The controls are disabled then
+    get isUnavailable() {
+        return isUnavailable(this.entityState, this.domain);
+    }
+
     // Number: the slider shows the same value as the input, which takes exact numbers
     get numberRange() {
         return numberRange(this.attributes);
@@ -196,22 +216,8 @@ export class PortalEntityController extends Component {
         return this.sliderValues.number !== null ? this.sliderValues.number : this.entityStateLabel;
     }
 
-    onNumberInput(text) {
-        this.control.input('number', text);
-    }
-
-    async onSetNumber(text) {
-        const value = parseNumber(text, this.numberRange);
-        if (value === null) {
-            // Not a number: show the current value again
-            this.control.input('number', null);
-            return;
-        }
-        await this.control.send('number', value, this.actions.setValue);
-    }
-
     async onStepNumber(direction) {
-        await this.onSetNumber(stepNumber(this.numberValue, direction, this.numberRange));
+        await this.numberInput.step(direction, this.numberRange.step);
     }
 
     // Climate and water heater: target temperature
@@ -223,23 +229,12 @@ export class PortalEntityController extends Component {
         return this.sliderValues.temperature !== null ? this.sliderValues.temperature : this.attributes?.temperature;
     }
 
-    onTemperatureInput(text) {
-        this.control.input('temperature', text);
-    }
-
-    async onSetTemperature(text) {
-        const value = parseNumber(text);
-        if (value === null) {
-            this.control.input('temperature', null);
-            return;
-        }
-        await this.control.send('temperature', value, this.actions.setTemperature);
+    get temperatureLimits() {
+        return { min: this.attributes?.min_temp ?? -Infinity, max: this.attributes?.max_temp ?? Infinity };
     }
 
     async onStepTemperature(direction, fallback) {
-        await this.onSetTemperature(
-            stepNumber(this.currentTemperature, direction, { step: this.getTemperatureStep(fallback) })
-        );
+        await this.temperatureInput.step(direction, this.getTemperatureStep(fallback));
     }
 
     // No unit beside "Not available"

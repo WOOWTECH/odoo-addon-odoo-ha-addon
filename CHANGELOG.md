@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [18.0.7.17] - 2027-01-02
+
+### Changed
+
+- Numbers and target temperatures beyond the limits of the device are not sent any more; a message shows the limits
+- Controls are disabled while the device is not available or its state is unknown. Buttons, scenes, texts and dates can still be used before they have a state
+- The history view explains why it is empty: recording is turned off and where to turn it on, or nothing matches the filters
+- The limit for outdated data (`odoo_ha_addon.ha_stale_after_minutes`) is at least four heartbeat intervals, so a quiet home is not reported as out of date
+
+### Fixed
+
+- Negative numbers and numbers such as 1e3 can be typed for number entities and target temperatures; -18 was sent as 18. Leaving the input with only a minus sign shows the current value again
+- Sliders and inputs follow the entity as soon as Home Assistant reports the new value. When it reports another one, they show it 3.5 seconds after the command
+- Portal: a state that arrives during a command is kept when the command fails
+- When Home Assistant refuses to send state changes, the data is reported as out of date after a while, although the connection still answers
+- Entities with the same ID on several instances: an entity card only follows its own instance
+
 ## [18.0.7.16] - 2027-01-02
 
 ### Fixed
@@ -24,7 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Portal: the plus and minus buttons of number entities work
-- Sliders keep the new value until Home Assistant has reported it, and an earlier change no longer resets a slider that is being moved. Plus and minus add exact steps (0.3, not 0.30000000000000004)
+- Sliders keep the new value for 3.5 seconds after the command, and an earlier change no longer resets a slider that is being moved. Plus and minus add exact steps (0.3, not 0.30000000000000004)
 - Target temperature and humidity use the step and the limits of the device, color temperature can be set to every value. An empty temperature is no longer sent as 0
 
 ## [18.0.7.14] - 2027-01-02

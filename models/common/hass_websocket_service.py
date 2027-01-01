@@ -269,6 +269,8 @@ class HassWebSocketService:
         # How recent the data in Odoo is (see _report_data_time)
         self._last_received = 0  # time of the last message of Home Assistant
         self._states_synced = False  # all states were fetched on this connection
+        self._event_subscriptions = {}  # message ID -> event type, until Home Assistant answers
+        self._receives_states = False  # Home Assistant accepted to send the changes of states
 
     async def _run_sync(self, func, *args):
         """
@@ -580,6 +582,8 @@ class HassWebSocketService:
         self._websocket = websocket
         self._last_events = {}
         self._states_synced = False
+        self._event_subscriptions = {}
+        self._receives_states = False
         self._consecutive_failures = 0
         self._rejections = 0
         queue_task = heartbeat_task = None
@@ -767,50 +771,22 @@ class HassWebSocketService:
         訂閱 Home Assistant 事件
         """
         try:
-            # 訂閱狀態變更事件
-            subscribe_message = {
-                'id': self._get_next_id(),
-                'type': 'subscribe_events',
-                'event_type': 'state_changed'
-            }
-            await websocket.send(json.dumps(subscribe_message))
-            self._logger.info("Subscribed to state_changed events")
-
-            # 訂閱設備註冊變更事件（用於 Glances 快取失效）
-            device_registry_message = {
-                'id': self._get_next_id(),
-                'type': 'subscribe_events',
-                'event_type': 'device_registry_updated'
-            }
-            await websocket.send(json.dumps(device_registry_message))
-            self._logger.info("Subscribed to device_registry_updated events")
-
-            # 訂閱 Area 註冊變更事件（用於雙向同步）
-            area_registry_message = {
-                'id': self._get_next_id(),
-                'type': 'subscribe_events',
-                'event_type': 'area_registry_updated'
-            }
-            await websocket.send(json.dumps(area_registry_message))
-            self._logger.info("Subscribed to area_registry_updated events")
-
-            # 訂閱 Entity 註冊變更事件（用於 entity area_id 雙向同步）
-            entity_registry_message = {
-                'id': self._get_next_id(),
-                'type': 'subscribe_events',
-                'event_type': 'entity_registry_updated'
-            }
-            await websocket.send(json.dumps(entity_registry_message))
-            self._logger.info("Subscribed to entity_registry_updated events")
-
-            # 訂閱 Label 註冊變更事件（用於 label 雙向同步）
-            label_registry_message = {
-                'id': self._get_next_id(),
-                'type': 'subscribe_events',
-                'event_type': 'label_registry_updated'
-            }
-            await websocket.send(json.dumps(label_registry_message))
-            self._logger.info("Subscribed to label_registry_updated events")
+            for event_type in (
+                'state_changed',
+                'device_registry_updated',  # 用於 Glances 快取失效
+                'area_registry_updated',  # 用於雙向同步
+                'entity_registry_updated',  # 用於 entity area_id 雙向同步
+                'label_registry_updated',  # 用於 label 雙向同步
+            ):
+                message_id = self._get_next_id()
+                # 先登記再發送：結果可能在 send 返回前就到達
+                self._event_subscriptions[message_id] = event_type
+                await websocket.send(json.dumps({
+                    'id': message_id,
+                    'type': 'subscribe_events',
+                    'event_type': event_type
+                }))
+                self._logger.info(f"Subscribing to {event_type} events")
 
         except Exception as e:
             self._logger.error(f"Failed to subscribe to events: {e}")
@@ -906,6 +882,13 @@ class HassWebSocketService:
         # 處理事件類型訊息（無 ID 或不在 pending 中）
         if message_type == 'event':
             await self._handle_event(data)
+        elif message_type == 'result' and message_id in self._event_subscriptions:
+            event_type = self._event_subscriptions.pop(message_id)
+            if data.get('success', True):
+                self._receives_states |= event_type == 'state_changed'
+            else:
+                error_msg = (data.get('error') or {}).get('message', 'Unknown error')
+                self._logger.error(f"Home Assistant does not send {event_type} events: {error_msg}")
         elif message_type == 'result':
             # result 類型但沒有對應的 pending request
             self._logger.debug(f"Received result for unknown/expired request {message_id}: {data}")
@@ -3015,7 +2998,9 @@ class HassWebSocketService:
 
                 self._logger.debug(f"Heartbeat updated, next update in {heartbeat_interval}s")
 
-                await self._report_data_time()
+                # Without the events, answers to a ping say nothing about the states
+                if self._receives_states:
+                    await self._report_data_time()
                 if time.time() - self._last_received >= heartbeat_interval and self._websocket:
                     # Nothing changed at home, or Home Assistant does not answer any more?
                     await self._websocket.send(json.dumps({'id': self._get_next_id(), 'type': 'ping'}))
