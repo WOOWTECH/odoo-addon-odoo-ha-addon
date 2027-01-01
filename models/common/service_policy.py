@@ -247,7 +247,7 @@ PORTAL_DENIED_DOMAINS = frozenset({'update'})
 # A share of a device covers entities its owner may not think of, so these can
 # only be viewed through it. They can be controlled through a share of the
 # entity itself or of an entity group. To allow more, remove it here.
-DEVICE_SHARE_VIEW_ONLY_DOMAINS = frozenset({'lock', 'update', 'button', 'alarm_control_panel'})
+DEVICE_SHARE_VIEW_ONLY_DOMAINS = frozenset({'lock', 'valve', 'update', 'button', 'alarm_control_panel'})
 # {domain: values of the attribute device_class}: doors, but not curtains. A
 # cover without device_class can be controlled.
 DEVICE_SHARE_VIEW_ONLY_CLASSES = {'cover': frozenset({'garage', 'gate', 'door'})}

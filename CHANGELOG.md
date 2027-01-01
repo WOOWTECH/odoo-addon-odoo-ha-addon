@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - After the upgrade, a device that is shared with control can only be viewed until the categories of its entities have been fetched with the first connection to Home Assistant. Shares of an entity or an entity group are not affected
+- A device that is shared with control: its valves (water, gas) can only be viewed as well. Share a valve on its own or in an entity group to allow control
 
 ## [18.0.7.20] - 2027-01-02
 

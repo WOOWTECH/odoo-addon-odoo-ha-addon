@@ -2007,10 +2007,10 @@ msgstr "此分區的實體"
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_entity_share_wizard_form
 msgid ""
 "Entities that are added to the device later are included.\n"
-"                    <span invisible=\"permission != 'control'\">Locks, alarm panels, buttons, doors, gates and garage doors, and the configuration and diagnostic entities of a device can only be viewed. To allow control, share such an entity on its own. Updates cannot be installed by the users.</span>"
+"                    <span invisible=\"permission != 'control'\">Locks, valves, alarm panels, buttons, doors, gates and garage doors, and the configuration and diagnostic entities of a device can only be viewed. To allow control, share such an entity on its own. Updates cannot be installed by the users.</span>"
 msgstr ""
 "之後加入此裝置的實體也會包含在內。\n"
-"                    <span invisible=\"permission != 'control'\">裝置的門鎖、警報控制面板、按鈕、門、大門、車庫門，以及設定類與診斷類實體只能檢視。需要開放操作時，請單獨分享該實體。使用者無法安裝更新。</span>"
+"                    <span invisible=\"permission != 'control'\">裝置的門鎖、閥門、警報控制面板、按鈕、門、大門、車庫門，以及設定類與診斷類實體只能檢視。需要開放操作時，請單獨分享該實體。使用者無法安裝更新。</span>"
 
 #. module: odoo_ha_addon
 #: model_terms:ir.ui.view,arch_db:odoo_ha_addon.view_ha_entity_share_wizard_form

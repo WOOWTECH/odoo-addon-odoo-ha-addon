@@ -202,16 +202,16 @@ class TestFivePaths(_ControllerCase):
         self.assertEqual(self._portal_paths(self.portal_share), {'state': True, 'bus': True, 'control': True})
 
     def test_device_share_does_not_allow_sensitive_commands(self):
-        """Locks, buttons, updates and the settings of a device: to see, and to control when shared on their own"""
+        """Locks, valves, buttons, updates and the settings of a device: to see, and to control when shared on their own"""
         Entity, Share = self.env['ha.entity'].sudo(), self.env['ha.entity.share'].sudo()
         entities = {domain: Entity.create({
             'name': f'Device {domain}', 'entity_id': f'{domain}.sweep_d', 'domain': domain, 'entity_state': 'unknown',
             'ha_instance_id': self.inst_a.id, 'device_id': self.device_d.id, 'entity_category': category,
         }) for domain, category in (
             ('lock', False), ('button', False), ('update', False), ('alarm_control_panel', False),
-            ('number', 'config'), ('sensor', 'diagnostic'), ('fan', False))}
+            ('valve', False), ('number', 'config'), ('sensor', 'diagnostic'), ('fan', False))}
         services = {'lock': ('unlock', {}), 'button': ('press', {}), 'update': ('install', {}),
-                    'alarm_control_panel': ('alarm_disarm', {}),
+                    'alarm_control_panel': ('alarm_disarm', {}), 'valve': ('open_valve', {}),
                     'number': ('set_value', {'value': 1}), 'fan': ('turn_on', {})}
 
         def call(domain):
@@ -228,7 +228,7 @@ class TestFivePaths(_ControllerCase):
         self.share_device.permission = 'control'
         self.authenticate(self.portal_device.login, PASSWORD)
         denied = dict.fromkeys(
-            ('lock', 'button', 'update', 'alarm_control_panel', 'number'), 'access_denied')
+            ('lock', 'button', 'update', 'alarm_control_panel', 'valve', 'number'), 'access_denied')
         self.assertEqual({domain: call(domain) for domain in services}, {**denied, 'fan': 'sent'})
         text = page(f'device/{self.device_d.id}')
         for domain, entity in entities.items():
@@ -241,15 +241,22 @@ class TestFivePaths(_ControllerCase):
         self.assertIn('can only be viewed', text)
 
         # On its own, or in a group somebody has put together
-        Share.create({'entity_id': entities['lock'].id, 'user_id': self.portal_device.id, 'permission': 'control'})
+        for domain in ('lock', 'valve'):
+            Share.create({'entity_id': entities[domain].id, 'user_id': self.portal_device.id, 'permission': 'control'})
         group = self.env['ha.entity.group'].sudo().create({
             'name': 'Settings', 'ha_instance_id': self.inst_a.id, 'entity_ids': [(6, 0, entities['number'].ids)]})
         share = Share.create({'group_id': group.id, 'user_id': self.portal_device.id, 'permission': 'control'})
         self.assertEqual({domain: call(domain) for domain in services},
-                         {**denied, 'lock': 'sent', 'number': 'sent', 'fan': 'sent'})
+                         {**denied, 'lock': 'sent', 'valve': 'sent', 'number': 'sent', 'fan': 'sent'})
         self.assertIn(f"/entity/{entities['lock'].id}/service", page(f'device/{self.device_d.id}'))
         share.permission = 'view'
         self.assertEqual(call('number'), 'access_denied')
+        group.entity_ids = [(6, 0, entities['valve'].ids)]
+        share.permission = 'control'
+        Share.search([('entity_id', '=', entities['valve'].id)]).unlink()
+        self.assertEqual(call('valve'), 'sent')
+        share.unlink()
+        self.assertEqual(call('valve'), 'access_denied')
 
     def test_device_share_opens_curtains_but_no_doors(self):
         self.share_device.permission = 'control'
