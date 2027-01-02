@@ -10,6 +10,7 @@
                     <!-- Hidden fields for entity/group reference -->
                     <field name="entity_id" invisible="1"/>
                     <field name="group_id" invisible="1"/>
+                    <field name="device_id" invisible="1"/>
 
                     <group>
                         <field name="target_name" readonly="1" string="Sharing"/>
@@ -42,6 +43,18 @@
                         <field name="expiry_date"/>
                     </group>
                 </group>
+
+                <separator string="Entities the Users Will Get"/>
+                <group>
+                    <field name="controllable_entity_ids" widget="many2many_tags" readonly="1"
+                           invisible="not controllable_entity_ids"/>
+                    <field name="view_only_entity_ids" widget="many2many_tags" readonly="1"
+                           invisible="not view_only_entity_ids"/>
+                </group>
+                <div class="text-muted small" invisible="not device_id">
+                    Entities that are added to the device later are included.
+                    <span invisible="permission != 'control'">Locks, valves, alarm panels, buttons, doors, gates and garage doors, and the configuration and diagnostic entities of a device can only be viewed. To allow control, share such an entity on its own. Updates cannot be installed by the users.</span>
+                </div>
 
                 <div class="alert alert-secondary mt-3" role="status">
                     <i class="fa fa-lightbulb-o me-2" title="Tip"/>

@@ -10,113 +10,115 @@
             </div>
 
             <!-- Domain-specific controllers -->
-            <t t-if="domain === 'switch'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Switch"/>
-            </t>
-            <t t-elif="domain === 'light'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Light"/>
-            </t>
-            <t t-elif="domain === 'fan'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Fan"/>
-            </t>
-            <t t-elif="domain === 'climate'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Climate"/>
-            </t>
-            <t t-elif="domain === 'cover'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Cover"/>
-            </t>
-            <t t-elif="domain === 'sensor'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Sensor"/>
-            </t>
-            <t t-elif="domain === 'automation'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Automation"/>
-            </t>
-            <t t-elif="domain === 'script'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Script"/>
-            </t>
-            <t t-elif="domain === 'scene'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Scene"/>
-            </t>
-            <!-- Phase 1: Toggle / Simple Button Domains -->
-            <t t-elif="domain === 'input_boolean'">
-                <t t-call="odoo_ha_addon.PortalEntityController.InputBoolean"/>
-            </t>
-            <t t-elif="domain === 'siren'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Siren"/>
-            </t>
-            <t t-elif="domain === 'button' or domain === 'input_button'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Button"/>
-            </t>
-            <t t-elif="domain === 'lock'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Lock"/>
-            </t>
-            <t t-elif="domain === 'humidifier'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Humidifier"/>
-            </t>
-            <!-- Phase 2: Input Domains -->
-            <t t-elif="domain === 'input_number' or domain === 'number'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Number"/>
-            </t>
-            <t t-elif="domain === 'input_text' or domain === 'text'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Text"/>
-            </t>
-            <t t-elif="domain === 'input_select' or domain === 'select'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Select"/>
-            </t>
-            <t t-elif="domain === 'input_datetime' or domain === 'date' or domain === 'time' or domain === 'datetime'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Datetime"/>
-            </t>
-            <!-- Phase 3: Complex Control Domains -->
-            <t t-elif="domain === 'media_player'">
-                <t t-call="odoo_ha_addon.PortalEntityController.MediaPlayer"/>
-            </t>
-            <t t-elif="domain === 'vacuum'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Vacuum"/>
-            </t>
-            <t t-elif="domain === 'valve'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Valve"/>
-            </t>
-            <t t-elif="domain === 'water_heater'">
-                <t t-call="odoo_ha_addon.PortalEntityController.WaterHeater"/>
-            </t>
-            <t t-elif="domain === 'alarm_control_panel'">
-                <t t-call="odoo_ha_addon.PortalEntityController.AlarmControlPanel"/>
-            </t>
-            <t t-elif="domain === 'remote'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Remote"/>
-            </t>
-            <t t-elif="domain === 'lawn_mower'">
-                <t t-call="odoo_ha_addon.PortalEntityController.LawnMower"/>
-            </t>
-            <!-- Phase 4: Read-only Display Domains -->
-            <t t-elif="domain === 'binary_sensor'">
-                <t t-call="odoo_ha_addon.PortalEntityController.BinarySensor"/>
-            </t>
-            <t t-elif="domain === 'weather'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Weather"/>
-            </t>
-            <t t-elif="domain === 'device_tracker' or domain === 'person'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Tracker"/>
-            </t>
-            <t t-elif="domain === 'calendar' or domain === 'event'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Calendar"/>
-            </t>
-            <!-- Phase 5: Special Control Domains -->
-            <t t-elif="domain === 'todo'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Todo"/>
-            </t>
-            <t t-elif="domain === 'update'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Update"/>
-            </t>
-            <t t-elif="domain === 'camera'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Camera"/>
-            </t>
-            <t t-elif="domain === 'tts'">
-                <t t-call="odoo_ha_addon.PortalEntityController.Tts"/>
-            </t>
-            <t t-else="">
-                <t t-call="odoo_ha_addon.PortalEntityController.Generic"/>
-            </t>
+            <fieldset t-att-disabled="isUnavailable">
+                <t t-if="domain === 'switch'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Switch"/>
+                </t>
+                <t t-elif="domain === 'light'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Light"/>
+                </t>
+                <t t-elif="domain === 'fan'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Fan"/>
+                </t>
+                <t t-elif="domain === 'climate'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Climate"/>
+                </t>
+                <t t-elif="domain === 'cover'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Cover"/>
+                </t>
+                <t t-elif="domain === 'sensor'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Sensor"/>
+                </t>
+                <t t-elif="domain === 'automation'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Automation"/>
+                </t>
+                <t t-elif="domain === 'script'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Script"/>
+                </t>
+                <t t-elif="domain === 'scene'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Scene"/>
+                </t>
+                <!-- Phase 1: Toggle / Simple Button Domains -->
+                <t t-elif="domain === 'input_boolean'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.InputBoolean"/>
+                </t>
+                <t t-elif="domain === 'siren'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Siren"/>
+                </t>
+                <t t-elif="domain === 'button' or domain === 'input_button'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Button"/>
+                </t>
+                <t t-elif="domain === 'lock'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Lock"/>
+                </t>
+                <t t-elif="domain === 'humidifier'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Humidifier"/>
+                </t>
+                <!-- Phase 2: Input Domains -->
+                <t t-elif="domain === 'input_number' or domain === 'number'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Number"/>
+                </t>
+                <t t-elif="domain === 'input_text' or domain === 'text'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Text"/>
+                </t>
+                <t t-elif="domain === 'input_select' or domain === 'select'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Select"/>
+                </t>
+                <t t-elif="domain === 'input_datetime' or domain === 'date' or domain === 'time' or domain === 'datetime'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Datetime"/>
+                </t>
+                <!-- Phase 3: Complex Control Domains -->
+                <t t-elif="domain === 'media_player'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.MediaPlayer"/>
+                </t>
+                <t t-elif="domain === 'vacuum'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Vacuum"/>
+                </t>
+                <t t-elif="domain === 'valve'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Valve"/>
+                </t>
+                <t t-elif="domain === 'water_heater'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.WaterHeater"/>
+                </t>
+                <t t-elif="domain === 'alarm_control_panel'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.AlarmControlPanel"/>
+                </t>
+                <t t-elif="domain === 'remote'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Remote"/>
+                </t>
+                <t t-elif="domain === 'lawn_mower'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.LawnMower"/>
+                </t>
+                <!-- Phase 4: Read-only Display Domains -->
+                <t t-elif="domain === 'binary_sensor'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.BinarySensor"/>
+                </t>
+                <t t-elif="domain === 'weather'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Weather"/>
+                </t>
+                <t t-elif="domain === 'device_tracker' or domain === 'person'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Tracker"/>
+                </t>
+                <t t-elif="domain === 'calendar' or domain === 'event'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Calendar"/>
+                </t>
+                <!-- Phase 5: Special Control Domains -->
+                <t t-elif="domain === 'todo'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Todo"/>
+                </t>
+                <t t-elif="domain === 'update'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Update"/>
+                </t>
+                <t t-elif="domain === 'camera'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Camera"/>
+                </t>
+                <t t-elif="domain === 'tts'">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Tts"/>
+                </t>
+                <t t-else="">
+                    <t t-call="odoo_ha_addon.PortalEntityController.Generic"/>
+                </t>
+            </fieldset>
         </div>
     </t>
 
@@ -188,7 +190,7 @@
                             type="range"
                             t-att-min="attributes.min_color_temp_kelvin"
                             t-att-max="attributes.max_color_temp_kelvin"
-                            step="50"
+                            step="1"
                             t-att-value="currentColorTemp"
                             t-att-style="'--slider-progress: ' + Math.round(((currentColorTemp - attributes.min_color_temp_kelvin) / (attributes.max_color_temp_kelvin - attributes.min_color_temp_kelvin)) * 100) + '%'"
                             t-on-input.stop="(ev) => this.onColorTempInput(ev.target.value)"
@@ -372,14 +374,15 @@
                     <label class="form-label d-flex justify-content-between">
                         <span>Target Temperature</span>
                         <span class="badge bg-secondary">
-                            <t t-esc="attributes.temperature"/>°C
+                            <t t-esc="currentTemperature"/>°C
                         </span>
                     </label>
                     <div class="d-flex align-items-center gap-2">
                         <button
                             class="btn btn-light"
-                            t-on-click.stop="() => this.onSetTemperature(attributes.temperature - 0.5)"
-                            t-att-disabled="isLoading"
+                            t-on-click.stop="() => this.onStepTemperature(-1, 0.5)"
+                            t-att-disabled="isLoading || !temperatureInput.canStep()"
+                            t-att-title="temperatureInput.stepHint()"
                         >
                             <i class="fa fa-minus"/>
                         </button>
@@ -387,17 +390,19 @@
                             type="number"
                             class="form-control text-center"
                             style="width: 80px;"
-                            step="0.5"
-                            t-att-min="attributes.min_temp || 7"
-                            t-att-max="attributes.max_temp || 35"
-                            t-att-value="attributes.temperature"
-                            t-on-change.stop="(ev) => this.onSetTemperature(ev.target.value)"
+                            t-att-step="getTemperatureStep(0.5)"
+                            t-att-min="attributes.min_temp"
+                            t-att-max="attributes.max_temp"
+                            t-ref="temperature"
+                            t-on-input.stop="(ev) => this.temperatureInput.input(ev.target)"
+                            t-on-change.stop="(ev) => this.temperatureInput.change(ev.target)"
                             t-att-disabled="isLoading"
                         />
                         <button
                             class="btn btn-light"
-                            t-on-click.stop="() => this.onSetTemperature(attributes.temperature + 0.5)"
-                            t-att-disabled="isLoading"
+                            t-on-click.stop="() => this.onStepTemperature(1, 0.5)"
+                            t-att-disabled="isLoading || !temperatureInput.canStep()"
+                            t-att-title="temperatureInput.stepHint()"
                         >
                             <i class="fa fa-plus"/>
                         </button>
@@ -586,9 +591,9 @@
                 <span class="sensor-value fs-4 fw-bold">
                     <t t-esc="entityStateLabel"/>
                 </span>
-                <t t-if="attributes.unit_of_measurement">
+                <t t-if="unit">
                     <span class="sensor-unit text-muted ms-1">
-                        <t t-esc="attributes.unit_of_measurement"/>
+                        <t t-esc="unit"/>
                     </span>
                 </t>
             </div>
@@ -741,11 +746,12 @@
                 <div class="humidity-control portal-value-slider mt-3">
                     <div class="slider-track-container d-flex align-items-center gap-2">
                         <i class="fa fa-tint text-muted"/>
-                        <input type="range" min="0" max="100" step="1"
-                            t-att-value="attributes.humidity"
+                        <input type="range" t-att-min="attributes.min_humidity || 0" t-att-max="attributes.max_humidity || 100" step="1"
+                            t-att-value="currentHumidity"
+                            t-on-input.stop="(ev) => this.onHumidityInput(ev.target.value)"
                             t-on-change.stop="(ev) => this.onSetHumidity(ev.target.value)"
                             t-att-disabled="isLoading"/>
-                        <span class="slider-value-badge"><t t-esc="attributes.humidity"/>%</span>
+                        <span class="slider-value-badge"><t t-esc="currentHumidity"/>%</span>
                     </div>
                 </div>
             </t>
@@ -776,29 +782,49 @@
         <div class="number-controller p-3 bg-light rounded">
             <div class="d-flex align-items-center gap-2 mb-2">
                 <i class="fa fa-sliders fa-lg text-muted"/>
-                <span class="fs-5 fw-bold"><t t-esc="entityStateLabel"/></span>
-                <t t-if="attributes.unit_of_measurement">
-                    <span class="text-muted"><t t-esc="attributes.unit_of_measurement"/></span>
+                <span class="fs-5 fw-bold"><t t-esc="numberLabel"/></span>
+                <t t-if="unit">
+                    <span class="text-muted"><t t-esc="unit"/></span>
                 </t>
             </div>
             <div class="d-flex align-items-center gap-2">
                 <button class="btn btn-light btn-sm"
-                    t-on-click.stop="() => this.onSetValue(parseFloat(entityState) - (attributes.step || 1))"
-                    t-att-disabled="isLoading">
+                    t-on-click.stop="() => this.onStepNumber(-1)"
+                    t-att-disabled="isLoading || !numberInput.canStep()"
+                    t-att-title="numberInput.stepHint()">
                     <i class="fa fa-minus"/>
                 </button>
-                <input type="range" class="form-range flex-grow-1"
-                    t-att-min="attributes.min || 0"
-                    t-att-max="attributes.max || 100"
-                    t-att-step="attributes.step || 1"
-                    t-att-value="entityState"
-                    t-on-change.stop="(ev) => this.onSetValue(ev.target.value)"
-                    t-att-disabled="isLoading"/>
+                <input
+                    type="range"
+                    class="form-range flex-grow-1"
+                    t-att-min="numberRange.min"
+                    t-att-max="numberRange.max"
+                    t-att-step="numberRange.step"
+                    t-att-value="numberValue"
+                    t-on-input.stop="(ev) => this.numberInput.input(ev.target)"
+                    t-on-change.stop="(ev) => this.numberInput.change(ev.target)"
+                    t-att-disabled="isLoading"
+                />
                 <button class="btn btn-light btn-sm"
-                    t-on-click.stop="() => this.onSetValue(parseFloat(entityState) + (attributes.step || 1))"
-                    t-att-disabled="isLoading">
+                    t-on-click.stop="() => this.onStepNumber(1)"
+                    t-att-disabled="isLoading || !numberInput.canStep()"
+                    t-att-title="numberInput.stepHint()">
                     <i class="fa fa-plus"/>
                 </button>
+                <!-- The slider moves in steps of its width on the screen: exact numbers go here -->
+                <input
+                    type="number"
+                    class="form-control form-control-sm text-end flex-shrink-0"
+                    style="width: 7em;"
+                    title="Exact value"
+                    t-att-min="numberRange.min"
+                    t-att-max="numberRange.max"
+                    t-att-step="numberRange.step"
+                    t-ref="number"
+                    t-on-input.stop="(ev) => this.numberInput.input(ev.target)"
+                    t-on-change.stop="(ev) => this.numberInput.change(ev.target)"
+                    t-att-disabled="isLoading"
+                />
             </div>
         </div>
     </t>
@@ -925,11 +951,12 @@
                         </button>
                         <input type="range" class="form-range flex-grow-1"
                             min="0" max="1" step="0.01"
-                            t-att-value="attributes.volume_level"
+                            t-att-value="currentVolume"
+                            t-on-input.stop="(ev) => this.onVolumeInput(ev.target.value)"
                             t-on-change.stop="(ev) => this.onSetVolume(ev.target.value)"
                             t-att-disabled="isLoading"/>
                         <span class="badge bg-secondary">
-                            <t t-esc="Math.round((attributes.volume_level || 0) * 100)"/>%
+                            <t t-esc="Math.round(currentVolume * 100)"/>%
                         </span>
                     </div>
                 </t>
@@ -1077,10 +1104,11 @@
                     <div class="slider-track-container d-flex align-items-center gap-2">
                         <i class="fa fa-arrows-v text-muted"/>
                         <input type="range" min="0" max="100" step="1"
-                            t-att-value="attributes.current_position || 0"
+                            t-att-value="currentValvePosition"
+                            t-on-input.stop="(ev) => this.onValvePositionInput(ev.target.value)"
                             t-on-change.stop="(ev) => this.onSetValvePosition(ev.target.value)"
                             t-att-disabled="isLoading"/>
-                        <span class="slider-value-badge"><t t-esc="attributes.current_position || 0"/>%</span>
+                        <span class="slider-value-badge"><t t-esc="currentValvePosition"/>%</span>
                     </div>
                 </div>
             </t>
@@ -1099,18 +1127,20 @@
                 <div class="temperature-control mt-3">
                     <label class="form-label d-flex justify-content-between">
                         <span>Target Temperature</span>
-                        <span class="badge bg-secondary"><t t-esc="attributes.temperature"/>°C</span>
+                        <span class="badge bg-secondary"><t t-esc="currentTemperature"/>°C</span>
                     </label>
                     <div class="d-flex align-items-center gap-2">
                         <button class="btn btn-light btn-sm"
-                            t-on-click.stop="() => this.onSetTemperature(attributes.temperature - 1)" t-att-disabled="isLoading">
+                            t-on-click.stop="() => this.onStepTemperature(-1, 1)" t-att-disabled="isLoading || !temperatureInput.canStep()" t-att-title="temperatureInput.stepHint()">
                             <i class="fa fa-minus"/>
                         </button>
                         <input type="number" class="form-control text-center" style="width: 80px;"
-                            step="1" t-att-value="attributes.temperature"
-                            t-on-change.stop="(ev) => this.onSetTemperature(ev.target.value)" t-att-disabled="isLoading"/>
+                            t-att-step="getTemperatureStep(1)" t-ref="temperature"
+                            t-att-min="attributes.min_temp" t-att-max="attributes.max_temp"
+                            t-on-input.stop="(ev) => this.temperatureInput.input(ev.target)"
+                            t-on-change.stop="(ev) => this.temperatureInput.change(ev.target)" t-att-disabled="isLoading"/>
                         <button class="btn btn-light btn-sm"
-                            t-on-click.stop="() => this.onSetTemperature(attributes.temperature + 1)" t-att-disabled="isLoading">
+                            t-on-click.stop="() => this.onStepTemperature(1, 1)" t-att-disabled="isLoading || !temperatureInput.canStep()" t-att-title="temperatureInput.stepHint()">
                             <i class="fa fa-plus"/>
                         </button>
                     </div>

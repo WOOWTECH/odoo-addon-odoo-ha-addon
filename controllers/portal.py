@@ -18,7 +18,7 @@ from collections import OrderedDict
 from odoo import http, _
 from odoo.http import request
 from odoo.addons.portal.controllers.portal import CustomerPortal, pager as portal_pager
-from odoo.osv.expression import AND
+from odoo.osv.expression import AND, OR
 from odoo.addons.odoo_ha_addon.models.common.attribute_policy import (
     SENSITIVE_ATTRIBUTE_KEYS,
     sanitize_attributes,
@@ -30,6 +30,7 @@ from odoo.addons.odoo_ha_addon.models.common.service_policy import (
     check_portal_domain_service,
     sanitize_service_params,
 )
+from odoo.addons.odoo_ha_addon.models.common.utils import utc_isoformat
 import logging
 
 _logger = logging.getLogger(__name__)
@@ -102,10 +103,11 @@ class HAPortalController(CustomerPortal):
 
     def _check_entity_share_access(self, entity_id, user_id, required_permission='view'):
         """
-        Check if user has access to entity via direct share OR via group share.
-
-        This method first checks for a direct entity share, then falls back to
-        checking if the entity belongs to any group that the user has access to.
+        Check if user has access to entity via a share of the entity itself, of
+        a group that contains it or of its device. The pages of a shared group
+        and of a shared device show their entities, with controls when the
+        share allows it, so those shares count here as well. A share of the
+        device does not allow to control all of them.
 
         Args:
             entity_id: ha.entity record ID
@@ -115,45 +117,28 @@ class HAPortalController(CustomerPortal):
         Returns:
             ha.entity.share record if access granted, False otherwise
         """
-        # 1. Check direct entity share
-        share = request.env['ha.entity.share'].sudo().search([
-            ('entity_id', '=', entity_id),
-            ('user_id', '=', user_id),
-            *request.env['ha.entity.share']._active_share_domain(),
-        ], limit=1)
-
-        if share:
-            if required_permission == 'control' and share.permission != 'control':
-                pass  # Continue to check group share
-            else:
-                return share
-
-        # 2. Fall back to group share: find groups that contain this entity
         groups = request.env['ha.entity.group'].sudo().search([
             ('entity_ids', 'in', [entity_id])
         ])
+        entity = request.env['ha.entity'].sudo().browse(entity_id).exists()
+        device = entity.device_id
+        if required_permission == 'control' and entity and entity._is_view_only_in_device_share():
+            device = device.browse()
+        return self._find_share(OR([
+            [('entity_id', '=', entity_id)],
+            [('group_id', 'in', groups.ids)],
+            [('device_id', 'in', device.ids)],
+        ]), user_id, required_permission)
 
-        if groups:
-            group_share = request.env['ha.entity.share'].sudo().search([
-                ('group_id', 'in', groups.ids),
-                ('user_id', '=', user_id),
-                *request.env['ha.entity.share']._active_share_domain(),
-            ], limit=1)
-
-            if group_share:
-                if required_permission == 'control' and group_share.permission != 'control':
-                    _logger.debug(
-                        f"Entity {entity_id} control denied via group share "
-                        f"(user: {user_id}, group share permission: {group_share.permission})"
-                    )
-                    return False
-                _logger.debug(
-                    f"Entity {entity_id} access granted via group share "
-                    f"(user: {user_id}, permission: {required_permission})"
-                )
-                return group_share
-
-        return False
+    def _find_share(self, target_domain, user_id, required_permission):
+        """The valid share of this user on the target with the highest permission, or False"""
+        shares = request.env['ha.entity.share'].sudo().search(AND([
+            target_domain,
+            [('user_id', '=', user_id)],
+            request.env['ha.entity.share']._active_share_domain(),
+        ]))
+        control = shares.filtered(lambda share: share.permission == 'control')
+        return (control if required_permission == 'control' else control or shares)[:1] or False
 
     def _check_group_share_access(self, group_id, user_id, required_permission='view'):
         """
@@ -167,19 +152,7 @@ class HAPortalController(CustomerPortal):
         Returns:
             ha.entity.share record if access granted, False otherwise
         """
-        share = request.env['ha.entity.share'].sudo().search([
-            ('group_id', '=', group_id),
-            ('user_id', '=', user_id),
-            *request.env['ha.entity.share']._active_share_domain(),
-        ], limit=1)
-
-        if not share:
-            return False
-
-        if required_permission == 'control' and share.permission != 'control':
-            return False
-
-        return share
+        return self._find_share([('group_id', '=', group_id)], user_id, required_permission)
 
     def _check_device_share_access(self, device_id, user_id, required_permission='view'):
         """
@@ -193,19 +166,7 @@ class HAPortalController(CustomerPortal):
         Returns:
             ha.entity.share record if access granted, False otherwise
         """
-        share = request.env['ha.entity.share'].sudo().search([
-            ('device_id', '=', device_id),
-            ('user_id', '=', user_id),
-            *request.env['ha.entity.share']._active_share_domain(),
-        ], limit=1)
-
-        if not share:
-            return False
-
-        if required_permission == 'control' and share.permission != 'control':
-            return False
-
-        return share
+        return self._find_share([('device_id', '=', device_id)], user_id, required_permission)
 
     # ========================================
     # Data Extraction Helpers
@@ -229,8 +190,7 @@ class HAPortalController(CustomerPortal):
                 'id': data['device_id'][0],
                 'name': data['device_id'][1],
             }
-        if data.get('last_changed'):
-            data['last_changed'] = data['last_changed'].isoformat()
+        data['last_changed'] = utc_isoformat(data.get('last_changed'))
         data['attributes'] = _sanitize_portal_attributes(data.get('attributes'))
         return data
 
@@ -600,9 +560,9 @@ class HAPortalController(CustomerPortal):
 
         _logger.info(f"Portal access granted for entity: {entity.entity_id} (user: {user.login})")
 
-        controllable_domains = []
-        if share.permission == 'control':
-            controllable_domains = list(PORTAL_CONTROL_SERVICES.keys())
+        # The share that allows to view it may be one of the device that does not allow to control it
+        can_control = bool(self._check_entity_share_access(entity_id, user.id, required_permission='control'))
+        controllable_domains = list(PORTAL_CONTROL_SERVICES.keys()) if can_control else []
 
         entity._portal_ensure_token()
 
@@ -629,7 +589,7 @@ class HAPortalController(CustomerPortal):
         return request.render('odoo_ha_addon.portal_entity_detail', {
             'entity': entity,
             'instance': entity.ha_instance_id,
-            'permission': share.permission,
+            'permission': 'control' if can_control else 'view',
             'page_name': 'portal_entity',
             'controllable_domains': controllable_domains,
             'token': entity.access_token,
@@ -667,6 +627,7 @@ class HAPortalController(CustomerPortal):
         return {
             'success': True,
             'data': self._get_safe_entity_data(entity),
+            'freshness': entity.ha_instance_id.get_data_freshness(),
         }
 
     # ========================================
@@ -802,14 +763,15 @@ class HAPortalController(CustomerPortal):
                 return {
                     'success': True,
                     'state': entity.entity_state,
-                    'last_changed': entity.last_changed.isoformat() if entity.last_changed else None,
+                    'last_changed': utc_isoformat(entity.last_changed),
                     'data': self._get_safe_entity_data(entity)
                 }
             else:
-                _logger.error(f"Portal call-service failed: {result.get('error')}")
+                # The reason is in the server log (websocket_client), never on the portal page
+                _logger.error(f"Portal call-service failed: {domain}.{service} on {entity.entity_id}: {result.get('error_code')}")
                 return {
                     'success': False,
-                    'error': result.get('error', _('Service call failed')),
+                    'error': _('The device could not be controlled. Please try again later.'),
                     'error_code': 'call_failed'
                 }
 
@@ -923,6 +885,7 @@ class HAPortalController(CustomerPortal):
                         'id': data['area_id'][0],
                         'name': data['area_id'][1]
                     }
+                data['last_changed'] = utc_isoformat(data.get('last_changed'))
                 data['attributes'] = _sanitize_portal_attributes(data.get('attributes'))
                 entities_with_state.append(data)
         group_data['entities'] = entities_with_state
@@ -930,6 +893,7 @@ class HAPortalController(CustomerPortal):
         return {
             'success': True,
             'data': group_data,
+            'freshness': group.ha_instance_id.get_data_freshness(),
         }
 
     # ========================================
@@ -959,11 +923,10 @@ class HAPortalController(CustomerPortal):
 
         _logger.info(f"Portal access granted for device: {device.name} (user: {user.login})")
 
-        controllable_domains = []
-        if share.permission == 'control':
-            controllable_domains = list(PORTAL_CONTROL_SERVICES.keys())
-
         entities = device.entity_ids
+        controllable_entities = entities.filtered(
+            lambda entity: entity.domain in PORTAL_CONTROL_SERVICES
+            and self._check_entity_share_access(entity.id, user.id, required_permission='control'))
         device._portal_ensure_token()
 
         # Prev/Next navigation within this instance's shared devices
@@ -990,9 +953,11 @@ class HAPortalController(CustomerPortal):
             'device': device,
             'instance': device.ha_instance_id,
             'entities': entities,
+            'controllable_entities': controllable_entities,
+            'has_view_only_entities': share.permission == 'control' and any(
+                entity._is_view_only_in_device_share() for entity in entities - controllable_entities),
             'permission': share.permission,
             'page_name': 'portal_device',
-            'controllable_domains': controllable_domains,
             'token': device.access_token,
             'sanitize_attrs': _sanitize_portal_attributes,
             'prev_record': prev_record,
@@ -1104,6 +1069,7 @@ class HAPortalController(CustomerPortal):
         return {
             'success': True,
             'data': self._get_safe_entity_data(entity),
+            'freshness': entity.ha_instance_id.get_data_freshness(),
         }
 
     @http.route(
@@ -1212,6 +1178,7 @@ class HAPortalController(CustomerPortal):
                         'id': data['area_id'][0],
                         'name': data['area_id'][1]
                     }
+                data['last_changed'] = utc_isoformat(data.get('last_changed'))
                 data['attributes'] = _sanitize_portal_attributes(data.get('attributes'))
                 entities_with_state.append(data)
         group_data['entities'] = entities_with_state
@@ -1219,6 +1186,7 @@ class HAPortalController(CustomerPortal):
         return {
             'success': True,
             'data': group_data,
+            'freshness': group.ha_instance_id.get_data_freshness(),
         }
 
     @http.route(

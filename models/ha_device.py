@@ -24,6 +24,9 @@ class HADevice(models.Model):
          'Device ID must be unique per HA instance')
     ]
 
+    # portal.mixin: whoever has it reads and writes the messages of the record
+    access_token = fields.Char(groups='odoo_ha_addon.group_ha_manager')
+
     ha_instance_id = fields.Many2one(
         'ha.instance',
         string='HA Instance',
@@ -80,6 +83,7 @@ class HADevice(models.Model):
     # Configuration
     configuration_url = fields.Char(
         string='Configuration URL',
+        groups='odoo_ha_addon.group_ha_manager',  # An address in the network of Home Assistant
         readonly=True
     )
     config_entries = fields.Json(

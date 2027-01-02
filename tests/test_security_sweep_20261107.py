@@ -35,6 +35,7 @@ class _HAFixtureMixin:
             'name': login,
             'login': login,
             'password': PASSWORD,
+            'lang': 'en_US',  # the texts of the pages are compared
             'groups_id': [(6, 0, [cls.env.ref(g).id for g in groups])],
         })
 
@@ -265,49 +266,32 @@ class TestSweepRealtimeBusRecipients(_HAFixtureMixin, TransactionCase):
         self.assertNotIn('message', minimal)
         self.assertNotIn('instance_name', minimal)
 
-    def test_public_group_reaches_all_ha_users_only(self):
-        self.env['ha.entity.group'].sudo().create({
-            'name': 'Sweep Public Group', 'ha_instance_id': self.inst_a.id,
+    def test_group_without_users_only_reaches_managers(self):
+        """No users means no grant; it used to mean every HA User"""
+        self.env['ha.entity.group'].sudo().create([{
+            'name': 'Sweep Group without users', 'ha_instance_id': self.inst_a.id,
             'entity_ids': [(6, 0, [self.switch_b.id])],
-        })
+        }, {
+            'name': 'Sweep Group without users B', 'ha_instance_id': self.inst_b.id,
+            'entity_ids': [(6, 0, [self.lock_other.id])],
+        }])
         partners, sent = self._capture(lambda: self._notify(
             'notify_entity_state_change', 'switch.sweep_b', {},
-            {'state': 'on', 'attributes': {'friendly_name': 'B', 'access_token': 'secret-b'},
-             'context': {'user_id': 'ha-admin'}},
+            {'state': 'on', 'attributes': {'friendly_name': 'B', 'access_token': 'secret-b'}},
             ha_instance_id=self.inst_a.id,
         ))
-        for user in (self.manager, self.ha_user, self.ha_user2):
-            self.assertIn(user.partner_id, partners)
-        for user in (self.internal, self.portal_none, self.portal_share):
+        self.assertIn(self.manager.partner_id, partners)
+        for user in (self.ha_user, self.ha_user2, self.internal, self.portal_none, self.portal_share):
             self.assertNotIn(user.partner_id, partners)
-        # Round 3: the ha.entity record rules only follow explicit membership,
-        # so public-group-only HA Users get the sanitized payload.
-        by_partner = self._messages_by_partner(sent)
-        [(_t, full)] = by_partner[self.manager.partner_id.id]
+        [(_t, full)] = self._messages_by_partner(sent)[self.manager.partner_id.id]
         self.assertEqual(full['new_state']['attributes']['access_token'], 'secret-b')
-        for user in (self.ha_user, self.ha_user2):
-            [(_t, message)] = by_partner[user.partner_id.id]
-            self.assertEqual(message['new_state']['state'], 'on')
-            self.assertEqual(message['new_state']['attributes']['friendly_name'], 'B')
-            self.assertNotIn('access_token', message['new_state']['attributes'])
-            self.assertNotIn('context', message['new_state'])
 
-    def test_public_group_instance_status_is_minimal(self):
-        self.env['ha.entity.group'].sudo().create({
-            'name': 'Sweep Public Group B', 'ha_instance_id': self.inst_b.id,
-            'entity_ids': [(6, 0, [self.lock_other.id])],
-        })
-        _partners, sent = self._capture(lambda: self._notify(
-            'notify_ha_websocket_status', 'error', 'cannot reach http://10.0.0.6:8123',
-            ha_instance_id=self.inst_b.id, instance_name='Sweep Instance B',
+        partners, _sent = self._capture(lambda: self._notify(
+            'notify_ha_websocket_status', 'error', 'no answer', ha_instance_id=self.inst_b.id,
         ))
-        by_partner = self._messages_by_partner(sent)
-        [(_t, member)] = by_partner[self.ha_user2.partner_id.id]
-        self.assertEqual(member['message'], 'cannot reach http://10.0.0.6:8123')
-        [(_t, public)] = by_partner[self.ha_user.partner_id.id]
-        self.assertEqual(public['status'], 'error')
-        self.assertNotIn('message', public)
-        self.assertNotIn(self.internal.partner_id.id, by_partner)
+        self.assertIn(self.ha_user2.partner_id, partners, "explicit member of another group")
+        for user in (self.ha_user, self.internal):
+            self.assertNotIn(user.partner_id, partners)
 
     def test_unknown_entity_only_reaches_managers(self):
         partners, _sent = self._capture(lambda: self._notify(

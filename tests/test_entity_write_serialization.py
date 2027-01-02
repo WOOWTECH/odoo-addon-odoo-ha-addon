@@ -14,6 +14,7 @@ plays the transactions with the same first-committer-wins rule;
 TestEntityWritesDatabase uses the real database.
 """
 import asyncio
+import json
 import logging
 import threading
 import time
@@ -29,6 +30,7 @@ from odoo.sql_db import db_connect
 from odoo.tests import BaseCase, get_db_name, tagged
 
 from odoo.addons.odoo_ha_addon.models.common import hass_websocket_service as service_module
+from odoo.addons.odoo_ha_addon.models.common.service_policy import ENTITY_CATEGORY_UNKNOWN
 
 HassWebSocketService = service_module.HassWebSocketService
 SERVICE_LOGGER = service_module.__name__
@@ -212,6 +214,32 @@ class TestEntityWrites(BaseCase):
         self.assertEqual(database.most_writers_per_entity, 1)
         self.assertEqual(database.state('sensor.power'), states[-1])
         self.assertEqual(database.history, [('sensor.power', state) for state in states])
+
+    def test_a_subscription_is_written_one_by_one_in_order(self):
+        """The result and the events of a subscription arrive together and change one row"""
+        service = self._service(_Database())
+        written, busy = [], []
+
+        def write(request_id, *args):
+            busy.append(request_id)
+            time.sleep(0.02)
+            written.append((busy.count(request_id), args[-1]))
+            busy.remove(request_id)
+
+        async def send(text):
+            # The answer is here before send() returns
+            number = json.loads(text)['id']
+            await asyncio.gather(*[asyncio.create_task(service._handle_message(message)) for message in (
+                {'id': number, 'type': 'result', 'success': True},
+                {'id': number, 'type': 'event', 'event': 'first'},
+                {'id': number, 'type': 'event', 'event': 'second'},
+            )])
+
+        service._websocket = SimpleNamespace(send=send)
+        service._update_subscription_status = service._add_event_to_subscription = write
+        asyncio.run(service._process_subscription_request(
+            {'message_type': 'history/stream', 'request_id': 'history'}, {}))
+        self.assertEqual(written, [(1, 'subscribed'), (1, 'first'), (1, 'second')])
 
     def test_different_entities_are_still_written_in_parallel(self):
         entity_ids = ['sensor.a', 'sensor.b', 'sensor.c', 'sensor.d']
@@ -412,7 +440,7 @@ class TestEntityWritesDatabase(BaseCase):
             (service._sync_entity_name_from_ha, ('sensor.power', 'Renamed')),
             (service._sync_entity_area_from_ha, ('sensor.power', 'attic')),
             (service._sync_entity_labels_from_ha, ('sensor.power', ['indoor'])),
-            (service._update_entities_device_relationship, ('meter', ['sensor.power'])),
+            (service._update_entities_device_relationship, ('meter', [{'entity_id': 'sensor.power'}])),
         ):
             self._while_another_transaction_changes('ha_entity', write, *args)
         with self._transaction() as env:
@@ -521,3 +549,143 @@ class TestEntityWritesDatabase(BaseCase):
         self.assertFalse(service._unfinished_entities)
         with self._transaction() as env:
             self.assertEqual(self._entity(env).name, 'Renamed')
+
+    def _categories(self):
+        with self._transaction() as env:
+            return {entity.entity_id: entity.entity_category or None for entity in self._entity(env)}
+
+    def _add_entity(self, entity_id):
+        with self._transaction() as env:
+            env['ha.entity'].create({
+                'entity_id': entity_id, 'domain': 'number', 'name': entity_id, 'ha_instance_id': self.instance_id})
+
+    def test_categories_while_another_transaction_changes_the_same_rows(self):
+        self._add_entity('number.second')
+        self._while_another_transaction_changes('ha_entity', self.service._sync_entity_categories_from_ha, [
+            {'entity_id': 'sensor.power', 'entity_category': 'diagnostic'},
+            {'entity_id': 'number.second', 'entity_category': 'config'}])
+        self.assertEqual(self._categories(), {'sensor.power': 'diagnostic', 'number.second': 'config'})
+
+    def test_categories_that_are_not_known_yet(self):
+        """After an upgrade: the first list settles every entity, also those without a registry entry"""
+        self._add_entity('number.second')
+        self._add_entity('number.not_registered')
+        with self._transaction() as env:
+            self._entity(env).with_context(from_ha_sync=True).entity_category = ENTITY_CATEGORY_UNKNOWN
+        # Home Assistant that still starts may know no entity at all: asked again, nothing is settled
+        service, websocket = self.service, object()
+
+        async def answers(message_type, **kwargs):
+            return []
+
+        async def run():
+            service._websocket, service.send_request = websocket, answers
+            await service._sync_unfinished_registry_changes(websocket, {'sensor.power'})
+        asyncio.run(run())
+        self.assertTrue(service._categories_retry_at)
+        self.assertEqual(service._unfinished_entities, {'sensor.power'})
+        self.assertEqual(set(self._categories().values()), {ENTITY_CATEGORY_UNKNOWN})
+        self.assertTrue(self.service._sync_entity_categories_from_ha([
+            {'entity_id': 'sensor.power', 'entity_category': None},
+            {'entity_id': 'number.second', 'entity_category': 'config'}]))
+        self.assertEqual(self._categories(), {
+            'sensor.power': None, 'number.second': 'config', 'number.not_registered': None})
+
+    def test_category_comes_with_the_device(self):
+        """A device event connects its entities: never without their category, which decides about the controls"""
+        service = self.service
+        service._batch_sync_devices_from_ha([{'id': 'meter', 'name': 'Meter'}])
+        for entity_id in ('number.setting', 'number.plain', 'number.without_answer', 'number.changed'):
+            self._add_entity(entity_id)
+
+        async def answers(message_type, **kwargs):
+            # The category of one entity changes after the list was made; its event cannot be written yet
+            if message_type == 'config/entity_registry/list':
+                await service._handle_entity_registry_updated({
+                    'action': 'update', 'entity_id': 'number.changed', 'changes': {'entity_category': None}})
+                return [
+                    {'entity_id': 'number.setting', 'device_id': 'meter', 'entity_category': 'config'},
+                    {'entity_id': 'number.plain', 'device_id': 'meter', 'entity_category': None},
+                    {'entity_id': 'number.without_answer', 'device_id': 'meter'},
+                    {'entity_id': 'number.changed', 'device_id': 'meter', 'entity_category': None},
+                    {'entity_id': 'sensor.power', 'device_id': None, 'entity_category': 'config'}]
+            return None
+        service.send_request = answers
+        asyncio.run(service._sync_device_entities_relationship('meter'))
+
+        self.assertEqual(self._categories(), {
+            'sensor.power': None, 'number.setting': 'config', 'number.plain': None,
+            'number.without_answer': ENTITY_CATEGORY_UNKNOWN, 'number.changed': None})
+        with self._transaction() as env:
+            connected = self._entity(env).filtered('device_id').mapped('entity_id')
+        self.assertEqual(set(connected), {'number.setting', 'number.plain', 'number.without_answer'})
+        self.assertIn('number.changed', service._unfinished_entities)
+        self.assertFalse(service._category_watchers)
+
+    def test_categories_are_tried_again(self):
+        """Neither a refused request nor a refused write waits for the next connection"""
+        service = self.service
+        websocket = object()
+        entry = {'entity_id': 'sensor.power', 'entity_category': 'config'}
+        refuse_request = refuse_write = True
+
+        async def answers(message_type, **kwargs):
+            if message_type == 'config/entity_registry/list':
+                if refuse_request:
+                    raise ConnectionError('refused')
+                return [entry]
+            return []
+
+        run_in_transaction = service._run_in_transaction
+
+        def transaction(work, description):
+            if refuse_write and 'categories' in description:
+                raise RuntimeError('refused')
+            return run_in_transaction(work, description)
+
+        async def run():
+            nonlocal refuse_request, refuse_write
+            service._websocket, service.send_request, service._run_in_transaction = websocket, answers, transaction
+            with self.assertLogs(SERVICE_LOGGER, level='ERROR'):
+                await service._initial_sync(websocket)
+            self.assertIsNone(service._retry_entity_categories(websocket), "not at once")
+
+            refuse_request = False
+            service._categories_retry_at = 1
+            with self.assertLogs(SERVICE_LOGGER, level='ERROR'):
+                await service._retry_entity_categories(websocket)
+            self.assertEqual(self._categories(), {'sensor.power': None})
+
+            refuse_write = False
+            service._categories_retry_at = 1
+            self.assertIsNone(service._retry_entity_categories(None), "no connection")
+            await service._retry_entity_categories(websocket)
+            self.assertEqual(self._categories(), {'sensor.power': 'config'})
+            self.assertIsNone(service._categories_retry_at)
+            self.assertIsNone(service._retry_entity_categories(websocket), "nothing left to do")
+        asyncio.run(run())
+
+    def test_category_that_changes_while_all_are_fetched(self):
+        """The list of Home Assistant is older than the event: it must not bring back the old category"""
+        service = self.service
+        websocket = object()
+        self._add_entity('number.second')
+
+        async def answers(message_type, **kwargs):
+            if message_type == 'config/entity_registry/get':
+                return {'entity_id': 'sensor.power', 'name': 'New', 'entity_category': 'diagnostic'}
+            if message_type != 'config/entity_registry/list':
+                return []
+            await service._handle_entity_registry_updated({
+                'action': 'update', 'entity_id': 'sensor.power', 'changes': {'entity_category': None, 'name': 'Old'}})
+            return [{'entity_id': entity_id, 'name': 'Old', 'entity_category': 'config'}
+                    for entity_id in ('sensor.power', 'number.second')]
+
+        async def run():
+            service._websocket, service.send_request = websocket, answers
+            service._unfinished_entities.add('sensor.power')
+            await service._initial_sync(websocket)
+        asyncio.run(run())
+        self.assertEqual(self._categories(), {'sensor.power': 'diagnostic', 'number.second': 'config'})
+        with self._transaction() as env:
+            self.assertIn('New', self._entity(env).mapped('name'))

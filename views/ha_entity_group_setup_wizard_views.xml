@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ha_entity_group_setup_wizard_form" model="ir.ui.view">
+        <field name="name">ha.entity.group.setup.wizard.form</field>
+        <field name="model">ha.entity.group.setup.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Entity Group Setup">
+                <field name="state" invisible="1"/>
+                <group invisible="state != 'select'">
+                    <field name="name" placeholder="e.g., Living Room Sensors"/>
+                    <field name="ha_instance_id" options="{'no_create': True, 'no_open': True}"/>
+                    <field name="user_ids" widget="many2many_tags"
+                           placeholder="Who may see and control the entities?"
+                           options="{'no_create': True, 'no_open': True}"/>
+                    <field name="device_ids" widget="many2many_tags" options="{'no_create': True, 'no_open': True}"/>
+                    <field name="entity_ids" widget="many2many_tags" options="{'no_create': True, 'no_open': True}"/>
+                </group>
+                <div invisible="state != 'confirm'">
+                    <div class="alert alert-warning" role="alert">
+                        These users will be able to see and control all entities listed below.
+                    </div>
+                    <group>
+                        <field name="name" readonly="1" string="Group Name"/>
+                        <field name="user_ids" widget="many2many_tags" readonly="1" string="Authorized Users"/>
+                        <field name="new_role_user_ids" widget="many2many_tags" readonly="1"
+                               invisible="not new_role_user_ids" string="Will also get the Home Assistant User role"/>
+                    </group>
+                    <field name="granted_entity_ids" readonly="1" nolabel="1">
+                        <list string="Entities to Authorize">
+                            <field name="name"/>
+                            <field name="entity_id"/>
+                            <field name="device_id"/>
+                        </list>
+                    </field>
+                </div>
+                <footer>
+                    <button name="action_review" type="object" string="Review" class="btn-primary"
+                            invisible="state != 'select'" data-hotkey="q"/>
+                    <button name="action_create_group" type="object" string="Confirm and Create Group" class="btn-primary"
+                            invisible="state != 'confirm'" data-hotkey="q"/>
+                    <button name="action_back" type="object" string="Change Selection" class="btn-secondary"
+                            invisible="state != 'confirm'"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="ha_entity_group_setup_action" model="ir.actions.act_window">
+        <field name="name">Entity Group Setup</field>
+        <field name="res_model">ha.entity.group.setup.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

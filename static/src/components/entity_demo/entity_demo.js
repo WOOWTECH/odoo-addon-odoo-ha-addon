@@ -41,20 +41,22 @@ export class EntityDemo extends Component {
     // OWL t-on-click.stop is not sufficient because Odoo kanban uses
     // event delegation / global click handlers that bypass OWL propagation.
     this.rootRef = useRef("root");
-    this._onClickCapture = (ev) => {
+    // While bubbling, not in the capture phase: the button or switch itself
+    // has to get the click first.
+    this._onClick = (ev) => {
       // Stop the click from reaching the kanban record openRecord handler
       ev.stopPropagation();
     };
 
     onMounted(() => {
       if (this.rootRef.el) {
-        this.rootRef.el.addEventListener("click", this._onClickCapture, true);
+        this.rootRef.el.addEventListener("click", this._onClick);
       }
     });
 
     onWillUnmount(() => {
       if (this.rootRef.el) {
-        this.rootRef.el.removeEventListener("click", this._onClickCapture, true);
+        this.rootRef.el.removeEventListener("click", this._onClick);
       }
     });
   }

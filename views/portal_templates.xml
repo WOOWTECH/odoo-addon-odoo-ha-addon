@@ -198,7 +198,7 @@
                             </td>
                             <td class="text-end">
                                 <span t-attf-class="badge rounded-pill text-bg-#{entity.entity_state in ('on', 'open', 'active', 'home') and 'success' or entity.entity_state in ('off', 'closed', 'inactive') and 'secondary' or 'info'}">
-                                    <t t-out="entity._get_state_label()"/>
+                                    <t t-out="entity._get_state_with_unit()"/>
                                 </span>
                             </td>
                         </tr>
@@ -305,7 +305,7 @@
                             <div class="d-flex flex-column gap-1">
                                 <span class="text-muted small">Status</span>
                                 <span t-attf-class="badge rounded-pill text-bg-#{entity.entity_state in ('on', 'open', 'active', 'home') and 'success' or entity.entity_state in ('off', 'closed', 'inactive') and 'secondary' or 'info'}">
-                                    <t t-out="entity._get_state_label()"/>
+                                    <t t-out="entity._get_state_with_unit()"/>
                                 </span>
                             </div>
                             <!-- Domain -->
@@ -387,6 +387,7 @@
                                             'permission': permission,
                                             'stateUrl': '/my/ha/%d/entity/%d/state' % (instance.id, entity.id),
                                             'serviceUrl': '/my/ha/%d/entity/%d/service' % (instance.id, entity.id),
+                                            'poll': True,
                                         })"/>
                                 </t>
                             </div>
@@ -534,7 +535,7 @@
                                                     </td>
                                                     <td class="text-end">
                                                         <span t-attf-class="badge rounded-pill text-bg-#{entity.entity_state in ('on', 'open', 'active', 'home') and 'success' or entity.entity_state in ('off', 'closed', 'inactive') and 'secondary' or 'info'}">
-                                                            <t t-out="entity._get_state_label()"/>
+                                                            <t t-out="entity._get_state_with_unit()"/>
                                                         </span>
                                                     </td>
                                                 </tr>
@@ -687,7 +688,7 @@
                                                     </td>
                                                     <td class="text-end">
                                                         <span t-attf-class="badge rounded-pill text-bg-#{entity.entity_state in ('on', 'open', 'active', 'home') and 'success' or entity.entity_state in ('off', 'closed', 'inactive') and 'secondary' or 'info'}">
-                                                            <t t-out="entity._get_state_label()"/>
+                                                            <t t-out="entity._get_state_with_unit()"/>
                                                         </span>
                                                     </td>
                                                 </tr>
@@ -702,30 +703,36 @@
                         </div>
                     </div>
 
+                    <div t-if="instance.data_freshness != 'fresh'" class="alert alert-warning mt-3" role="alert">
+                        <i class="fa fa-exclamation-triangle me-1"/>
+                        <t t-if="instance.data_updated_at">The data may be out of date. Last updated:
+                            <span t-field="instance.data_updated_at" t-options='{"widget": "datetime"}'/></t>
+                        <t t-else="">No data has been received from Home Assistant yet</t>
+                    </div>
+
                     <!-- OWL Controls for Device Entities -->
-                    <t t-if="permission == 'control'">
-                        <t t-foreach="entities" t-as="entity">
-                            <t t-if="entity.domain in controllable_domains">
-                                <div class="mt-2">
-                                    <owl-component
-                                        name="odoo_ha_addon.PortalEntityController"
-                                        t-att-props="json.dumps({
-                                            'entity': {
-                                                'id': entity.id,
-                                                'entity_id': entity.entity_id,
-                                                'name': entity.name,
-                                                'domain': entity.domain,
-                                                'entity_state': entity.entity_state,
-                                                'attributes': sanitize_attrs(entity.attributes),
-                                            },
-                                            'permission': permission,
-                                            'stateUrl': '/my/ha/%d/entity/%d/state' % (instance.id, entity.id),
-                                            'serviceUrl': '/my/ha/%d/entity/%d/service' % (instance.id, entity.id),
-                                        })"/>
-                                </div>
-                            </t>
-                        </t>
+                    <t t-foreach="controllable_entities" t-as="entity">
+                        <div class="mt-2">
+                            <owl-component
+                                name="odoo_ha_addon.PortalEntityController"
+                                t-att-props="json.dumps({
+                                    'entity': {
+                                        'id': entity.id,
+                                        'entity_id': entity.entity_id,
+                                        'name': entity.name,
+                                        'domain': entity.domain,
+                                        'entity_state': entity.entity_state,
+                                        'attributes': sanitize_attrs(entity.attributes),
+                                    },
+                                    'permission': 'control',
+                                    'stateUrl': '/my/ha/%d/entity/%d/state' % (instance.id, entity.id),
+                                    'serviceUrl': '/my/ha/%d/entity/%d/service' % (instance.id, entity.id),
+                                })"/>
+                        </div>
                     </t>
+                    <p t-if="has_view_only_entities" class="text-muted small mt-2">
+                        <i class="fa fa-info-circle me-1"/>Some entities of this device can only be viewed.
+                    </p>
 
                     <hr/>
                     <div id="discussion" data-anchor="true">

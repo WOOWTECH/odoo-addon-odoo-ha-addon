@@ -83,7 +83,7 @@
                             <field name="hw_version" readonly="1"/>
                             <field name="sw_version" readonly="1"/>
                             <field name="serial_number" readonly="1"/>
-                            <field name="configuration_url" widget="url" readonly="1"/>
+                            <field name="configuration_url" widget="url" readonly="1" groups="odoo_ha_addon.group_ha_manager"/>
                         </group>
                         <group string="Status">
                             <field name="entry_type" readonly="1"/>

@@ -50,13 +50,15 @@ class HAArea(models.Model):
 
     # Relational field to entities
     entity_ids = fields.One2many('ha.entity', 'area_id', string='Entities')
+    # Also the entities that have no area of their own and follow the one of their device
+    display_entity_ids = fields.One2many('ha.entity', 'display_area_id', string='Entities in This Area')
     entity_count = fields.Integer(string='Entity Count', compute='_compute_entity_count', store=True)
 
-    @api.depends('entity_ids')
+    @api.depends('display_entity_ids')
     def _compute_entity_count(self):
-        """計算此 area 下的 entity 數量"""
+        """計算此 area 下的 entity 數量（含跟隨裝置分區的 entity）"""
         for area in self:
-            area.entity_count = len(area.entity_ids)
+            area.entity_count = len(area.display_entity_ids)
 
     # ========== Bidirectional Sync: Odoo → HA ==========
 

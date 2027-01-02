@@ -9,6 +9,10 @@ from . import test_share_wizard
 from . import test_security
 from . import test_security_sweep_20261107
 from . import test_security_review_20261124
+from . import test_access_paths_20270102
+from . import test_controls_20270102
+from . import test_dashboard_20270102
+from . import test_live_connection_20270102
 from . import test_supervisor_unavailable
 from . import test_i18n
 from . import test_post_load_hook

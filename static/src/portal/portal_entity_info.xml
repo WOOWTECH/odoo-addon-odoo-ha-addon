@@ -3,6 +3,11 @@
     <!-- Portal Entity Info Main Template -->
     <t t-name="odoo_ha_addon.PortalEntityInfo">
         <div class="portal-entity-info">
+            <div t-if="state.staleText" class="alert alert-warning" role="alert">
+                <i class="fa fa-exclamation-triangle me-1"/>
+                <t t-esc="state.staleText"/>
+            </div>
+
             <!-- Entity Information Card -->
             <t t-call="odoo_ha_addon.PortalEntityInfo.InfoCard"/>
 
@@ -52,7 +57,7 @@
                     <dd class="col-sm-8 col-md-9 entity-updated">
                         <t t-if="state.lastChanged">
                             <i class="fa fa-clock-o me-1"/>
-                            <t t-esc="state.lastChanged"/>
+                            <t t-esc="lastChangedLabel"/>
                         </t>
                         <t t-else="">
                             <span class="text-muted">None</span>

@@ -50,7 +50,7 @@
                             type="range"
                             t-att-min="state.attributes.min_color_temp_kelvin"
                             t-att-max="state.attributes.max_color_temp_kelvin"
-                            step="50"
+                            step="1"
                             t-att-value="currentColorTemp"
                             t-att-style="'--slider-progress: ' + Math.round(((currentColorTemp - state.attributes.min_color_temp_kelvin) / (state.attributes.max_color_temp_kelvin - state.attributes.min_color_temp_kelvin)) * 100) + '%'"
                             t-on-input.stop="(ev) => this.onColorTempInput(ev.target.value)"

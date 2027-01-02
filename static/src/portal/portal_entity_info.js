@@ -2,7 +2,8 @@
 
 import { Component, useState, onMounted, onWillUnmount } from "@odoo/owl";
 import { registry } from "@web/core/registry";
-import { stateLabel } from "../util/state_label";
+import { formatUtcDateTime, staleDataText } from "../util/date_time";
+import { stateWithUnit } from "../util/state_label";
 import { fetchState } from "./portal_entity_service";
 
 /**
@@ -36,6 +37,7 @@ export class PortalEntityInfo extends Component {
             entityState: this.props.entity.entity_state || "unknown",
             lastChanged: this.props.entity.last_changed || null,
             attributes: this.props.entity.attributes || {},
+            staleText: "",
             stateChanged: false,
         });
 
@@ -83,7 +85,11 @@ export class PortalEntityInfo extends Component {
     }
 
     get entityStateLabel() {
-        return stateLabel(this.state.entityState, this.domain);
+        return stateWithUnit(this.state.entityState, this.domain, this.state.attributes);
+    }
+
+    get lastChangedLabel() {
+        return formatUtcDateTime(this.state.lastChanged);
     }
 
     get area() {
@@ -126,6 +132,7 @@ export class PortalEntityInfo extends Component {
                 this.state.entityState = newState;
                 this.state.lastChanged = result.data.last_changed;
                 this.state.attributes = result.data.attributes || {};
+                this.state.staleText = staleDataText(result.freshness);
             }
         } catch (error) {
             console.warn("[PortalEntityInfo] Polling error:", error);

@@ -13,6 +13,7 @@ import {
   HA_URLS_REFRESH_MS,
 } from "../../constants";
 import { debug, debugWarn } from "../../util/debug";
+import { formatUtcDateTime, staleDataText } from "../../util/date_time";
 
 const { Component, useState, onMounted, onWillUnmount, onWillStart } = owl;
 
@@ -41,9 +42,10 @@ class WoowHaInfoDashboard extends Component {
         connected: false,
         connecting: false,
         url: _t("Loading data..."),
-        lastUpdate: _t("Loading data..."),
         error: null,
         configSynced: true,
+        dataUpdated: "",
+        staleText: "",
         restarting: false,
       },
       hardware: {
@@ -224,13 +226,13 @@ class WoowHaInfoDashboard extends Component {
           ? _t("Visible to administrators only")
           : (result.data.current_url || _t("Not set"));
         this.state.websocket.configSynced = result.data.config_synced;
-        this.state.websocket.lastUpdate = result.data.status_text;
         this.state.websocket.connecting = result.data.connecting;
         this.state.websocket.error = result.data.message || null;
+        this.state.websocket.dataUpdated = formatUtcDateTime(result.data.data_freshness.updated_at);
+        this.state.websocket.staleText = staleDataText(result.data.data_freshness);
       } else {
         this.state.websocket.connected = false;
         this.state.websocket.connecting = false;
-        this.state.websocket.lastUpdate = _t("Not started");
         this.state.websocket.error = result.error;
       }
 
@@ -294,17 +296,18 @@ class WoowHaInfoDashboard extends Component {
     try {
       this.state.hardware.loading = true;
       this.state.hardware.error = null;
-      this.state.hardware.notice = null;
 
       const params = this.instanceId ? { ha_instance_id: this.instanceId } : {};
       const result = await rpc("/odoo_ha_addon/hardware_info", params);
 
       if (result.success) {
         this.state.hardware.data = result.data;
+        this.state.hardware.notice = null;
       } else if (result.error_type === 'supervisor_unavailable') {
-        // 沒有 Supervisor 的 HA（容器版安裝）本來就沒有這項資訊，不是錯誤
+        // 沒有 Supervisor 的 HA（容器版安裝）本來就沒有這項資訊：不是錯誤，卡片隱藏
         this.state.hardware.notice = result.error;
       } else {
+        this.state.hardware.notice = null;
         this.state.hardware.error = result.error || _t("Unable to get hardware information");
       }
     } catch (error) {
@@ -327,17 +330,18 @@ class WoowHaInfoDashboard extends Component {
     try {
       this.state.network.loading = true;
       this.state.network.error = null;
-      this.state.network.notice = null;
 
       const params = this.instanceId ? { ha_instance_id: this.instanceId } : {};
       const result = await rpc("/odoo_ha_addon/network_info", params);
 
       if (result.success) {
         this.state.network.data = result.data;
+        this.state.network.notice = null;
       } else if (result.error_type === 'supervisor_unavailable') {
-        // 沒有 Supervisor 的 HA（容器版安裝）本來就沒有這項資訊，不是錯誤
+        // 沒有 Supervisor 的 HA（容器版安裝）本來就沒有這項資訊：不是錯誤，區塊隱藏
         this.state.network.notice = result.error;
       } else {
+        this.state.network.notice = null;
         this.state.network.error = result.error || _t("Unable to get network information");
       }
     } catch (error) {

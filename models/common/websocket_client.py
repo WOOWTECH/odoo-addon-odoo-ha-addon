@@ -4,6 +4,8 @@ import uuid
 import logging
 from odoo import api, models
 
+from .error_policy import HAError, NOT_CONNECTED, SYSTEM_ERROR, TIMEOUT, error_sentence, public_error
+
 # =============================================================================
 # WebSocket Client Configuration Constants
 # =============================================================================
@@ -71,10 +73,7 @@ class WebSocketClient:
             self._logger.debug("Checking WebSocket service status...")
             if not self._is_websocket_running():
                 self._logger.debug("WebSocket service is not running")
-                return {
-                    'success': False,
-                    'error': self.env._('The WebSocket service is not connected. Please check that it is running.')
-                }
+                return self._failure(NOT_CONNECTED)
             
             self._logger.debug("WebSocket service is running, proceeding with request")
             
@@ -92,12 +91,13 @@ class WebSocketClient:
             return result
             
         except Exception as e:
-            self._logger.error(f"WebSocket API call failed (type: {message_type}): {e}")
-            self._logger.debug(f"Exception details: {str(e)}", exc_info=True)
-            return {
-                'success': False,
-                'error': str(e)
-            }
+            error, code = public_error(
+                self.env, e, f"WebSocket API call failed (type: {message_type})", self._logger)
+            return {'success': False, 'error': error, 'error_code': code}
+
+    def _failure(self, code):
+        """The answer for a failed request: a plain sentence, the reason is only logged"""
+        return {'success': False, 'error': error_sentence(self.env, code), 'error_code': code}
     
     def call_websocket_api_sync(self, message_type, payload=None, timeout=10):
         """
@@ -113,14 +113,14 @@ class WebSocketClient:
             dict/list: WebSocket API 的回應數據
 
         Raises:
-            Exception: 當請求失敗時
+            HAError: 當請求失敗時（訊息可直接顯示給使用者，原因只寫日誌）
         """
         result = self.call_websocket_api(message_type, payload, timeout)
 
         if result['success']:
             return result['data']
         else:
-            raise Exception(result['error'])
+            raise HAError(result['error'], result.get('error_code') or SYSTEM_ERROR)
 
     def subscribe_history_stream(self, entity_ids, start_time, end_time, timeout=60):
         """
@@ -180,10 +180,7 @@ class WebSocketClient:
         try:
             # 檢查 WebSocket 服務狀態
             if not self._is_websocket_running():
-                return {
-                    'success': False,
-                    'error': self.env._('The WebSocket service is not connected. Please check that it is running.')
-                }
+                return self._failure(NOT_CONNECTED)
 
             # 生成請求 ID
             request_id = str(uuid.uuid4())
@@ -213,11 +210,8 @@ class WebSocketClient:
             return result
 
         except Exception as e:
-            self._logger.error(f"Subscription failed ({desc}): {e}", exc_info=True)
-            return {
-                'success': False,
-                'error': str(e)
-            }
+            error, code = public_error(self.env, e, f"Subscription failed ({desc})", self._logger)
+            return {'success': False, 'error': error, 'error_code': code}
 
     # 範例：未來擴展其他訂閱類型
     # =====================================
@@ -270,7 +264,8 @@ class WebSocketClient:
             ], limit=1)
 
             if not ws_request:
-                return {'success': False, 'error': self.env._('The subscription record is missing')}
+                self._logger.error(f"Subscription {request_id}: the record is missing")
+                return self._failure(SYSTEM_ERROR)
 
             current_state = ws_request.state
             event_count = ws_request.event_count
@@ -300,8 +295,9 @@ class WebSocketClient:
             if current_state in ('failed', 'timeout'):
                 error = ws_request.error or 'Unknown error'
                 self._logger.error(f"Subscription {request_id} failed: {error}")
+                code = ws_request.error_code or (TIMEOUT if current_state == 'timeout' else SYSTEM_ERROR)
                 ws_request.unlink()
-                return {'success': False, 'error': error}
+                return self._failure(code)
 
             # 檢查是否有新事件（比較事件數量是否增加）
             if event_count > last_event_count:
@@ -328,7 +324,7 @@ class WebSocketClient:
 
         ws_request.write({'state': 'timeout', 'error': 'Subscription timeout'})
 
-        return {'success': False, 'error': self.env._('The subscription timed out')}
+        return self._failure(TIMEOUT)
 
     def _unsubscribe(self, subscription_id):
         """
@@ -410,8 +406,8 @@ class WebSocketClient:
             ], limit=1)
             
             if not ws_request:
-                self._logger.debug(f"Request record {request_id} not found (deleted)")
-                return {'success': False, 'error': self.env._('The request record is missing')}
+                self._logger.error(f"Request record {request_id} not found (deleted)")
+                return self._failure(SYSTEM_ERROR)
             
             self._logger.debug(f"Request {request_id} current state: {ws_request.state}")
             
@@ -430,20 +426,15 @@ class WebSocketClient:
             
             elif ws_request.state in ('failed', 'timeout'):
                 error = ws_request.error or 'Unknown error'
-                error_code = ws_request.error_code
-                self._logger.error(f"Request {request_id} failed: {error}")
+                error_code = ws_request.error_code or (
+                    TIMEOUT if ws_request.state == 'timeout' else SYSTEM_ERROR)
+                self._logger.error(f"Request {request_id} failed: {error} ({error_code})")
                 self._logger.debug(f"Request {request_id} failed after {poll_count} polls")
                 
                 # 清理請求記錄
                 ws_request.unlink()
                 
-                response = {
-                    'success': False,
-                    'error': error
-                }
-                if error_code:
-                    response['error_code'] = error_code
-                return response
+                return self._failure(error_code)
             
             # 等待一段時間再檢查
             self._logger.debug(f"Request {request_id} still {ws_request.state}, waiting {poll_interval}s...")
@@ -454,10 +445,7 @@ class WebSocketClient:
         self._logger.error(f"Request {request_id} timed out after {elapsed:.1f}s ({poll_count} polls)")
         ws_request.write({'state': 'timeout', 'error': 'Client timeout'})
         
-        return {
-            'success': False,
-            'error': self.env._('The request timed out')
-        }
+        return self._failure(TIMEOUT)
 
 def get_websocket_client(env, instance_id=None):
     """

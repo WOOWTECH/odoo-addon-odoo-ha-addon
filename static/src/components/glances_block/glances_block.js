@@ -1,6 +1,7 @@
 /** @odoo-module **/
 
 import { useService } from "@web/core/utils/hooks";
+import { _t } from "@web/core/l10n/translation";
 import { GLANCES_REFRESH_MS } from "../../constants";
 import { debug } from "../../util/debug";
 
@@ -76,11 +77,11 @@ export class GlancesBlock extends Component {
       if (result.success) {
         this.state.devices = result.data.devices || [];
       } else {
-        this.state.error = result.error || 'Failed to load Glances devices';
+        this.state.error = result.error || _t("Failed to load Glances devices");
       }
     } catch (error) {
       console.error('[GlancesBlock] Failed to load devices:', error);
-      this.state.error = error.message || 'Failed to load Glances devices';
+      this.state.error = error.message || _t("Failed to load Glances devices");
     } finally {
       this.state.loading = false;
     }

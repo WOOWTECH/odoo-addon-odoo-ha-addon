@@ -42,9 +42,13 @@
                     <p>
                       <strong>Home Assistant URL:</strong>
                       <span t-esc="state.websocket.url"/></p>
-                    <p>
-                      <strong>Last updated:</strong>
-                      <span t-esc="state.websocket.lastUpdate"/></p>
+                    <p t-if="state.websocket.dataUpdated">
+                      <strong>Data last updated:</strong>
+                      <span t-esc="state.websocket.dataUpdated"/></p>
+                    <p t-if="state.websocket.staleText" class="text-warning">
+                      <i class="fa fa-exclamation-triangle"/>
+                      <span t-esc="state.websocket.staleText"/>
+                    </p>
                     <p t-if="!state.websocket.configSynced and state.websocket.connected" class="text-warning">
                       <i class="fa fa-exclamation-triangle"/>
                       Configuration changed; the service connects again automatically
@@ -66,17 +70,13 @@
                 </div>
               </DashboardItem>
             </div>
-            <div class="col-md-6">
+            <div t-if="!state.hardware.notice" class="col-md-6">
               <DashboardItem fullWidth="true">
                 <h3>Home Assistant hardware information</h3>
                 <div class="hardware-info">
                   <div t-if="state.hardware.loading" class="text-muted">
                     <i class="fa fa-spinner fa-spin"/>
                     Loading data...
-                  </div>
-                  <div t-elif="state.hardware.notice" class="text-muted">
-                    <i class="fa fa-info-circle"/>
-                    <span t-esc="state.hardware.notice"/>
                   </div>
                   <div t-elif="state.hardware.error" class="text-danger">
                     <strong>Error:</strong>
@@ -204,13 +204,10 @@
                     </div>
                   </div>
                   <!-- 網路介面卡資訊 -->
-                  <div t-if="state.network.loading" class="text-muted">
+                  <t t-if="state.network.notice"/>
+                  <div t-elif="state.network.loading" class="text-muted">
                     <i class="fa fa-spinner fa-spin"/>
                     Loading data...
-                  </div>
-                  <div t-elif="state.network.notice" class="text-muted">
-                    <i class="fa fa-info-circle"/>
-                    <span t-esc="state.network.notice"/>
                   </div>
                   <div t-elif="state.network.error" class="text-danger">
                     <strong>Error:</strong>

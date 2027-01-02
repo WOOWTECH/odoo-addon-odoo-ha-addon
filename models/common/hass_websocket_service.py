@@ -15,6 +15,7 @@ import psycopg2
 from psycopg2 import errorcodes
 import traceback
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 
 _module_logger = logging.getLogger(__name__)
 
@@ -83,6 +84,7 @@ _ENTITY_ID_PATTERN = re.compile(r'^[a-z_]+\.[a-z0-9_]+$')
 from odoo.addons.odoo_ha_addon.models.common.ws_config import (
     WS_AREA_LIST_TIMEOUT,
     WS_AREA_CREATE_TIMEOUT,
+    WS_CATEGORY_RETRY_DELAY,
     WS_DEVICE_LIST_TIMEOUT,
     WS_DEFAULT_TIMEOUT,
     WS_LABEL_LIST_TIMEOUT,
@@ -99,6 +101,7 @@ from odoo.addons.odoo_ha_addon.models.common.ws_config import (
     WS_STATES_TIMEOUT,
     WS_STATE_SYNC_WORKERS,
 )
+from odoo.addons.odoo_ha_addon.models.common.service_policy import ENTITY_CATEGORY_UNKNOWN
 from odoo.addons.odoo_ha_addon.models.common.utils import parse_iso_datetime
 from odoo.addons.odoo_ha_addon.models.common.websocket_state import (
     CONNECTED,
@@ -265,6 +268,14 @@ class HassWebSocketService:
         self._unfinished_entities: set = set()
         self._unfinished_devices: set = set()
         self._initial_sync_lock = asyncio.Lock()
+        self._categories_retry_at = None  # time of the next try, None when they are written
+        self._category_watchers: List[set] = []  # see _watch_categories
+
+        # How recent the data in Odoo is (see _report_data_time)
+        self._last_received = 0  # time of the last message of Home Assistant
+        self._states_synced = False  # all states were fetched on this connection
+        self._event_subscriptions = {}  # message ID -> event type, until Home Assistant answers
+        self._receives_states = False  # Home Assistant accepted to send the changes of states
 
     async def _run_sync(self, func, *args):
         """
@@ -575,6 +586,9 @@ class HassWebSocketService:
         """Everything between the login and the end of a connection"""
         self._websocket = websocket
         self._last_events = {}
+        self._states_synced = False
+        self._event_subscriptions = {}
+        self._receives_states = False
         self._consecutive_failures = 0
         self._rejections = 0
         queue_task = heartbeat_task = None
@@ -656,6 +670,16 @@ class HassWebSocketService:
                 self._logger.warning(f"Could not store the connection state of instance {self.instance_id}: {e}")
         if bus_status:
             await self._run_sync(self._notify_status_with_env, bus_status, message)
+
+    async def _report_data_time(self):
+        """Store until when the states in Odoo are those of Home Assistant (see get_data_times)"""
+        if not self._claim or not self._states_synced:
+            return
+        try:
+            await asyncio.get_running_loop().run_in_executor(
+                self._claim.executor, self._claim.write_data_time, self._last_received)
+        except Exception as e:
+            self._logger.warning(f"Could not store the data time of instance {self.instance_id}: {e}")
 
     async def _restore_rejection(self):
         """
@@ -752,50 +776,22 @@ class HassWebSocketService:
         訂閱 Home Assistant 事件
         """
         try:
-            # 訂閱狀態變更事件
-            subscribe_message = {
-                'id': self._get_next_id(),
-                'type': 'subscribe_events',
-                'event_type': 'state_changed'
-            }
-            await websocket.send(json.dumps(subscribe_message))
-            self._logger.info("Subscribed to state_changed events")
-
-            # 訂閱設備註冊變更事件（用於 Glances 快取失效）
-            device_registry_message = {
-                'id': self._get_next_id(),
-                'type': 'subscribe_events',
-                'event_type': 'device_registry_updated'
-            }
-            await websocket.send(json.dumps(device_registry_message))
-            self._logger.info("Subscribed to device_registry_updated events")
-
-            # 訂閱 Area 註冊變更事件（用於雙向同步）
-            area_registry_message = {
-                'id': self._get_next_id(),
-                'type': 'subscribe_events',
-                'event_type': 'area_registry_updated'
-            }
-            await websocket.send(json.dumps(area_registry_message))
-            self._logger.info("Subscribed to area_registry_updated events")
-
-            # 訂閱 Entity 註冊變更事件（用於 entity area_id 雙向同步）
-            entity_registry_message = {
-                'id': self._get_next_id(),
-                'type': 'subscribe_events',
-                'event_type': 'entity_registry_updated'
-            }
-            await websocket.send(json.dumps(entity_registry_message))
-            self._logger.info("Subscribed to entity_registry_updated events")
-
-            # 訂閱 Label 註冊變更事件（用於 label 雙向同步）
-            label_registry_message = {
-                'id': self._get_next_id(),
-                'type': 'subscribe_events',
-                'event_type': 'label_registry_updated'
-            }
-            await websocket.send(json.dumps(label_registry_message))
-            self._logger.info("Subscribed to label_registry_updated events")
+            for event_type in (
+                'state_changed',
+                'device_registry_updated',  # 用於 Glances 快取失效
+                'area_registry_updated',  # 用於雙向同步
+                'entity_registry_updated',  # 用於 entity area_id 雙向同步
+                'label_registry_updated',  # 用於 label 雙向同步
+            ):
+                message_id = self._get_next_id()
+                # 先登記再發送：結果可能在 send 返回前就到達
+                self._event_subscriptions[message_id] = event_type
+                await websocket.send(json.dumps({
+                    'id': message_id,
+                    'type': 'subscribe_events',
+                    'event_type': event_type
+                }))
+                self._logger.info(f"Subscribing to {event_type} events")
 
         except Exception as e:
             self._logger.error(f"Failed to subscribe to events: {e}")
@@ -811,6 +807,7 @@ class HassWebSocketService:
             async for message in websocket:
                 try:
                     data = json.loads(message)
+                    self._last_received = time.time()
 
                     # 處理陣列回應（根據文檔，server 可能回傳陣列）
                     # 使用 create_task 讓消息處理非阻塞，避免死鎖
@@ -890,6 +887,13 @@ class HassWebSocketService:
         # 處理事件類型訊息（無 ID 或不在 pending 中）
         if message_type == 'event':
             await self._handle_event(data)
+        elif message_type == 'result' and message_id in self._event_subscriptions:
+            event_type = self._event_subscriptions.pop(message_id)
+            if data.get('success', True):
+                self._receives_states |= event_type == 'state_changed'
+            else:
+                error_msg = (data.get('error') or {}).get('message', 'Unknown error')
+                self._logger.error(f"Home Assistant does not send {event_type} events: {error_msg}")
         elif message_type == 'result':
             # result 類型但沒有對應的 pending request
             self._logger.debug(f"Received result for unknown/expired request {message_id}: {data}")
@@ -918,23 +922,25 @@ class HassWebSocketService:
                 self._logger.info(f"Subscription {request_id} confirmed, message_id={message_id}")
 
                 # 訂閱成功，更新狀態為 subscribed
-                await self._run_sync(
-                    self._update_subscription_status,
-                    request_id,
-                    message_id,
-                    'subscribed'
-                )
+                async with subscription_info['lock']:
+                    await self._run_sync(
+                        self._update_subscription_status,
+                        request_id,
+                        message_id,
+                        'subscribed'
+                    )
             else:
                 error_info = data.get('error', {})
                 error_msg = error_info.get('message', 'Unknown error')
                 self._logger.error(f"Subscription {request_id} failed: {error_msg}")
 
                 # 訂閱失敗
-                await self._run_sync(
-                    self._subscription_failed,
-                    request_id,
-                    error_msg
-                )
+                async with subscription_info['lock']:
+                    await self._run_sync(
+                        self._subscription_failed,
+                        request_id,
+                        error_msg
+                    )
 
                 # 從訂閱列表移除
                 if message_id in self._subscriptions:
@@ -963,11 +969,12 @@ class HassWebSocketService:
             self._logger.debug(f"Received event for subscription {request_id}: {event_data}")
 
             # 將事件添加到訂閱記錄
-            await self._run_sync(
-                self._add_event_to_subscription,
-                request_id,
-                event_data
-            )
+            async with subscription_info['lock']:
+                await self._run_sync(
+                    self._add_event_to_subscription,
+                    request_id,
+                    event_data
+                )
 
         except Exception as e:
             self._logger.error(f"Error handling subscription event: {e}", exc_info=True)
@@ -1299,8 +1306,12 @@ class HassWebSocketService:
                 name_changed = 'name' in changes
                 labels_changed = 'labels' in changes
                 device_changed = 'device_id' in changes
+                category_changed = 'entity_category' in changes
+                if category_changed:
+                    for newer in self._category_watchers:
+                        newer.add(entity_id)
 
-                if area_changed or name_changed or labels_changed or device_changed:
+                if area_changed or name_changed or labels_changed or device_changed or category_changed:
                     changed_fields = []
                     if area_changed:
                         changed_fields.append('area_id')
@@ -1310,6 +1321,8 @@ class HassWebSocketService:
                         changed_fields.append('labels')
                     if device_changed:
                         changed_fields.append('device_id')
+                    if category_changed:
+                        changed_fields.append('entity_category')
 
                     self._logger.info(
                         f"Entity registry changed in HA: {entity_id}, "
@@ -1317,7 +1330,7 @@ class HassWebSocketService:
                     )
 
                     # device_id 變更會影響 follows_device_area，需要完整同步
-                    if device_changed or area_changed:
+                    if device_changed or area_changed or category_changed:
                         await self._fetch_and_sync_entity_registry_full(entity_id)
                     else:
                         # 只同步 name 或 labels
@@ -1636,15 +1649,16 @@ class HassWebSocketService:
             entry.get('device_id'),
             entry.get('name') or entry.get('original_name'),
             entry.get('labels', []),
+            entry.get('entity_category'),
             skip_if=skip_if,
         )
 
     def _sync_entity_registry_full_from_ha(
-        self, entity_id: str, ha_area_id, ha_device_id, ha_name, ha_labels
+        self, entity_id: str, ha_area_id, ha_device_id, ha_name, ha_labels, ha_entity_category=None
     ):
         """
         同步方法：從 HA 完整更新 Entity 的 registry 欄位到 Odoo
-        包含 area_id、device_id、follows_device_area、name 和 labels
+        包含 area_id、device_id、follows_device_area、name、labels 和 entity_category
 
         Args:
             entity_id: HA 的 entity_id
@@ -1652,6 +1666,7 @@ class HassWebSocketService:
             ha_device_id: HA 的 device_id（可為 None）
             ha_name: HA 的顯示名稱
             ha_labels: HA 的 labels 列表
+            ha_entity_category: "config"、"diagnostic" 或 None
         """
         def write(env):
             entity = self._entity_to_update(env, entity_id)
@@ -1659,6 +1674,9 @@ class HassWebSocketService:
                 return
 
             update_vals = {}
+
+            if (entity.entity_category or None) != (ha_entity_category or None):
+                update_vals['entity_category'] = ha_entity_category
 
             # 處理 area_id 和 follows_device_area
             if ha_area_id:
@@ -1887,6 +1905,9 @@ class HassWebSocketService:
             f"Fetched {len(states)} states (instance {self.instance_id}): "
             f"{len(changed)} differed, {len(created)} entities created"
         )
+        if self._websocket is websocket:
+            self._states_synced = True
+            await self._report_data_time()
 
     def _read_entity_states(self, env):
         env.cr.execute(
@@ -1895,25 +1916,108 @@ class HassWebSocketService:
         )
         return {entity_id: (state, attributes or {}) for entity_id, state, attributes in env.cr.fetchall()}
 
+    @contextmanager
+    def _watch_categories(self):
+        """
+        Entity IDs whose category changes while the registry is asked for and
+        written: what is announced meanwhile is newer than the list, and its own
+        event writes the whole entry
+        """
+        newer = set()
+        self._category_watchers.append(newer)
+        try:
+            yield newer
+        finally:
+            self._category_watchers = [other for other in self._category_watchers if other is not newer]
+
     async def _sync_unfinished_registry_changes(self, websocket, created):
         """
         Name, area, labels and device of entities that are new, or whose
-        change was announced but not written before the connection was lost
+        change was announced but not written before the connection was lost.
+        The category of all entities: device shares depend on it, and entities
+        from before the field was added do not have it.
         """
-        entity_ids = self._unfinished_entities | created
+        self._unfinished_entities |= created
+        entity_ids = set(self._unfinished_entities)
         device_ids = set(self._unfinished_devices)
-        if not entity_ids and not device_ids:
-            return
-        entries = await self.send_request('config/entity_registry/list', timeout=WS_DEVICE_LIST_TIMEOUT)
-        for entry in entries or []:
-            entity_id = entry.get('entity_id')
-            if entity_id in entity_ids or entry.get('device_id') in device_ids:
-                await self._write_entity_registry_entry(
-                    entity_id, entry, skip_if=lambda: self._websocket is not websocket)
-        if self._websocket is websocket:
-            # Entities without a registry entry have nothing to write
-            self._unfinished_entities -= entity_ids
-            self._unfinished_devices -= device_ids
+        # Until it has worked: the heartbeat tries again
+        self._categories_retry_at = time.time() + WS_CATEGORY_RETRY_DELAY
+        with self._watch_categories() as newer:
+            entries = await self.send_request('config/entity_registry/list', timeout=WS_DEVICE_LIST_TIMEOUT)
+            if self._websocket is not websocket:
+                return
+            if isinstance(entries, list) and await self._run_sync(self._sync_entity_categories_from_ha, entries, newer):
+                self._categories_retry_at = None
+            for entry in entries or []:
+                entity_id = entry.get('entity_id')
+                if entity_id in entity_ids or entry.get('device_id') in device_ids:
+                    await self._write_entity_registry_entry(
+                        entity_id, entry,
+                        skip_if=lambda entity_id=entity_id: self._websocket is not websocket or entity_id in newer)
+            if entries and self._websocket is websocket:
+                # Entities without a registry entry have nothing to write
+                self._unfinished_entities -= entity_ids - newer
+                self._unfinished_devices -= device_ids
+
+    def _retry_entity_categories(self, websocket):
+        """Called with every heartbeat: start the sync of the categories again when it has failed"""
+        if (
+            self._categories_retry_at is None or time.time() < self._categories_retry_at
+            or not websocket or self._initial_sync_lock.locked()
+        ):
+            return None
+
+        async def retry():
+            async with self._initial_sync_lock:
+                if self._websocket is not websocket:
+                    return
+                try:
+                    await self._sync_unfinished_registry_changes(websocket, set())
+                except Exception as e:
+                    self._logger.warning(
+                        f"Sync of the entity categories failed again for instance {self.instance_id}: {e}")
+        return self._create_task(retry())
+
+    def _sync_entity_categories_from_ha(self, entries, newer=()):
+        """
+        Write the category of the entities that have another one in Home Assistant
+
+        Args:
+            entries: the entity registry of Home Assistant
+            newer: entity IDs that have changed since; filled while this runs
+
+        Returns:
+            bool: True when it was written. An empty list is no answer: the
+            entities of a shared device are always in the registry
+        """
+        if not entries:
+            return False
+        categories = {entry.get('entity_id'): entry.get('entity_category') or None for entry in entries}
+
+        def write(env):
+            env.cr.execute(
+                "SELECT entity_id, entity_category FROM ha_entity WHERE ha_instance_id = %s"
+                " AND (entity_id = ANY(%s) OR entity_category = %s)",
+                [self.instance_id, list(categories), ENTITY_CATEGORY_UNKNOWN])
+            # An entity without a registry entry has no category
+            outdated = [entity_id for entity_id, category in env.cr.fetchall()
+                        if (category or None) != categories.get(entity_id)]
+            if outdated:
+                # All at once and in the order of their IDs: state changes of
+                # these entities wait, and only the lock can be rejected
+                self._lock_rows(env, 'ha_entity', 'entity_id = ANY(%s)', [outdated])
+            changed = {}
+            for entity_id in outdated:
+                # After the lock: an event adds its entity before it writes
+                if entity_id not in newer:
+                    changed.setdefault(categories.get(entity_id), []).append(entity_id)
+            for category, entity_ids in changed.items():
+                env['ha.entity'].sudo().search([
+                    ('entity_id', 'in', entity_ids), ('ha_instance_id', '=', self.instance_id),
+                ]).with_context(from_ha_sync=True).write({'entity_category': category})
+            return True
+
+        return bool(self._write_from_ha(write, "Update of the entity categories"))
 
     async def _initial_label_sync(self):
         """
@@ -2463,41 +2567,43 @@ class HassWebSocketService:
             device_id: HA 的 device_id
         """
         try:
-            # 從 HA 查詢 entity registry
-            entity_list = await self.send_request(
-                'config/entity_registry/list',
-                timeout=WS_AREA_LIST_TIMEOUT  # Use same timeout for registry list operations
-            )
-
-            if not entity_list or not isinstance(entity_list, list):
-                self._logger.warning(
-                    f"Failed to get entity registry from HA for device {device_id}"
+            with self._watch_categories() as newer:
+                # 從 HA 查詢 entity registry
+                entity_list = await self.send_request(
+                    'config/entity_registry/list',
+                    timeout=WS_AREA_LIST_TIMEOUT  # Use same timeout for registry list operations
                 )
-                return
 
-            # 過濾出屬於此 device 的 entities
-            device_entities = [
-                e for e in entity_list
-                if e.get('device_id') == device_id
-            ]
+                if not entity_list or not isinstance(entity_list, list):
+                    self._logger.warning(
+                        f"Failed to get entity registry from HA for device {device_id}"
+                    )
+                    return
 
-            if not device_entities:
-                self._unfinished_devices.discard(device_id)
-                self._logger.debug(
-                    f"No entities found for device {device_id}"
+                # 過濾出屬於此 device 的 entities
+                device_entities = [
+                    e for e in entity_list
+                    if e.get('device_id') == device_id
+                ]
+
+                if not device_entities:
+                    self._unfinished_devices.discard(device_id)
+                    self._logger.debug(
+                        f"No entities found for device {device_id}"
+                    )
+                    return
+
+                self._logger.info(
+                    f"Syncing {len(device_entities)} entities for device {device_id}"
                 )
-                return
 
-            self._logger.info(
-                f"Syncing {len(device_entities)} entities for device {device_id}"
-            )
-
-            # 在 Odoo 中更新這些 entities 的 device_id
-            await self._run_sync(
-                self._update_entities_device_relationship,
-                device_id,
-                [e.get('entity_id') for e in device_entities]
-            )
+                # 在 Odoo 中更新這些 entities 的 device_id
+                await self._run_sync(
+                    self._update_entities_device_relationship,
+                    device_id,
+                    device_entities,
+                    newer,
+                )
             self._unfinished_devices.discard(device_id)
 
         except asyncio.TimeoutError:
@@ -2510,14 +2616,21 @@ class HassWebSocketService:
                 exc_info=True
             )
 
-    def _update_entities_device_relationship(self, ha_device_id: str, entity_ids: list):
+    def _update_entities_device_relationship(self, ha_device_id: str, entries: list, newer=()):
         """
         同步方法：更新 entities 的 device_id 關聯（在背景執行緒中執行）
 
         Args:
             ha_device_id: HA 的 device_id
-            entity_ids: 要更新的 entity_id 列表
+            entries: 此裝置的實體在 HA registry 的資料
+            newer: 取得資料後類別又改變的 entity_id，由各自的事件寫入
+
+        類別和裝置一起寫入：裝置分享依類別決定能否操作
         """
+        categories = {
+            entry.get('entity_id'): entry.get('entity_category', ENTITY_CATEGORY_UNKNOWN) or False for entry in entries}
+        entity_ids = list(categories)
+
         def write(env):
             # 查找 Odoo 中的 device
             odoo_device = env['ha.device'].sudo().search([
@@ -2537,9 +2650,11 @@ class HassWebSocketService:
             entities = env['ha.entity'].sudo().search([
                 ('entity_id', 'in', entity_ids),
                 ('ha_instance_id', '=', self.instance_id)
-            ]).filtered(lambda entity: entity.device_id != odoo_device)
+            ]).filtered(lambda entity: entity.device_id != odoo_device and entity.entity_id not in newer)
             if entities:
-                entities.with_context(from_ha_sync=True).write({'device_id': odoo_device.id})
+                for category, same in entities.grouped(lambda entity: categories[entity.entity_id]).items():
+                    same.with_context(from_ha_sync=True).write(
+                        {'device_id': odoo_device.id, 'entity_category': category})
                 self._logger.info(
                     f"Updating {len(entities)} entities' device_id to {odoo_device.name} "
                     f"(device_id={ha_device_id}, instance {self.instance_id})"
@@ -2854,14 +2969,22 @@ class HassWebSocketService:
                 **payload
             }
 
-            self._logger.info(f"Sending subscription message: {message}")
-            await self._websocket.send(json.dumps(message))
-
-            # 註冊訂閱（等待 result 和 event）
+            # 先註冊再發送：result 和 event 可能在 send 返回前就到達
             self._subscriptions[message_id] = {
                 'request_id': request_data['request_id'],
-                'subscription_id': None  # 稍後從 result 中取得
+                'subscription_id': None,  # 稍後從 result 中取得
+                # Every message is handled in its own task. The result and the
+                # first event arrive together and change the same row: written
+                # at once, PostgreSQL rejects one of them and it is lost.
+                'lock': asyncio.Lock(),
             }
+
+            self._logger.info(f"Sending subscription message: {message}")
+            try:
+                await self._websocket.send(json.dumps(message))
+            except Exception:
+                self._subscriptions.pop(message_id, None)
+                raise
 
             self._logger.info(f"Subscription {request_data['request_id']} registered with message_id={message_id}")
 
@@ -2984,6 +3107,15 @@ class HassWebSocketService:
                 await self._run_sync(self._update_heartbeat)
 
                 self._logger.debug(f"Heartbeat updated, next update in {heartbeat_interval}s")
+
+                # Without the events, answers to a ping say nothing about the states
+                if self._receives_states:
+                    await self._report_data_time()
+                if time.time() - self._last_received >= heartbeat_interval and self._websocket:
+                    # Nothing changed at home, or Home Assistant does not answer any more?
+                    await self._websocket.send(json.dumps({'id': self._get_next_id(), 'type': 'ping'}))
+
+                self._retry_entity_categories(self._websocket)
 
                 # 使用配置的心跳間隔
                 await asyncio.sleep(heartbeat_interval)

@@ -126,6 +126,22 @@ class TestHistoryCharts(HistoryBrowserCase):
             })();
         """ % HELPERS)
 
+    def test_an_empty_history_says_why(self):
+        self.env['ha.entity'].search([]).enable_record = False
+        entity = self.env['ha.entity'].create({
+            'name': 'Empty', 'entity_id': 'sensor.empty', 'domain': 'sensor', 'ha_instance_id': self.instance.id})
+        for recording, text in ((False, 'History recording is turned off.'),
+                                (True, 'There is no history for the selected filters.')):
+            entity.enable_record = recording
+            with self.subTest(recording=recording):
+                self._browser_js('UTC', """
+                    (async () => {
+                        %s
+                        await waitFor("explanation", () => document.querySelector(".hahistory-empty")?.textContent.includes(%s));
+                        console.log("test successful");
+                    })().catch((error) => console.error(error.message));
+                """ % (HELPERS, json.dumps(text)))
+
     def _check_model(self, code):
         """Run code with a HaHistoryModel whose calls are answered by hand"""
         self._browser_js('UTC', """

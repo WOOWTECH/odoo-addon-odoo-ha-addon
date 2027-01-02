@@ -14,6 +14,9 @@ with specific users. It supports:
 
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError, ValidationError
+
+from odoo.addons.odoo_ha_addon.models.common.service_policy import CONTROL_SERVICES, PORTAL_DENIED_DOMAINS
+
 import logging
 
 _logger = logging.getLogger(__name__)
@@ -75,6 +78,12 @@ class HAEntityShareWizard(models.TransientModel):
         help='Optional expiration date. Leave empty for no expiration.'
     )
 
+    # What the users get, shown before it is shared
+    controllable_entity_ids = fields.Many2many(
+        'ha.entity', string='Can Be Controlled', compute='_compute_entities')
+    view_only_entity_ids = fields.Many2many(
+        'ha.entity', string='Can Only Be Viewed', compute='_compute_entities')
+
     # Info fields
     existing_share_count = fields.Integer(
         string='Existing Shares',
@@ -107,6 +116,19 @@ class HAEntityShareWizard(models.TransientModel):
                 wizard.target_name = wizard.device_id.name_by_user or wizard.device_id.name
             else:
                 wizard.target_name = _('Unknown')
+
+    @api.depends('entity_id', 'group_id', 'device_id', 'permission')
+    def _compute_entities(self):
+        """The entities the users will see, and those they can control (the rules of the portal)"""
+        for wizard in self:
+            entities = wizard.entity_id or wizard.group_id.entity_ids or wizard.device_id.entity_ids
+            controllable = entities.filtered(lambda entity: (
+                wizard.permission == 'control'
+                and CONTROL_SERVICES.get(entity.domain)
+                and entity.domain not in PORTAL_DENIED_DOMAINS
+                and not (wizard.device_id and entity._is_view_only_in_device_share())))
+            wizard.controllable_entity_ids = controllable
+            wizard.view_only_entity_ids = entities - controllable
 
     @api.depends('entity_id', 'group_id', 'device_id')
     def _compute_existing_shares(self):

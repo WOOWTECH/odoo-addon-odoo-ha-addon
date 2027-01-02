@@ -28,6 +28,9 @@
              記錄規則: HA 實例訪問控制
              ========================================
              新架構：普通用戶通過 entity groups 間接訪問實例
+
+             原則：沒有明確授權就看不到。停用的實例、停用的分組、沒有指定使用者的
+             分組都不授權任何 HA User；即時推播（ha.realtime.update）用同樣的條件。
         -->
 
         <!-- 規則 1: HA User 可以看到有權限 groups 的實例 (只讀) -->
@@ -35,6 +38,7 @@
             <field name="name">HA Instance: User Access (via Groups)</field>
             <field name="model_id" ref="model_ha_instance"/>
             <field name="domain_force">[
+                ('active', '=', True),
                 ('id', 'in', user.ha_entity_group_ids.mapped('ha_instance_id').ids)
             ]</field>
             <field name="groups" eval="[(4, ref('group_ha_user'))]"/>
@@ -70,6 +74,7 @@
             <field name="name">HA Entity: User Access (via Groups)</field>
             <field name="model_id" ref="model_ha_entity"/>
             <field name="domain_force">[
+                ('ha_instance_id.active', '=', True),
                 ('id', 'in', user.ha_entity_group_ids.mapped('entity_ids').ids)
             ]</field>
             <field name="groups" eval="[(4, ref('group_ha_user'))]"/>
@@ -102,6 +107,7 @@
             <field name="name">HA Entity History: User Access (via Groups)</field>
             <field name="model_id" ref="model_ha_entity_history"/>
             <field name="domain_force">[
+                ('entity_id.ha_instance_id.active', '=', True),
                 ('entity_id', 'in', user.ha_entity_group_ids.mapped('entity_ids').ids)
             ]</field>
             <field name="groups" eval="[(4, ref('group_ha_user'))]"/>
@@ -130,6 +136,7 @@
             <field name="name">HA Area: User Access (via Groups)</field>
             <field name="model_id" ref="model_ha_area"/>
             <field name="domain_force">[
+                ('ha_instance_id.active', '=', True),
                 ('ha_instance_id', 'in', user.ha_entity_group_ids.mapped('ha_instance_id').ids)
             ]</field>
             <field name="groups" eval="[(4, ref('group_ha_user'))]"/>
@@ -153,14 +160,14 @@
              核心權限控制點！用戶只能訪問授權的 entity groups
         -->
 
-        <!-- 規則 9: HA User 只能看到授權的分組（或公開的分組） -->
+        <!-- 規則 9: HA User 只能看到授權的分組；沒有指定使用者的分組只有 Manager 看得到 -->
         <record id="ha_entity_group_user_rule" model="ir.rule">
             <field name="name">HA Entity Group: User Access</field>
             <field name="model_id" ref="model_ha_entity_group"/>
             <field name="domain_force">[
-                '|',
-                    ('user_ids', '=', False),  # 公開的 group
-                    ('user_ids', 'in', [user.id])  # 授權給此用戶的 group
+                ('active', '=', True),
+                ('ha_instance_id.active', '=', True),
+                ('user_ids', 'in', [user.id])
             ]</field>
             <field name="groups" eval="[(4, ref('group_ha_user'))]"/>
         </record>
@@ -178,6 +185,7 @@
             <field name="name">HA Entity Group Tag: User Access (via Groups)</field>
             <field name="model_id" ref="model_ha_entity_group_tag"/>
             <field name="domain_force">[
+                ('ha_instance_id.active', '=', True),
                 ('id', 'in', user.ha_entity_group_ids.mapped('tag_ids').ids)
             ]</field>
             <field name="groups" eval="[(4, ref('group_ha_user'))]"/>
@@ -202,6 +210,7 @@
             <field name="name">HA Entity Tag: User Access (via Entities)</field>
             <field name="model_id" ref="model_ha_entity_tag"/>
             <field name="domain_force">[
+                ('ha_instance_id.active', '=', True),
                 ('id', 'in', user.ha_entity_group_ids.mapped('entity_ids').mapped('tag_ids').ids)
             ]</field>
             <field name="groups" eval="[(4, ref('group_ha_user'))]"/>
@@ -227,6 +236,7 @@
             <field name="name">HA Device: User Access (via Entities)</field>
             <field name="model_id" ref="model_ha_device"/>
             <field name="domain_force">[
+                ('ha_instance_id.active', '=', True),
                 ('entity_ids', 'in', user.ha_entity_group_ids.mapped('entity_ids').ids)
             ]</field>
             <field name="groups" eval="[(4, ref('group_ha_user'))]"/>
@@ -245,6 +255,7 @@
             <field name="name">HA Device Tag: User Access (via Groups)</field>
             <field name="model_id" ref="model_ha_device_tag"/>
             <field name="domain_force">[
+                ('ha_instance_id.active', '=', True),
                 ('ha_instance_id', 'in', user.ha_entity_group_ids.mapped('ha_instance_id').ids)
             ]</field>
             <field name="groups" eval="[(4, ref('group_ha_user'))]"/>
@@ -263,6 +274,7 @@
             <field name="name">HA Label: User Access (via Groups)</field>
             <field name="model_id" ref="model_ha_label"/>
             <field name="domain_force">[
+                ('ha_instance_id.active', '=', True),
                 ('ha_instance_id', 'in', user.ha_entity_group_ids.mapped('ha_instance_id').ids)
             ]</field>
             <field name="groups" eval="[(4, ref('group_ha_user'))]"/>

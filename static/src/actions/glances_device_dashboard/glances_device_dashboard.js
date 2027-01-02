@@ -3,6 +3,7 @@
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { _t } from "@web/core/l10n/translation";
+import { formatDateTime } from "@web/core/l10n/dates";
 import { DashboardItem } from "../../components/dashboard_item/dashboard_item";
 import { GLANCES_DEVICE_REFRESH_MS } from "../../constants";
 import { debug, debugWarn } from "../../util/debug";
@@ -80,7 +81,7 @@ class GlancesDeviceDashboard extends Component {
    */
   async loadDeviceEntities() {
     if (!this.deviceId) {
-      this.state.error = 'No device ID specified';
+      this.state.error = _t("No device is selected");
       this.state.loading = false;
       return;
     }
@@ -102,13 +103,13 @@ class GlancesDeviceDashboard extends Component {
           debugWarn('[GlancesDeviceDashboard] All entities were filtered out during grouping');
         }
 
-        this.state.lastUpdate = new Date().toLocaleTimeString();
+        this.state.lastUpdate = formatDateTime(luxon.DateTime.now());
       } else {
-        this.state.error = result.error || 'Failed to load device entities';
+        this.state.error = result.error || _t("Failed to load device entities");
       }
     } catch (error) {
       console.error('[GlancesDeviceDashboard] Failed to load entities:', error);
-      this.state.error = error.message || 'Failed to load device entities';
+      this.state.error = error.message || _t("Failed to load device entities");
     } finally {
       this.state.loading = false;
     }
@@ -185,7 +186,7 @@ class GlancesDeviceDashboard extends Component {
     this.actionService.doAction({
       type: 'ir.actions.client',
       tag: 'odoo_ha_addon.ha_info_dashboard',
-      name: 'HA Info',
+      name: _t("HA Info"),
       context: {
         ha_instance_id: this.instanceId,
       },

@@ -247,21 +247,17 @@ entity_id → 來自 user.ha_entity_group_ids.mapped('entity_ids')
 普通用戶                Manager
     │                      │
     ▼                      ▼
-user_ids = False      [(1, '=', 1)]
-    OR                (全部 groups)
-user_ids in [me]
-    │                      │
-    ▼                      ▼
-公開 groups +          全權限 (CRUD)
-授權 groups
-(可以 CRUD)
+user_ids in [me]      [(1, '=', 1)]
+    │                 (全部 groups)
+    ▼                      │
+授權 groups                ▼
+(唯讀)                 全權限 (CRUD)
 ```
 
 **規則 9 - Entity Group** (`ha_entity_group_user_rule`):
-- 普通用戶可以**創建和管理**分組
-- 只能看到：
-  - `user_ids = False` (公開的 group)
-  - `user_ids in [user.id]` (授權給自己的 group)
+- 普通用戶只能讀取，由 Manager 建立和管理分組
+- 只能看到授權給自己（`user_ids in [user.id]`）、且分組與實例都啟用的 group
+- 沒有指定使用者的 group 只有 Manager 看得到
 
 **規則 10 - Manager** (`ha_entity_group_manager_rule`):
 - 可以看到和管理所有 groups
@@ -323,13 +319,12 @@ user_ids in [me]
    → ✅ 可以修改 group.user_ids 來授權用戶
 ```
 
-### 案例 3: 公開 Group
+### 案例 3: 沒有指定使用者的 Group
 
 ```
-1. Manager 創建 "公共區域" group
-2. 設置 user_ids = [] (留空，表示公開)
-3. 所有用戶都可以看到這個 group 和其中的 entities
-4. 普通用戶可以將 entities 加入這個 group
+1. Manager 創建 "公共區域" group，user_ids 留空
+2. 普通用戶看不到這個 group 和其中的 entities，也收不到即時更新
+3. Manager 把使用者加入 user_ids 後立即生效
 ```
 
 ## 關鍵設計要點
@@ -351,12 +346,12 @@ user_ids in [me]
    ❌ 沒有 User → Instance → Entity 的冗餘路徑
    ```
 
-3. **公開 vs 私有 Groups**
+3. **Group 的授權使用者**
    ```python
-   # 公開 group: user_ids = False/[]
-   group.user_ids = False  # 所有用戶可見
+   # user_ids 留空：只有 Manager 可見
+   group.user_ids = [(5,)]
 
-   # 私有 group: user_ids = [user1, user2]
+   # user_ids = [user1, user2]
    group.user_ids = [(4, user1.id), (4, user2.id)]  # 只有授權用戶可見
    ```
 
@@ -367,11 +362,11 @@ user_ids in [me]
        ('id', 'in', user.ha_entity_group_ids.mapped('entity_ids').ids)
    ]
 
-   # Entity Group 規則 - 公開 OR 授權
+   # Entity Group 規則 - 明確授權，且分組與實例都啟用
    [
-       '|',  # OR 操作符
-       ('user_ids', '=', False),       # 條件1: 公開 group
-       ('user_ids', 'in', [user.id])   # 條件2: 授權給我
+       ('active', '=', True),
+       ('ha_instance_id.active', '=', True),
+       ('user_ids', 'in', [user.id])
    ]
    ```
 
@@ -393,9 +388,7 @@ user_ids in [me]
 
 - ✅ **細粒度控制**: 用戶只看到授權的 entity groups 和其中的數據
 - ✅ **符合正規化**: User → Group → Entity，沒有冗餘關聯
-- ✅ **靈活授權**:
-  - 公開 groups (所有用戶可見)
-  - 私有 groups (只有授權用戶可見)
+- ✅ **預設拒絕**: 沒有明確授權就看不到；列表、明細、歷史、即時推播、控制用同一個條件
 - ✅ **數據一致性**:
   - Groups 的 entities 必須屬於同一實例
   - **ha.entity 數據只能由 WebSocket 服務修改**（admin user），防止手動破壞數據一致性
@@ -474,19 +467,8 @@ def test_user_group_based_access():
     entities = self.env['ha.entity'].with_user(user).search([])
     assert set(entities.ids) == {entity1.id, entity2.id}
 
-# 測試公開 group
-def test_public_group_access():
-    # 創建公開 group (user_ids = False)
-    group = self.env['ha.entity.group'].create({
-        'name': '公開分組',
-        'user_ids': False
-    })
-
-    # 所有用戶應該可以看到
-    entities = self.env['ha.entity'].with_user(user).search([
-        ('id', 'in', group.entity_ids.ids)
-    ])
-    assert len(entities) > 0
+# 五條路徑（列表、明細、歷史、即時推播、控制）的完整測試：
+# tests/test_access_paths_20270102.py
 ```
 
 ---
@@ -496,6 +478,9 @@ def test_public_group_access():
 **相關模組**: odoo_ha_addon
 
 ## 變更歷史
+
+### 2027-01-02 (預設拒絕)
+- 🔄 沒有指定使用者的 group 改為只有 Manager 看得到；停用的分組與實例不再授權
 
 ### 2025-11-17 (重大變更 - 兩層權限組設計)
 - 🔄 **權限組重構**: 創建專屬 `group_ha_user` 遵循 Point of Sale 模組模式

@@ -18,6 +18,7 @@ from unittest.mock import patch
 from odoo.tests import TransactionCase, tagged
 
 from odoo.addons.odoo_ha_addon.models.common import websocket_client
+from odoo.addons.odoo_ha_addon.models.common.error_policy import error_sentence
 from odoo.addons.odoo_ha_addon.models.common.hass_websocket_service import (
     HassCommandError,
     HassWebSocketService,
@@ -63,7 +64,8 @@ class TestSupervisorUnavailableRoutes(_ControllerCase):
         self.supervisor_reply = {'success': False, 'error': 'Unauthorized', 'error_code': 'unauthorized'}
         self.authenticate('sweep_manager', PASSWORD)
         result = self._rpc('/odoo_ha_addon/hardware_info', ha_instance_id=self.inst_a.id)
-        self.assertEqual(result, {'success': False, 'error': 'Unauthorized'})
+        self.assertFalse(result['success'])
+        self.assertEqual(result['error_type'], 'unauthorized')
 
     def test_supervisor_reply_still_returned(self):
         self.supervisor_reply = {'success': True, 'data': {'devices': [], 'drives': []}}
@@ -147,15 +149,18 @@ class TestRequestErrorsCarryNoTraceback(_HAFixtureMixin, TransactionCase):
     def test_client_returns_error_code(self):
         Queue = self.env['ha.ws.request.queue'].sudo()
         client = websocket_client.WebSocketClient(self.env, instance_id=self.inst_a.id)
-        for values, expected in (
-            ({'error': 'Unknown command.', 'error_code': 'unknown_command'},
-             {'success': False, 'error': 'Unknown command.', 'error_code': 'unknown_command'}),
-            ({'error': 'boom'}, {'success': False, 'error': 'boom'}),
+        for values, code in (
+            ({'error': 'Unknown command.', 'error_code': 'unknown_command'}, 'unknown_command'),
+            ({'error': 'boom http://10.0.0.5:8123'}, 'system_error'),
         ):
             request = Queue.create(dict(values, request_id='sup-2', message_type='supervisor/api',
                                         state='failed', ha_instance_id=self.inst_a.id))
             with patch.object(self.env.cr, 'commit'), \
-                    self.assertLogs('odoo.addons.odoo_ha_addon.models.common.websocket_client', level='ERROR'):
+                    self.assertLogs('odoo.addons.odoo_ha_addon.models.common.websocket_client', level='ERROR') as logs:
                 result = client._wait_for_result(request, 'sup-2', timeout=2)
-            self.assertEqual(result, expected)
+            # A plain sentence and the code; what was said exactly is in the log
+            self.assertEqual(result, {
+                'success': False, 'error': error_sentence(self.env, code), 'error_code': code})
+            self.assertNotIn(values['error'], result['error'])
+            self.assertIn(values['error'], '\n'.join(logs.output))
             self.assertFalse(request.exists())

@@ -496,7 +496,8 @@ class HAEntityHistory(models.Model):
             client = get_websocket_client(self.env, instance_id=instance_id)
 
             # 使用 history/stream 訂閱API
-            today = datetime.now()
+            # With the time zone: Home Assistant reads a time without one in its own zone
+            today = datetime.now(timezone.utc)
             yesterday = today - timedelta(days=1)
 
             _logger.info(f"Subscribing to history/stream for {entity_id}")

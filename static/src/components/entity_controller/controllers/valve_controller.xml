@@ -20,11 +20,12 @@
                     <i class="fa fa-arrows-v text-muted"/>
                     <input type="range" class="form-range flex-grow-1"
                         min="0" max="100" step="1"
-                        t-att-value="state.attributes.current_position || 0"
+                        t-att-value="currentValvePosition"
+                        t-on-input.stop="(ev) => this.onValvePositionInput(ev.target.value)"
                         t-on-change.stop="(ev) => this.onSetValvePosition(ev.target.value)"
                         t-att-disabled="state.isLoading"
                     />
-                    <span class="badge bg-secondary"><t t-esc="state.attributes.current_position || 0"/>%</span>
+                    <span class="badge bg-secondary"><t t-esc="currentValvePosition"/>%</span>
                 </div>
             </t>
         </div>

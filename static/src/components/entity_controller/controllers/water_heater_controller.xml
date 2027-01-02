@@ -15,25 +15,28 @@
                 <div class="temperature-control mt-3">
                     <label class="form-label d-flex justify-content-between">
                         <span>Target Temperature</span>
-                        <span class="badge bg-secondary"><t t-esc="state.attributes.temperature"/>°C</span>
+                        <span class="badge bg-secondary"><t t-esc="currentTemperature"/>°C</span>
                     </label>
                     <div class="d-flex align-items-center gap-2">
                         <button class="btn btn-outline-secondary btn-sm"
-                            t-on-click.stop="() => this.onSetTemperature(state.attributes.temperature - 1)"
-                            t-att-disabled="state.isLoading">
+                            t-on-click.stop="() => this.onStepTemperature(-1, 1)"
+                            t-att-disabled="state.isLoading || !temperatureInput.canStep()"
+                            t-att-title="temperatureInput.stepHint()">
                             <i class="fa fa-minus"/>
                         </button>
                         <input type="number" class="form-control text-center" style="width: 80px;"
-                            step="1"
-                            t-att-min="state.attributes?.min_temp || 30"
-                            t-att-max="state.attributes?.max_temp || 60"
-                            t-att-value="state.attributes.temperature"
-                            t-on-change.stop="(ev) => this.onSetTemperature(ev.target.value)"
+                            t-att-step="getTemperatureStep(1)"
+                            t-att-min="state.attributes?.min_temp"
+                            t-att-max="state.attributes?.max_temp"
+                            t-ref="temperature"
+                            t-on-input.stop="(ev) => this.temperatureInput.input(ev.target)"
+                            t-on-change.stop="(ev) => this.temperatureInput.change(ev.target)"
                             t-att-disabled="state.isLoading"
                         />
                         <button class="btn btn-outline-secondary btn-sm"
-                            t-on-click.stop="() => this.onSetTemperature(state.attributes.temperature + 1)"
-                            t-att-disabled="state.isLoading">
+                            t-on-click.stop="() => this.onStepTemperature(1, 1)"
+                            t-att-disabled="state.isLoading || !temperatureInput.canStep()"
+                            t-att-title="temperatureInput.stepHint()">
                             <i class="fa fa-plus"/>
                         </button>
                     </div>

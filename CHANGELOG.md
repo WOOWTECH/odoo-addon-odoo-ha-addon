@@ -7,6 +7,120 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [18.0.7.21] - 2027-01-02
+
+### Changed
+
+- After the upgrade, a device that is shared with control can only be viewed until the categories of its entities have been fetched with the first connection to Home Assistant. Shares of an entity or an entity group are not affected
+- A device that is shared with control: its valves (water, gas) can only be viewed as well. Share a valve on its own or in an entity group to allow control
+
+## [18.0.7.20] - 2027-01-02
+
+### Changed
+
+- A shared device also includes the pages of its entities and their messages. This access ends when an entity moves to another device
+
+## [18.0.7.19] - 2027-01-02
+
+### Changed
+
+- A device that is shared with control: alarm panels, and covers that are a garage door, a gate or a door (`device_class`), can only be viewed as well. Curtains, blinds and covers without a device class can still be controlled, and so can valves and sirens
+
+### Fixed
+
+- When the categories of the entities cannot be fetched from Home Assistant or stored, they are fetched again after a minute, not only with the next connection
+- A category that changes while all categories are being fetched is kept
+
+## [18.0.7.18] - 2027-01-02
+
+### Added
+
+- The share window lists which entities the users will be able to control and which they can only view
+
+### Changed
+
+- A device that is shared with control: its locks, buttons, updates, and configuration and diagnostic entities can only be viewed. Share a lock, button or setting on its own (or in an entity group) to allow control. This applies to existing device shares as well. The categories come from Home Assistant with the next connection
+- Entities with an unknown state can be used again; only an unavailable device disables its controls
+- Plus and minus are disabled while there is no current value, for example the target temperature of a climate device that is off. They used to start from 0. A number can still be typed
+- Entity group setup: the list is checked again when the selection changes after the review
+
+### Fixed
+
+- Buttons and switches on the entity cards and in the entity form send their command. Before, only sliders, selections and inputs did
+
+## [18.0.7.17] - 2027-01-02
+
+### Changed
+
+- Numbers and target temperatures beyond the limits of the device are not sent any more; a message shows the limits
+- Controls are disabled while the device is not available or its state is unknown. Buttons, scenes, texts and dates can still be used before they have a state
+- The history view explains why it is empty: recording is turned off and where to turn it on, or nothing matches the filters
+- The limit for outdated data (`odoo_ha_addon.ha_stale_after_minutes`) is at least four heartbeat intervals, so a quiet home is not reported as out of date
+
+### Fixed
+
+- Negative numbers and numbers such as 1e3 can be typed for number entities and target temperatures; -18 was sent as 18. Leaving the input with only a minus sign shows the current value again
+- Sliders and inputs follow the entity as soon as Home Assistant reports the new value. When it reports another one, they show it 3.5 seconds after the command
+- Portal: a state that arrives during a command is kept when the command fails
+- When Home Assistant refuses to send state changes, the data is reported as out of date after a while, although the connection still answers
+- Entities with the same ID on several instances: an entity card only follows its own instance
+
+## [18.0.7.16] - 2027-01-02
+
+### Fixed
+
+- Fetching the history from Home Assistant no longer misses the first part of the data now and then (it used to look like there was no history)
+
+## [18.0.7.15] - 2027-01-02
+
+### Added
+
+- Guided setup of an entity group, from the dashboard ("Create Entity Group") and the list of entity groups: select users, devices and entities, check the complete list, then confirm. Nothing is preselected. Users without the Home Assistant User role get it if the person who confirms may manage access rights
+- Number entities have an input for exact values next to the slider
+- Entity cards show when the state was last updated; the portal shows the unit beside the state
+
+### Fixed
+
+- Portal: the plus and minus buttons of number entities work
+- Sliders keep the new value for 3.5 seconds after the command, and an earlier change no longer resets a slider that is being moved. Plus and minus add exact steps (0.3, not 0.30000000000000004)
+- Target temperature and humidity use the step and the limits of the device, color temperature can be set to every value. An empty temperature is no longer sent as 0
+
+## [18.0.7.14] - 2027-01-02
+
+### Added
+
+- The pages tell how recent the data is, independent of the connection status: "The data may be out of date. Last updated: ..." appears on the dashboard, in the settings, in the instance list and on the portal when no data has arrived for 5 minutes. The system parameter `odoo_ha_addon.ha_stale_after_minutes` changes the limit (at least 2). Other modules can use `data_freshness` and `data_updated_at` of `ha.instance` and `ha.entity`, or `ha.instance.get_data_freshness()`
+- The dashboard explains why there is nothing to see: no Home Assistant role, no instance, or no entity group. HA Managers get a "Create Entity Group" button
+
+### Changed
+
+- Home Assistant without Supervisor (container installations): the hardware card and the network interfaces are hidden instead of showing a message. Other errors still show
+- The entity count and the entity list of an area include the entities that follow the area of their device
+
+### Fixed
+
+- The first synchronization assigns areas, devices and labels to the entities. They stayed in "Unassigned" until a later synchronization. Devices added later are fetched as well
+- A control on an entity card goes to the instance of that entity, not to the instance selected last
+- Portal: the state after a control appears without reloading the page
+- Times on the dashboard, in the device cards and on the portal use the time zone of the browser; history is requested in UTC, whatever the time zone of the Home Assistant server
+- Numbers such as 21.400000000000002 show as 21.4. The stored state is unchanged
+- Some texts of the device dashboard could not be translated
+
+## [18.0.7.13] - 2027-01-02
+
+### Changed
+
+- An entity group without authorized users is visible to HA Managers only, in the list as well as its entities, history, live updates and controls. Before, HA Users saw the group in the list but could not open its entities. **After the upgrade, add the users to the groups that are meant for them**
+- Archiving an entity group or an instance takes effect everywhere at once. Archived instances no longer appear for HA Users
+- Connection settings (API URL, WebSocket URL, configuration URL of devices) and the connection test are for HA Managers. Everybody else sees the name and the status of an instance
+- On the portal, a shared device gives access to its entities with the permission of the share, as its page shows them. If several shares cover an entity, the highest permission counts
+
+### Fixed
+
+- Error messages are plain sentences ("Home Assistant did not answer in time. Please try again.") instead of technical texts. The server log has the details
+- Administrators who are not HA Managers can open and save the Odoo settings
+- A user who lost access to the instance selected last gets another available instance instead of an error
+
 ## [18.0.7.12] - 2026-12-29
 
 ### Fixed

@@ -1,8 +1,12 @@
 /** @odoo-module **/
 
-import { useState } from "@odoo/owl";
+import { useState, onWillUnmount } from "@odoo/owl";
+import { _t } from "@web/core/l10n/translation";
 import { callService as portalCallService, fetchState } from "../portal_entity_service";
 import { createActionExecutor, buildActionsFromConfig } from "../../hooks/entity_control";
+
+// Home Assistant confirms the command first; the new state arrives in Odoo a moment later
+const REFRESH_AFTER_CONTROL_MS = [300, 1000, 3000];
 
 /**
  * Portal-specific Entity Control Hook
@@ -23,6 +27,8 @@ import { createActionExecutor, buildActionsFromConfig } from "../../hooks/entity
  *   - entityId: HA entity_id string for display
  *   - domain: Entity domain string
  *   - refresh: Async function to manually refresh state from server
+ *   - reload: the same without loading indicator and error, for polling
+ *   - update: take over { entity_state, attributes } that somebody else has read
  */
 export function usePortalEntityControl(entityData, urls = {}) {
     // Use Odoo record ID for API calls, HA entity_id for display
@@ -39,22 +45,40 @@ export function usePortalEntityControl(entityData, urls = {}) {
         error: null,
     });
 
+    let timers = [];
+    onWillUnmount(() => timers.forEach(clearTimeout));
+
+    // Take over the state from the server, without a loading indicator
+    async function reload() {
+        try {
+            const result = await fetchState(stateUrl);
+            if (result.success && result.data) {
+                update(result.data);
+            }
+        } catch (error) {
+            console.warn("[Portal] Reading the state failed:", error);
+        }
+    }
+
+    function update(data) {
+        // Also during a command: nobody sends this state again when the command fails
+        state.entityState = data.entity_state;
+        state.attributes = data.attributes || {};
+    }
+
     // Create service caller using portal service (no token needed)
     const serviceCaller = async (serviceDomain, service, serviceData) => {
         const result = await portalCallService(serviceUrl, serviceDomain, service, serviceData);
 
         if (result.success) {
-            state.entityState = result.state;
-            // Fix: use result.data.attributes instead of result.attributes
-            // Backend returns { success, state, data: { attributes, ... } }
-            if (result.data && result.data.attributes) {
-                state.attributes = { ...state.attributes, ...result.data.attributes };
-            }
+            // The answer still contains the state from before the command
+            timers.forEach(clearTimeout);
+            timers = REFRESH_AFTER_CONTROL_MS.map((delay) => setTimeout(reload, delay));
         } else {
             // Ensure error is a string
             const errorMsg = typeof result.error === 'string'
                 ? result.error
-                : (result.error?.message || JSON.stringify(result.error) || "Service call failed");
+                : (result.error?.message || JSON.stringify(result.error) || _t("The service call failed"));
             throw new Error(errorMsg);
         }
 
@@ -120,5 +144,7 @@ export function usePortalEntityControl(entityData, urls = {}) {
         entityId: haEntityId,  // Return HA entity ID for display
         domain,
         refresh,
+        reload,
+        update,
     };
 }

@@ -6,6 +6,10 @@
         <field name="model">ha.entity.group</field>
         <field name="arch" type="xml">
             <list string="Entity Groups">
+                <header>
+                    <button name="%(odoo_ha_addon.ha_entity_group_setup_action)d" type="action" string="Guided Setup"
+                            class="btn-secondary" display="always" groups="odoo_ha_addon.group_ha_manager"/>
+                </header>
                 <field name="sequence" widget="handle"/>
                 <field name="name"/>
                 <field name="ha_instance_id"/>
@@ -111,7 +115,7 @@
                                 <strong>Permission Notes:</strong>
                                 <ul class="mb-0 mt-2">
                                     <li>Authorized users can view all entities and data in this group</li>
-                                    <li>If no users are specified, all users with instance access can view this group</li>
+                                    <li>Without authorized users, only HA Managers can view this group</li>
                                     <li>HA Managers can always view and manage all groups</li>
                                 </ul>
                             </div>

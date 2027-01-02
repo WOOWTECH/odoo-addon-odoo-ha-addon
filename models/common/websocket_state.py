@@ -11,6 +11,7 @@ parameters, like the heartbeat.
 import hashlib
 import json
 import logging
+import re
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
@@ -32,7 +33,7 @@ DISCONNECTED = 'disconnected'
 # PostgreSQL keeps advisory locks per database, so other databases are separate.
 _LOCK_CLASS = 0x48415753
 
-_PARAMETER_KINDS = ('heartbeat', 'state', 'restart')
+_PARAMETER_KINDS = ('heartbeat', 'state', 'restart', 'data')
 
 # Nothing is saved while the module is being uninstalled or once it is gone:
 # another process can still run the code, and the row would stay for ever. The
@@ -172,6 +173,11 @@ class InstanceClaim:
         self._execute(_SAVE_PARAMETER, [
             parameter_key('state', self.db_name, self.instance_id), json.dumps(state)])
 
+    def write_data_time(self, timestamp):
+        """Until when Odoo has everything Home Assistant reported (see get_data_times)"""
+        self._execute(_SAVE_PARAMETER, [
+            parameter_key('data', self.db_name, self.instance_id), f'{timestamp:.0f}'])
+
 
 def request_restart(db_name, instance_id):
     """
@@ -210,7 +216,8 @@ def get_connection_state(db_name, instance_id):
       HassWebSocketService._report
     - last_restart: time of the last restart request
     """
-    heartbeat_key, state_key, restart_key = parameter_keys(db_name, instance_id)
+    heartbeat_key, state_key, restart_key = (
+        parameter_key(kind, db_name, instance_id) for kind in ('heartbeat', 'state', 'restart'))
     interval_key = 'odoo_ha_addon.ha_ws_heartbeat_interval'
     with db_connect(db_name).cursor() as cr:
         cr.execute("SET LOCAL statement_timeout = %s", [WS_STATE_QUERY_TIMEOUT * 1000])
@@ -238,6 +245,26 @@ def get_connection_state(db_name, instance_id):
         # The process still runs, but its connection does nothing any more
         state['status'] = DISCONNECTED
     return state
+
+
+def get_data_times(cr, instance_ids):
+    """
+    {instance_id: UTC datetime without time zone} of the last sign of life from
+    Home Assistant on a connection whose states had all been fetched. Instances
+    that never had such a connection are missing.
+
+    A connection alone says nothing about the data: this time only moves on when
+    a message (an event, or the answer to a ping) really arrives.
+    """
+    keys = {parameter_key('data', cr.dbname, instance_id): instance_id for instance_id in instance_ids}
+    if not keys:
+        return {}
+    # Not get_param: the value is written by another process, past the cache
+    cr.execute("SELECT key, value FROM ir_config_parameter WHERE key IN %s", [tuple(keys)])
+    return {
+        keys[key]: datetime.fromtimestamp(int(value), timezone.utc).replace(tzinfo=None)
+        for key, value in cr.fetchall() if re.fullmatch('[0-9]{1,11}', value or '')
+    }
 
 
 def _is_stale(heartbeat, interval):

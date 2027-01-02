@@ -1,12 +1,14 @@
 # -*- coding: utf-8 -*-
 
 from odoo import models, fields, api, _
-from odoo.exceptions import ValidationError, AccessError
+from odoo.exceptions import ValidationError, AccessError, UserError
 from odoo.tools import format_datetime
 import logging
-from datetime import datetime
+import math
+from datetime import datetime, timedelta
 from odoo.addons.odoo_ha_addon.models.common.hass_rest_api import HassRestApi
-from odoo.addons.odoo_ha_addon.models.common.utils import ensure_ha_manager
+from odoo.addons.odoo_ha_addon.models.common.error_policy import public_error
+from odoo.addons.odoo_ha_addon.models.common.utils import ensure_ha_manager, utc_isoformat
 from odoo.addons.odoo_ha_addon.models.common.ws_config import (
     WS_CLOSE_TIMEOUT,
     WS_AUTH_TIMEOUT,
@@ -15,10 +17,16 @@ from odoo.addons.odoo_ha_addon.models.common.websocket_state import (
     DISCONNECTED,
     ERROR,
     get_connection_state,
+    get_data_times,
     parameter_keys,
 )
 
 _logger = logging.getLogger(__name__)
+
+# The connection reports every 10 seconds (at most 60), the scheduled sync runs
+# every minute, and Home Assistant needs a minute or two for a restart: five
+# minutes without data are no ordinary interruption any more.
+DEFAULT_STALE_AFTER_MINUTES = 5
 
 
 class HAInstance(models.Model):
@@ -47,6 +55,7 @@ class HAInstance(models.Model):
     api_url = fields.Char(
         string='API URL',
         required=True,
+        groups='odoo_ha_addon.group_ha_manager',  # Connection settings are for HA managers only
         help='Home Assistant API URL, for example: http://homeassistant.local:8123'
     )
 
@@ -68,7 +77,9 @@ class HAInstance(models.Model):
 
     ws_url = fields.Char(
         string='WebSocket URL',
+        groups='odoo_ha_addon.group_ha_manager',
         compute='_compute_ws_url',
+        search='_search_ws_url',
         store=False,
         help='WebSocket connection URL (computed from the API URL)'
     )
@@ -113,6 +124,23 @@ class HAInstance(models.Model):
         help='When the entity data was last synchronized'
     )
 
+    data_updated_at = fields.Datetime(
+        string='Data Last Updated',
+        compute='_compute_data_freshness',
+        help='Until when the entity data in Odoo matches Home Assistant'
+    )
+
+    data_freshness = fields.Selection(
+        [
+            ('fresh', 'Up to date'),
+            ('stale', 'Possibly out of date'),
+            ('never', 'No data yet'),
+        ],
+        string='Data Freshness',
+        compute='_compute_data_freshness',
+        help='Whether the entity data is recent, independent of the connection status'
+    )
+
     # ==================== 統計欄位 ====================
 
     description = fields.Text(
@@ -143,6 +171,7 @@ class HAInstance(models.Model):
 
     ha_instance_uuid = fields.Char(
         string='HA Instance UUID',
+        groups='odoo_ha_addon.group_ha_manager',
         help='Unique identifier of the Home Assistant instance (SHA256 hash of the API URL)',
         readonly=True,
         copy=False,
@@ -151,6 +180,7 @@ class HAInstance(models.Model):
 
     last_api_url = fields.Char(
         string='Previous API URL',
+        groups='odoo_ha_addon.group_ha_manager',
         help='API URL used last time (to detect URL changes)',
         readonly=True,
         copy=False
@@ -172,6 +202,10 @@ class HAInstance(models.Model):
             else:
                 record.ws_url = False
 
+    def _search_ws_url(self, operator, value):
+        """Without this, Odoo ignores the condition and returns all instances"""
+        raise UserError(_("The WebSocket URL cannot be searched. Use the API URL instead."))
+
     def _compute_entity_count(self):
         """計算此實例下的實體數量"""
         for record in self:
@@ -185,6 +219,54 @@ class HAInstance(models.Model):
             record.area_count = self.env['ha.area'].search_count([
                 ('ha_instance_id', '=', record.id)
             ])
+
+    def _get_stale_after_minutes(self):
+        get_param = self.env['ir.config_parameter'].sudo().get_param
+        try:
+            minutes = int(get_param('odoo_ha_addon.ha_stale_after_minutes') or DEFAULT_STALE_AFTER_MINUTES)
+        except ValueError:
+            minutes = DEFAULT_STALE_AFTER_MINUTES
+        try:
+            heartbeat = min(int(get_param('odoo_ha_addon.ha_ws_heartbeat_interval') or 0), 60)
+        except ValueError:
+            heartbeat = 0
+        # A quiet home is asked for a sign of life every heartbeat, and the answer is stored
+        # up to two heartbeats later. Less than two minutes would also warn between two scheduled syncs
+        return max(minutes, 2, math.ceil(4 * heartbeat / 60))
+
+    @api.depends('last_sync_date')
+    def _compute_data_freshness(self):
+        """
+        The newer of the last complete sync and the last sign of life on the
+        WebSocket connection. Not the connection status: a connection can be
+        open while no data arrives.
+        """
+        received = get_data_times(self.env.cr, self._origin.ids)
+        limit = fields.Datetime.now() - timedelta(minutes=self._get_stale_after_minutes())
+        for record in self:
+            times = [time for time in (record.last_sync_date, received.get(record._origin.id)) if time]
+            record.data_updated_at = max(times, default=False)
+            if not times:
+                record.data_freshness = 'never'
+            else:
+                record.data_freshness = 'fresh' if record.data_updated_at >= limit else 'stale'
+
+    def get_data_freshness(self):
+        """
+        How recent the data of this instance is, for other modules and JSON
+        answers. Contains no address of Home Assistant.
+
+        Returns:
+            dict: status ('fresh', 'stale' or 'never'), updated_at (ISO 8601 in
+                UTC with time zone, or False), stale_after_minutes, instance_id
+        """
+        self.ensure_one()
+        return {
+            'instance_id': self.id,
+            'status': self.data_freshness,
+            'updated_at': utc_isoformat(self.data_updated_at) or False,
+            'stale_after_minutes': self._get_stale_after_minutes(),
+        }
 
     def _compute_websocket_status(self):
         """The state as reported by the process that has the connection"""
@@ -264,6 +346,14 @@ class HAInstance(models.Model):
     def write(self, vals):
         """更新實例時的處理"""
         result = super(HAInstance, self).write(vals)
+
+        if 'active' in vals:
+            # 停用的實例不再授權任何人：規則快取與 portal 令牌立即失效
+            self.env.registry.clear_cache()
+            if not vals['active']:
+                Share = self.env['ha.entity.share'].sudo()
+                shares = Share.search([('ha_instance_id', 'in', self.ids)])
+                Share._reset_portal_tokens(*shares._get_share_targets())
 
         # 如果修改了 API URL，自動更新 fingerprint
         # 使用 context flag 避免無限遞迴
@@ -435,6 +525,7 @@ class HAInstance(models.Model):
         Returns:
             dict: 測試結果 {success: bool, message: str, data: dict}
         """
+        ensure_ha_manager(self.env)
         self.ensure_one()
 
         try:
@@ -471,7 +562,7 @@ class HAInstance(models.Model):
                         if auth_msg.get('type') != 'auth_required':
                             return {
                                 'success': False,
-                                'message': _("Expected auth_required, got %s", auth_msg.get('type')),
+                                'message': _("The server at this API URL does not answer like Home Assistant."),
                                 'data': {}
                             }
 
@@ -502,7 +593,7 @@ class HAInstance(models.Model):
                         else:
                             return {
                                 'success': False,
-                                'message': _("Authentication failed: %s", auth_result.get('message') or _('Unknown error')),
+                                'message': _("Authentication failed: Home Assistant did not accept the access token."),
                                 'data': {}
                             }
 
@@ -513,15 +604,18 @@ class HAInstance(models.Model):
                         'data': {}
                     }
                 except websockets.exceptions.WebSocketException as e:
+                    _logger.warning(f"Connection test of instance {self.id}: no WebSocket: {e}")
                     return {
                         'success': False,
-                        'message': _('WebSocket error: %s', e),
+                        'message': _("The server at this API URL does not answer like Home Assistant."),
                         'data': {}
                     }
                 except Exception as e:
+                    _logger.warning(f"Connection test of instance {self.id} failed: {e}", exc_info=True)
                     return {
                         'success': False,
-                        'message': _('Connection error: %s', e),
+                        'message': _("Home Assistant cannot be reached. Please check that it is running and that "
+                                     "the API URL is correct."),
                         'data': {}
                     }
 
@@ -532,10 +626,10 @@ class HAInstance(models.Model):
             return result
 
         except Exception as e:
-            _logger.error(f"Failed to test HA connection: {str(e)}")
+            message, _code = public_error(self.env, e, "Failed to test the HA connection", _logger)
             return {
                 'success': False,
-                'message': str(e),
+                'message': message,
                 'data': {}
             }
 
@@ -549,6 +643,7 @@ class HAInstance(models.Model):
         Note: 此方法只測試連接，不會寫入資料庫。
               Fingerprint 會在 Save 時自動更新（透過 write() 方法）。
         """
+        ensure_ha_manager(self.env)
         self.ensure_one()
 
         # 計算當前 URL 的 fingerprint
@@ -729,7 +824,7 @@ class HAInstance(models.Model):
 
             # 調用 sync_entity_states_from_ha 方法
             # sync_area_relations=True 會自動同步 Entity-Area 關聯
-            # Note: 不使用 cr.commit()，讓 Odoo ORM 自動管理 transaction
+            # Note: 該方法在更新關聯前會 commit（關聯用另一個 cursor 寫入）
             # sudo: 系統層級同步，需要建立/更新所有用戶可見的 entities
             # 收到實體時 last_sync_date 由該方法更新；沒收到時回傳 False，時間保持不變
             synced = self.env['ha.entity'].sudo().sync_entity_states_from_ha(
@@ -791,13 +886,13 @@ class HAInstance(models.Model):
             }
 
         except Exception as e:
-            _logger.error(f"Failed to sync entities for {self.name}: {str(e)}", exc_info=True)
+            reason, _code = public_error(self.env, e, f"Failed to sync entities for {self.name}", _logger)
             return {
                 'type': 'ir.actions.client',
                 'tag': 'display_notification',
                 'params': {
                     'title': _('Entity Sync Failed'),
-                    'message': _("Failed to sync entities: %s", e),
+                    'message': _("Failed to sync entities: %s", reason),
                     'type': 'danger',
                     'sticky': True,
                 }
@@ -888,13 +983,13 @@ class HAInstance(models.Model):
             }
 
         except Exception as e:
-            _logger.error(f"Failed to sync history for {self.name}: {str(e)}", exc_info=True)
+            reason, _code = public_error(self.env, e, f"Failed to sync history for {self.name}", _logger)
             return {
                 'type': 'ir.actions.client',
                 'tag': 'display_notification',
                 'params': {
                     'title': _('History Sync Failed'),
-                    'message': _("Failed to sync history: %s", e),
+                    'message': _("Failed to sync history: %s", reason),
                     'type': 'danger',
                     'sticky': True,
                 }
@@ -940,9 +1035,9 @@ class HAInstance(models.Model):
                     _logger.warning(f"Failed to restart WebSocket for instance {instance.id}: {error_msg}")
 
             except Exception as e:
-                error_str = str(e)
-                failed_instances.append(f"{instance.name} (Exception: {error_str})")
-                _logger.error(f"Exception while restarting WebSocket for instance {instance.id}: {error_str}")
+                reason, _code = public_error(
+                    self.env, e, f"Exception while restarting WebSocket for instance {instance.id}", _logger)
+                failed_instances.append(f"{instance.name} ({reason})")
 
         # 構建通知訊息
         if total_count == 1:
@@ -1149,10 +1244,10 @@ class HAInstance(models.Model):
             }
 
         except Exception as e:
-            _logger.error(f"清除實例資料失敗: {str(e)}", exc_info=True)
+            error, _code = public_error(self.env, e, "清除實例資料失敗", _logger)
             return {
                 'success': False,
-                'error': str(e)
+                'error': error
             }
 
     def action_clear_data(self):

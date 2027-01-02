@@ -14,6 +14,20 @@ const FREE_TEXT_DOMAINS = new Set([
   "input_select",
 ]);
 
+// 這些 domain 的 state 是數值
+const NUMERIC_DOMAINS = new Set(["sensor", "number", "input_number", "counter"]);
+
+/**
+ * 去掉浮點運算留下的尾數（21.400000000000002 → 21.4）；其他文字照原樣回傳
+ */
+function trimFloatTail(state) {
+  const size = Math.abs(Number(state));
+  if (!/^-?\d+\.\d{10,}$/.test(state) || size < 1e-6 || size >= 1e9) {
+    return state;
+  }
+  return String(Number(Number(state).toPrecision(12)));
+}
+
 /**
  * 將 Home Assistant 的狀態值轉成使用者語言的顯示名稱
  *
@@ -71,6 +85,9 @@ export function stateLabel(state, domain) {
   if (Object.hasOwn(invalidLabels, key)) {
     return invalidLabels[key];
   }
+  if (NUMERIC_DOMAINS.has(domain)) {
+    return trimFloatTail(state);
+  }
   if (FREE_TEXT_DOMAINS.has(domain) || !Object.hasOwn(labels, key)) {
     return state;
   }
@@ -89,4 +106,13 @@ export function repeatTitle(mode = "off") {
     one: _t("Repeat: one"),
   };
   return titles[mode] || _t("Repeat: %s", mode);
+}
+
+/**
+ * 狀態加上單位，例如 "21.4 °C"；不是數值的狀態（無法使用、未知）沒有單位
+ */
+export function stateWithUnit(state, domain, attributes) {
+  const label = stateLabel(state, domain);
+  const unit = attributes?.unit_of_measurement;
+  return unit && state !== "" && Number.isFinite(Number(state)) ? `${label} ${unit}` : label;
 }

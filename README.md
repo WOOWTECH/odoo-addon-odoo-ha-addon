@@ -51,12 +51,14 @@ Whether you manage a smart office, a fleet of industrial sensors, or a building 
 - **Home Assistant Integration** — Real-time bidirectional communication via WebSocket and REST API with automatic reconnection and state synchronization.
 - **Multi-Instance Support** — Connect and manage multiple Home Assistant instances from a single Odoo installation. Session-based instance selection with user preference persistence.
 - **Real-time Updates** — Home Assistant state changes stream through the Odoo Bus bridge to connected browser sessions, providing instant UI updates without polling.
+- **Data Freshness** — When no data arrives from Home Assistant for 5 minutes, the pages show when the data was last updated, even if the connection still looks open. Adjust the limit with the system parameter `odoo_ha_addon.ha_stale_after_minutes` (at least four heartbeat intervals).
 
 ### Entity Management
 
 - **Entity Management & Control** — Full control for 10 device domains: switch, light, sensor, climate, cover, fan, automation, scene, script, and a generic fallback.
 - **Entity Kanban View** — Custom Odoo kanban view with real-time state display, domain-specific controls, and inline entity interaction.
-- **Entity History** — Record and visualize entity state changes over time with a dedicated chart-based timeline view.
+- **Entity History** — Record and visualize entity state changes over time with a dedicated chart-based timeline view. Recording is off by default; turn on **Enable Record** for the entities you need, as every state change is stored.
+- **Guided Entity Groups** — HA Managers choose users, devices and entities, check the complete list and confirm. Only then do the users see and control them.
 
 ### Device & Area Organization
 
@@ -66,7 +68,7 @@ Whether you manage a smart office, a fleet of industrial sensors, or a building 
 
 ### Portal & Sharing
 
-- **Portal Sharing** — Share entities and entity groups with portal users. User-based permissions with configurable access levels (read-only or full control) and optional expiry dates.
+- **Portal Sharing** — Share entities and entity groups with portal users. User-based permissions with configurable access levels (read-only or control) and optional expiry dates. A shared device includes all its entities; its locks, valves, alarm panels, buttons, doors, gates, garage doors and updates, and its configuration and diagnostic entities can only be viewed unless they are shared on their own.
 - **Portal Entity Control** — Full device control on the portal with the same controller components as the backend, adapted for public access.
 
 ### Advanced Features

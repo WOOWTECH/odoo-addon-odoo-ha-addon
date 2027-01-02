@@ -1,32 +1,16 @@
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 import pytz
 
 def parse_iso_datetime(iso_str):
-    # 分離日期時間和時區部分
-    date_time_str, tz_str = iso_str.split('T')
-    time_str, tz_offset_str = tz_str[:8], tz_str[8:]
+    """A time as Home Assistant sends it, as UTC without time zone and microseconds (as Odoo stores it)"""
+    value = datetime.fromisoformat(iso_str.replace('Z', '+00:00'))
+    if value.tzinfo:
+        value = value.astimezone(timezone.utc)
+    return value.replace(tzinfo=None, microsecond=0)
 
-    # 解析日期和時間部分
-    naive_datetime = datetime.strptime(f"{date_time_str}T{time_str}", "%Y-%m-%dT%H:%M:%S")
-
-    return naive_datetime
-
-    # 處理時區部分
-    if tz_offset_str == 'Z':
-        # UTC 時間
-        return naive_datetime.replace(tzinfo=timezone.utc)
-    else:
-        # 解析時區偏移
-        sign = 1 if tz_offset_str[0] == '+' else -1
-        offset_hours = int(tz_offset_str[1:3])
-        offset_minutes = int(tz_offset_str[4:6])
-        offset = timedelta(hours=offset_hours, minutes=offset_minutes) * sign
-
-        # 確保 offset 在正確的範圍內
-        if not timedelta(hours=-24) < offset < timedelta(hours=24):
-            raise ValueError(f"Invalid timezone offset: {offset}")
-
-        return naive_datetime.replace(tzinfo=timezone(offset))
+def utc_isoformat(value):
+    """A datetime of Odoo (UTC without time zone) for the browser, which needs the time zone"""
+    return value.isoformat() + '+00:00' if value else None
 
 def parse_domain_from_entitiy_id(entity_id):
     """

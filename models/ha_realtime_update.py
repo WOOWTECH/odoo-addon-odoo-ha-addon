@@ -43,31 +43,14 @@ class HaRealtimeUpdate(models.Model):
     @api.model
     def _ha_users_from_entity_groups(self, entity_groups):
         """
-        Users authorised through ha.entity.group membership, as a pair
-        ``(members, public_users)``:
-
-        - ``members``: users listed in ``user_ids`` of the groups who still
-          belong to group_ha_user (the ha.entity record rules only apply to
-          that group).  They can read the entities through the ORM
-          (``user.ha_entity_group_ids``), so they get full payloads;
-        - ``public_users``: when one of the groups has no ``user_ids``
-          ("public" group), every other group_ha_user member.  The ORM record
-          rules only follow explicit membership, so these users cannot read
-          the entity records; they receive the sanitized (restricted)
-          payload instead of the full HA state.
+        Users authorised through ha.entity.group membership: those listed in
+        ``user_ids`` who still belong to group_ha_user. They are the ones the
+        record rules let read the entities. A group without users authorises
+        nobody (managers are added separately), and neither does a group of an
+        archived instance.
         """
-        users = self.env['res.users'].sudo().browse()
-        if not entity_groups:
-            return users, users
-        # Archived members still make the group private: without this, reading
-        # user_ids drops them and an offboarded group would turn public.
-        entity_groups = entity_groups.with_context(active_test=False)
-        ha_users = self._ha_users_in_groups('odoo_ha_addon.group_ha_user')
-        members = entity_groups.mapped('user_ids') & ha_users
-        public_users = users
-        if any(not group.user_ids for group in entity_groups):
-            public_users = ha_users - members
-        return members, public_users
+        entity_groups = entity_groups.filtered(lambda group: group.active and group.ha_instance_id.active)
+        return entity_groups.mapped('user_ids') & self._ha_users_in_groups('odoo_ha_addon.group_ha_user')
 
     @api.model
     def _ha_users_from_shares(self, share_domain):
@@ -86,10 +69,8 @@ class HaRealtimeUpdate(models.Model):
           of active ha.entity.group(s) containing the entity; they see the
           entity through the ORM anyway;
         - ``restricted``: other users holding a non-expired ha.entity.share on
-          the entity, on a group containing it, or on its device, plus the
-          group_ha_user members reached only through a public group (no
-          user_ids); they get the same sanitized attributes as the portal
-          API.
+          the entity, on a group containing it, or on its device; they get
+          the same sanitized attributes as the portal API.
         """
         full = self._ha_users_in_groups('odoo_ha_addon.group_ha_manager')
         restricted = self.env['res.users'].sudo().browse()
@@ -104,8 +85,7 @@ class HaRealtimeUpdate(models.Model):
         groups = self.env['ha.entity.group'].sudo().search([
             ('entity_ids', 'in', entities.ids),
         ])
-        members, public_users = self._ha_users_from_entity_groups(groups)
-        full |= members
+        full |= self._ha_users_from_entity_groups(groups)
 
         share_domains = [[('entity_id', 'in', entities.ids)]]
         if groups:
@@ -113,7 +93,7 @@ class HaRealtimeUpdate(models.Model):
         devices = entities.mapped('device_id')
         if devices:
             share_domains.append([('device_id', 'in', devices.ids)])
-        restricted = (self._ha_users_from_shares(expression.OR(share_domains)) | public_users) - full
+        restricted = self._ha_users_from_shares(expression.OR(share_domains)) - full
         return full, restricted
 
     @api.model
@@ -132,10 +112,8 @@ class HaRealtimeUpdate(models.Model):
         groups = self.env['ha.entity.group'].sudo().search([
             ('ha_instance_id', '=', ha_instance_id),
         ])
-        members, public_users = self._ha_users_from_entity_groups(groups)
-        full |= members
-        restricted = (self._ha_users_from_shares(
-            [('ha_instance_id', '=', ha_instance_id)]) | public_users) - full
+        full |= self._ha_users_from_entity_groups(groups)
+        restricted = self._ha_users_from_shares([('ha_instance_id', '=', ha_instance_id)]) - full
         return full, restricted
 
     @api.model
@@ -143,7 +121,7 @@ class HaRealtimeUpdate(models.Model):
         """
         Users allowed to receive instance-level notifications (connection
         status, device/area registry changes): managers, users of entity
-        groups on that instance (public group => all HA Users) and users with
+        groups on that instance and users with
         a non-expired share on that instance.
         """
         full, restricted = self._get_instance_recipient_sets(ha_instance_id)

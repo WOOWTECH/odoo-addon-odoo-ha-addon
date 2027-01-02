@@ -2,7 +2,7 @@
 
 import { Component, useState, onMounted, onWillUnmount } from "@odoo/owl";
 import { registry } from "@web/core/registry";
-import { stateLabel } from "../util/state_label";
+import { stateWithUnit } from "../util/state_label";
 import { fetchState } from "./portal_entity_service";
 
 /**
@@ -34,6 +34,7 @@ export class PortalLiveStatus extends Component {
         // Reactive state
         this.state = useState({
             entityState: this.props.initialState || "unknown",
+            attributes: {},
             stateChanged: false,
         });
 
@@ -61,7 +62,7 @@ export class PortalLiveStatus extends Component {
     }
 
     get entityStateLabel() {
-        return stateLabel(this.state.entityState);
+        return stateWithUnit(this.state.entityState, undefined, this.state.attributes);
     }
 
     // ========================================
@@ -85,6 +86,7 @@ export class PortalLiveStatus extends Component {
 
                 // Update reactive state
                 this.state.entityState = newState;
+                this.state.attributes = result.data.attributes || {};
             }
         } catch (error) {
             console.error("[PortalLiveStatus] Polling error:", error);

@@ -23,7 +23,7 @@
                     <label class="form-label d-flex justify-content-between">
                         <span>Target Humidity</span>
                         <span class="badge bg-secondary">
-                            <t t-esc="state.attributes.humidity"/>%
+                            <t t-esc="currentHumidity"/>%
                         </span>
                     </label>
                     <div class="d-flex align-items-center gap-2">
@@ -31,8 +31,11 @@
                         <input
                             type="range"
                             class="form-range"
-                            min="0" max="100" step="1"
-                            t-att-value="state.attributes.humidity"
+                            t-att-min="state.attributes.min_humidity || 0"
+                            t-att-max="state.attributes.max_humidity || 100"
+                            step="1"
+                            t-att-value="currentHumidity"
+                            t-on-input.stop="(ev) => this.onHumidityInput(ev.target.value)"
                             t-on-change.stop="(ev) => this.onSetHumidity(ev.target.value)"
                             t-att-disabled="state.isLoading"
                         />

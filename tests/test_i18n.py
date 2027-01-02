@@ -146,17 +146,23 @@ class TestI18n(TransactionCase):
             'name': 'Connection', 'api_url': 'http://127.0.0.1:9', 'api_token': 'token',
         })
         hello = {'type': 'auth_required', 'ha_version': '2026.1.0'}
+        not_ha = 'The server at this API URL does not answer like Home Assistant.'
+        not_ha_zh = '這個 API URL 的伺服器回應不像 Home Assistant。'
+        refused = 'Authentication failed: Home Assistant did not accept the access token.'
+        refused_zh = '驗證失敗：Home Assistant 不接受這個存取令牌。'
         for replies, text, text_zh in (
             ([hello, {'type': 'auth_ok'}], 'Connected to Home Assistant 2026.1.0', '已連線至 Home Assistant 2026.1.0'),
             ([{'type': 'auth_required'}, {'type': 'auth_ok'}], 'Connected to Home Assistant Unknown', '已連線至 Home Assistant 未知'),
-            ([{'type': 'result'}], 'Expected auth_required, got result', '預期收到 auth_required，實際收到 result'),
+            ([{'type': 'result'}], not_ha, not_ha_zh),
             ([hello, {'type': 'auth_invalid', 'message': 'Invalid password'}],
-             'Authentication failed: Invalid password', '驗證失敗：Invalid password'),
-            ([hello, {'type': 'auth_invalid'}], 'Authentication failed: Unknown error', '驗證失敗：未知錯誤'),
+             refused, refused_zh),
+            ([hello, {'type': 'auth_invalid'}], refused, refused_zh),
             ([asyncio.TimeoutError()], 'Connection timed out: Home Assistant did not answer in time',
              '連線逾時：Home Assistant 沒有及時回應'),
-            ([WebSocketException('broken')], 'WebSocket error: broken', 'WebSocket 錯誤：broken'),
-            ([OSError('refused')], 'Connection error: refused', '連線錯誤：refused'),
+            ([WebSocketException('broken')], not_ha, not_ha_zh),
+            ([OSError('refused http://10.0.0.5')],
+             'Home Assistant cannot be reached. Please check that it is running and that the API URL is correct.',
+             '無法連線到 Home Assistant。請確認它正在執行，且 API URL 正確。'),
         ):
             for lang, expected in (('en_US', text), ('zh_TW', text_zh)):
                 with self.subTest(lang=lang, text=text), \

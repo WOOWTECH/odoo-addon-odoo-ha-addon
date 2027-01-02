@@ -16,21 +16,31 @@ export function useEntityControl(entityData) {
     const haDataService = useService("ha_data");
     const entityId = entityData.entity_id;
     const domain = entityData.domain;
+    // 實體所屬的實例：ID（area dashboard）或 Odoo 記錄的 [ID, 名稱]
+    const instanceId = [entityData.ha_instance_id].flat()[0] || null;
 
     // Reactive state - maintain full entity data for real-time updates
     const state = useState({
         entityState: entityData.entity_state || "unknown",
         attributes: entityData.attributes || {},
+        lastChanged: entityData.last_changed || null,
         isLoading: false,
         error: null,
     });
 
     // Subscribe to real-time updates via WebSocket
     const stateChangeHandler = (data) => {
+        // 其他實例的同名實體
+        if (instanceId && data.ha_instance_id && data.ha_instance_id !== instanceId) {
+            return;
+        }
         if (data.new_state) {
             if (typeof data.new_state === "object") {
                 if (data.new_state.state) {
                     state.entityState = data.new_state.state;
+                }
+                if (data.new_state.last_changed) {
+                    state.lastChanged = data.new_state.last_changed;
                 }
                 if (data.new_state.attributes) {
                     state.attributes = { ...state.attributes, ...data.new_state.attributes };
@@ -62,7 +72,7 @@ export function useEntityControl(entityData) {
 
     // Create service caller using ha_data service
     const serviceCaller = async (domain, service, serviceData) => {
-        return haDataService.callService(domain, service, serviceData);
+        return haDataService.callService(domain, service, serviceData, { instanceId });
     };
 
     // Create action executor with optimistic update support

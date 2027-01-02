@@ -1,11 +1,19 @@
 from odoo import models, fields, api, _
 from odoo.exceptions import ValidationError, AccessError
 import logging
+import re
+import threading
+from decimal import Decimal
 import json
 from psycopg2 import errors as psycopg2_errors
 from .common.utils import (
     parse_iso_datetime, parse_domain_from_entitiy_id, ensure_ha_manager, ensure_ha_entity_control,
     notify_ha_not_updated,
+)
+from .common.error_policy import public_error
+from .common.service_policy import (
+    CONTROL_SERVICES, DEVICE_SHARE_VIEW_ONLY_CATEGORIES, DEVICE_SHARE_VIEW_ONLY_CLASSES,
+    DEVICE_SHARE_VIEW_ONLY_DOMAINS,
 )
 from .common.hass_rest_api import HassRestApi
 
@@ -15,6 +23,15 @@ _logger = logging.getLogger(__name__)
 FREE_TEXT_DOMAINS = {
     'sensor', 'number', 'input_number', 'counter', 'text', 'input_text', 'select', 'input_select',
 }
+# 這些 domain 的 state 是數值
+NUMERIC_DOMAINS = {'sensor', 'number', 'input_number', 'counter'}
+
+
+def trim_float_tail(state):
+    """去掉浮點運算留下的尾數（21.400000000000002 → 21.4）；其他文字照原樣回傳"""
+    if not re.fullmatch(r'-?[0-9]+\.[0-9]{10,}', state) or not 1e-6 <= abs(float(state)) < 1e9:
+        return state
+    return format(Decimal(f'{float(state):.11e}').normalize(), 'f')
 
 
 class HAEntity(models.Model):
@@ -28,6 +45,9 @@ class HAEntity(models.Model):
          'unique(entity_id, ha_instance_id)',
          'Entity ID must be unique per HA instance')
     ]
+
+    # portal.mixin: whoever has it reads and writes the messages of the record
+    access_token = fields.Char(groups='odoo_ha_addon.group_ha_manager')
 
     entity_id = fields.Char(string='Entity ID', required=True, index=True, copy=False)
     domain = fields.Char(string='Domain', required=True)
@@ -56,6 +76,9 @@ class HAEntity(models.Model):
         ondelete='cascade',
         help='The Home Assistant instance this entity belongs to'
     )
+    # How recent the state is, without access to the instance and its address
+    data_updated_at = fields.Datetime(related='ha_instance_id.data_updated_at')
+    data_freshness = fields.Selection(related='ha_instance_id.data_freshness')
     area_id = fields.Many2one('ha.area', string='Area', index=True, ondelete='set null')
     follows_device_area = fields.Boolean(
         string='Follows Device Area',
@@ -76,6 +99,12 @@ class HAEntity(models.Model):
         ondelete='cascade',
         domain="[('ha_instance_id', '=', ha_instance_id)]",
         help='The device this entity belongs to (synced from HA, read-only)'
+    )
+    entity_category = fields.Char(
+        string='Entity Category',
+        readonly=True,
+        copy=False,
+        help='"config" or "diagnostic" for the settings and the technical data of a device (synced from HA)'
     )
     history_ids = fields.One2many('ha.entity.history', 'entity_id', string='History Records')
 
@@ -125,6 +154,15 @@ class HAEntity(models.Model):
         compute='_compute_tag_count',
         help='Number of tags'
     )
+
+    def _is_view_only_in_device_share(self):
+        """Commands that a share of the device does not allow, see DEVICE_SHARE_VIEW_ONLY_DOMAINS"""
+        self.ensure_one()
+        attributes = self.attributes if isinstance(self.attributes, dict) else {}
+        return bool(CONTROL_SERVICES.get(self.domain)) and (
+            self.domain in DEVICE_SHARE_VIEW_ONLY_DOMAINS
+            or attributes.get('device_class') in DEVICE_SHARE_VIEW_ONLY_CLASSES.get(self.domain, ())
+            or self.entity_category in DEVICE_SHARE_VIEW_ONLY_CATEGORIES)
 
     @api.depends('tag_ids')
     def _compute_tag_count(self):
@@ -239,6 +277,14 @@ class HAEntity(models.Model):
                           )
                     )
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        records = super().create(vals_list)
+        if any(vals.get('group_ids') for vals in vals_list):
+            # As in write(): the grant applies immediately
+            self.env.registry.clear_cache()
+        return records
+
     def write(self, vals):
         """
         覆寫 write 方法，限制一般用戶只能修改特定欄位。
@@ -260,11 +306,19 @@ class HAEntity(models.Model):
         follows_device_area_changed = 'follows_device_area' in vals
         name_changed = 'name' in vals
         label_ids_changed = 'label_ids' in vals
+        old_devices = {record: record.device_id for record in self.sudo()} if 'device_id' in vals else {}
         result = super().write(vals)
         if 'group_ids' in vals:
             # Entity-group membership drives the HA User ir.rules; drop the
             # cached rule domains so a grant/revoke applies immediately.
             self.env.registry.clear_cache()
+            # Removed from a shared group: the token that came with it ends too
+            self.env['ha.entity.share']._reset_portal_tokens(self)
+        # Moved to another device: the same for the token that came with a share of the
+        # old one. The sync also writes devices that have not changed.
+        for record, old_device in old_devices.items():
+            if record.device_id != old_device:
+                self.env['ha.entity.share']._reset_portal_tokens(record)
 
         # 若是從 HA 同步過來的，不再回傳給 HA（防止循環）
         if not self.env.context.get('from_ha_sync'):
@@ -478,6 +532,16 @@ class HAEntity(models.Model):
             _logger.error(f"Failed to update entity labels {effective_entity_id} in HA: {e}", exc_info=True)
             raise
 
+    def _get_state_with_unit(self):
+        """同 static/src/util/state_label.js 的 stateWithUnit()：數值加上單位，例如 "21.4 °C\""""
+        label = self._get_state_label()
+        unit = (self.attributes or {}).get('unit_of_measurement')
+        try:
+            float(self.entity_state or '')
+        except ValueError:
+            return label
+        return f'{label} {unit}' if unit else label
+
     def _get_state_label(self):
         """
         entity_state 在使用者語言的顯示名稱，供 Portal 樣板使用。
@@ -494,6 +558,8 @@ class HAEntity(models.Model):
         }
         if key in invalid_labels:
             return invalid_labels[key]
+        if self.domain in NUMERIC_DOMAINS:
+            return trim_float_tail(state)
         if self.domain in FREE_TEXT_DOMAINS:
             return state
         return {
@@ -609,18 +675,7 @@ class HAEntity(models.Model):
             # 同步完成後，更新 entity 與 area, labels 和 device 的關聯
             relations_synced = True
             if sync_area_relations:
-                # 確保 devices 已同步（device_id 依賴 device 記錄存在）
-                # Check if devices exist, if not sync them first
-                device_count = self.env['ha.device'].sudo().search_count([
-                    ('ha_instance_id', '=', instance_id)
-                ])
-                if device_count == 0:
-                    _logger.info("No devices found, syncing devices first...")
-                    devices = self.env['ha.device'].sudo().sync_devices_from_ha(instance_id=instance_id)
-                    relations_synced = bool(devices['success'])
-
-                if not self._sync_entity_registry_relations(instance_id):
-                    relations_synced = False
+                relations_synced = self._sync_entity_registry_relations(instance_id)
 
             # 更新實例的 last_sync_date（批量同步完成時間）
             try:
@@ -690,6 +745,22 @@ class HAEntity(models.Model):
 
             _logger.info(f"Received {len(registry_data)} entity registry entries")
 
+            # Most entities have no area of their own but follow their device: without
+            # the device they would end up in no area at all
+            device_ids = {entry.get('device_id') for entry in registry_data} - {None}
+            known = self.env['ha.device'].sudo().search([
+                ('ha_instance_id', '=', instance_id), ('device_id', 'in', list(device_ids))])
+            devices_synced = True
+            if device_ids - set(known.mapped('device_id')):
+                _logger.info("Entities of unknown devices found, syncing devices first...")
+                devices_synced = bool(
+                    self.env['ha.device'].sudo().sync_devices_from_ha(instance_id=instance_id)['success'])
+
+            # The cursor below neither sees entities and devices of this transaction nor
+            # can it change rows that this transaction has just changed
+            if not getattr(threading.current_thread(), 'testing', False):
+                self.env.cr.commit()
+
             # Use a NEW cursor to isolate sync from concurrent WebSocket updates
             # This prevents "current transaction is aborted" errors from affecting the sync
             with self.pool.cursor() as new_cr:
@@ -700,7 +771,7 @@ class HAEntity(models.Model):
                 error_count = self._do_sync_entity_registry_relations(new_env, instance_id, registry_data)
                 new_cr.commit()
                 _logger.info(f"Entity relations sync transaction committed")
-            return not error_count
+            return devices_synced and not error_count
 
         except Exception as e:
             _logger.error(f"Failed to sync entity-area-label-device relations: {e}", exc_info=True)
@@ -815,6 +886,10 @@ class HAEntity(models.Model):
                     # 清空 labels
                     update_vals['label_ids'] = [(5, 0, 0)]
                     label_updated_count += 1
+
+                # 更新 entity_category（一般實體為 null）
+                if (entity.entity_category or None) != (entry.get('entity_category') or None):
+                    update_vals['entity_category'] = entry.get('entity_category')
 
                 # 更新 device_id
                 if ha_device_id and ha_device_id in device_map:
@@ -1101,13 +1176,13 @@ class HAEntity(models.Model):
                 }
             }
         except Exception as e:
-            _logger.error(f"Failed to start WebSocket service: {e}")
+            reason, _code = public_error(self.env, e, "Failed to start WebSocket service", _logger)
             return {
                 'type': 'ir.actions.client',
                 'tag': 'display_notification',
                 'params': {
                     'title': _('WebSocket Service'),
-                    'message': _('Start failed: %s') % str(e),
+                    'message': _('Start failed: %s') % reason,
                     'type': 'danger'
                 }
             }
@@ -1133,13 +1208,13 @@ class HAEntity(models.Model):
                 }
             }
         except Exception as e:
-            _logger.error(f"Failed to stop WebSocket service: {e}")
+            reason, _code = public_error(self.env, e, "Failed to stop WebSocket service", _logger)
             return {
                 'type': 'ir.actions.client',
                 'tag': 'display_notification',
                 'params': {
                     'title': _('WebSocket Service'),
-                    'message': _('Stop failed: %s') % str(e),
+                    'message': _('Stop failed: %s') % reason,
                     'type': 'danger'
                 }
             }
@@ -1248,13 +1323,13 @@ class HAEntity(models.Model):
             }
 
         except Exception as e:
-            _logger.error(f"Failed to toggle automation {self.entity_id}: {e}", exc_info=True)
+            reason, _code = public_error(self.env, e, f"Failed to toggle automation {self.entity_id}", _logger)
             return {
                 'type': 'ir.actions.client',
                 'tag': 'display_notification',
                 'params': {
                     'title': _('Toggle Failed'),
-                    'message': _('Failed to toggle automation: %s') % str(e),
+                    'message': _('Failed to toggle automation: %s') % reason,
                     'type': 'danger',
                     'sticky': True,
                 }
@@ -1299,13 +1374,13 @@ class HAEntity(models.Model):
             }
 
         except Exception as e:
-            _logger.error(f"Failed to trigger automation {self.entity_id}: {e}", exc_info=True)
+            reason, _code = public_error(self.env, e, f"Failed to trigger automation {self.entity_id}", _logger)
             return {
                 'type': 'ir.actions.client',
                 'tag': 'display_notification',
                 'params': {
                     'title': _('Trigger Failed'),
-                    'message': _('Failed to trigger automation: %s') % str(e),
+                    'message': _('Failed to trigger automation: %s') % reason,
                     'type': 'danger',
                     'sticky': True,
                 }
@@ -1352,13 +1427,13 @@ class HAEntity(models.Model):
             }
 
         except Exception as e:
-            _logger.error(f"Failed to run script {self.entity_id}: {e}", exc_info=True)
+            reason, _code = public_error(self.env, e, f"Failed to run script {self.entity_id}", _logger)
             return {
                 'type': 'ir.actions.client',
                 'tag': 'display_notification',
                 'params': {
                     'title': _('Script Failed'),
-                    'message': _('Failed to run script: %s') % str(e),
+                    'message': _('Failed to run script: %s') % reason,
                     'type': 'danger',
                     'sticky': True,
                 }
@@ -1403,13 +1478,13 @@ class HAEntity(models.Model):
             }
 
         except Exception as e:
-            _logger.error(f"Failed to toggle script {self.entity_id}: {e}", exc_info=True)
+            reason, _code = public_error(self.env, e, f"Failed to toggle script {self.entity_id}", _logger)
             return {
                 'type': 'ir.actions.client',
                 'tag': 'display_notification',
                 'params': {
                     'title': _('Toggle Failed'),
-                    'message': _('Failed to toggle script: %s') % str(e),
+                    'message': _('Failed to toggle script: %s') % reason,
                     'type': 'danger',
                     'sticky': True,
                 }
@@ -1463,13 +1538,13 @@ class HAEntity(models.Model):
             }
 
         except Exception as e:
-            _logger.error(f"Failed to activate scene {self.entity_id}: {e}", exc_info=True)
+            reason, _code = public_error(self.env, e, f"Failed to activate scene {self.entity_id}", _logger)
             return {
                 'type': 'ir.actions.client',
                 'tag': 'display_notification',
                 'params': {
                     'title': _('Activation Failed'),
-                    'message': _('Failed to activate scene: %s') % str(e),
+                    'message': _('Failed to activate scene: %s') % reason,
                     'type': 'danger',
                     'sticky': True,
                 }
